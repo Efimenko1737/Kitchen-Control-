@@ -442,7 +442,8 @@ function sbPickUI(rs,email){return new Promise(res=>{
 async function sbGate(){for(;;){
  const{data:{session}}=await SB.auth.getSession();if(!session){await sbAuthUI();continue}
  let rs;try{rs=await sbMine(session.user.id)}catch(e){ov('<h2>Błąd bazy</h2><p class="up">'+sbEsc(sbErr(e))+'</p><p class="muted">Czy uruchomiono schema.sql w Supabase?</p><button class="b" onclick="location.reload()">Odśwież</button>');await new Promise(()=>{})}
- const last=localStorage.getItem('via_sb_last');let pick=rs.find(r=>r.id===last)||(rs.length===1?rs[0]:null);
+ let force=false;try{force=sessionStorage.getItem('via_sb_force')==='1';sessionStorage.removeItem('via_sb_force')}catch(_){}
+ const last=localStorage.getItem('via_sb_last');let pick=force?null:(rs.find(r=>r.id===last)||(rs.length===1?rs[0]:null));
  if(!pick)pick=await sbPickUI(rs,session.user.email);
  if(pick==='out'){await SB.auth.signOut();continue}if(pick==='again')continue;
  pick.email=session.user.email;return pick}}
@@ -472,7 +473,7 @@ async function sbTeam(){const el=$('sbTeam');if(!el)return;
 async function sbAct(a,b,t){
  try{
   if(a==='sbLogout'){await SB.auth.signOut();location.reload()}
-  else if(a==='sbSwitch'){localStorage.removeItem('via_sb_last');location.reload()}
+  else if(a==='sbSwitch'){localStorage.removeItem('via_sb_last');try{sessionStorage.setItem('via_sb_force','1')}catch(_){}location.reload()}
   else if(a==='sbInv'){const{error}=await SB.rpc('new_invite',{p_rid:SBR.id,p_role:b.dataset.r});if(error)throw error;await sbTeam();toast('Kod utworzony')}
   else if(a==='sbInvDel'){const{error}=await SB.from('invites').delete().eq('code',b.dataset.c);if(error)throw error;await sbTeam()}
   else if(a==='sbRm'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Na pewno?';setTimeout(()=>{b.dataset.c='';b.textContent='Usuń'},3000);return}const{error}=await SB.from('members').delete().eq('restaurant_id',SBR.id).eq('user_id',b.dataset.u);if(error)throw error;await sbTeam()}
