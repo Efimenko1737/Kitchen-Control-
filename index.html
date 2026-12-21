@@ -51,7 +51,7 @@ body.cook .hv{display:none!important}
 </head>
 <body>
 <div id="sbOv" class="hide"></div>
-<header><div class="brand">VIA Vittoria<small>KITCHEN CONTROL · v2.44-sb</small></div><div class="sp"></div><span class="muted hide" id="sbWho" style="font-weight:700"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
+<header><div class="brand">VIA Vittoria<small>KITCHEN CONTROL · v2.45-sb</small></div><div class="sp"></div><span class="muted hide" id="sbWho" style="font-weight:700"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
 <div id="navw"><nav id="nav"><button data-g="panel" class="on">Panel</button><button data-g="zak">Zakupy</button><button data-g="kuch">Kuchnia</button><button data-g="mag">Magazyn</button><button data-g="prod">Produkty</button><button data-g="data">Dane</button></nav><div id="subnav" class="hide"></div></div>
 <main>
 <section id="t-panel">
@@ -160,6 +160,7 @@ body.cook .hv{display:none!important}
  <div class="card hide" id="sbCard"></div>
  <details class="rc"><summary><b>Jak z tego korzystać</b></summary><div class="in muted"><b>Kopia zapasowa (JSON)</b> służy do przywracania danych w aplikacji. <b>Plik do pokazania</b> to cała aplikacja z danymi w jednym pliku HTML, którą można wysłać komuś innemu.</div></details>
  <div class="card"><h2>Wspólna baza</h2><p id="dInfo" class="muted"></p><div class="row"><button class="b hide" id="dSeed" data-act="seed">Wgraj dane początkowe do wspólnej bazy</button><button class="b s hide" id="dReset" data-act="reset">Zastąp bazę danymi z tej wersji aplikacji</button></div></div>
+ <div class="card"><h2>Napraw sklejone produkty</h2><p class="muted">Jeśli przy dawnym imporcie różne opakowania lub marki trafiły do jednego produktu (skok ceny w historii), ta funkcja rozdziela je na osobne produkty na podstawie zapisanych faktur. Każdy przypadek pytam osobno.</p><div class="row"><button class="b" data-act="splitm">Znajdź i rozdziel</button></div></div>
  <div class="card"><h2>Kopia zapasowa</h2><p class="muted" id="dBkInfo"></p><div class="row"><button class="b" data-act="bk">Pobierz kopię (JSON)</button><label class="b s" style="cursor:pointer;padding:8px 13px;border-radius:9px;font-weight:700">Przywróć z pliku<input type="file" id="rf" accept=".json,application/json" hidden></label></div><div id="rRep"></div></div>
  <div class="card"><h2>Usuń dostawcę z bazy</h2><p class="muted">Usuwa wszystkie produkty wybranego dostawcy razem z historią zakupów i jego fakturami (np. gdy zakupy u niego dotyczą innego lokalu). Receptury, które ich używały, przełączę na ten sam składnik od innego dostawcy (jeśli jest w katalogu). Przed usunięciem automatycznie pobiorę kopię zapasową — z niej można wszystko przywrócić.</p><div class="row"><select id="dSup"></select><button class="b d" data-act="supDel">Usuń dostawcę</button></div></div>
  <div class="card"><h2>Historia zmian</h2><p class="muted">Kto i kiedy zmienił ceny, receptury, reguły, wczytał faktury albo zapisał inwentaryzację (ostatnie 150).</p><div id="dLog"></div></div>
@@ -257,6 +258,19 @@ function vInvo(){const el=$('impBox');if(!IMP){el.innerHTML='<p class="muted">Wc
    return`<tr><td>${esc(l.name)}</td><td style="white-space:nowrap">${qf(l.qty)} ${esc(l.unit)}</td><td style="white-space:nowrap">${money(l.price)}</td><td><select data-act="impSel" data-v="${vi}" data-l="${li}" style="max-width:280px">${opts}</select> <span class="pill ${l.how==='auto'?'w':l.sel==='new'?'':''}">${l.sel==='new'?'nowy':l.sel==='skip'?'pominięty':lk?'nowy + połączony':esc(l.how)}</span><div class="pk" style="display:block;margin-top:4px"><input data-pick="imp" data-v="${vi}" data-l="${li}" placeholder="szukaj w całej bazie…" style="width:100%;max-width:280px"><div class="pr"></div></div>${l.sel==='new'?` <select data-act="impCat" data-v="${vi}" data-l="${li}">${CATS.map(c=>`<option ${c===l.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}</td><td class="${ch===null?'':ch>0.5?'up':ch<-0.5?'dn':''}">${ch===null?'—':(ch>0?'+':'')+pc(ch)}</td></tr>`}).join('')}</tbody></table></div></div>`}).join('')+`<div class="row"><button class="b" data-act="impGo">Zaimportuj ${IMP.filter(v=>!v.dup).length} ${plN(IMP.filter(v=>!v.dup).length,'fakturę','faktury','faktur')}</button><button class="b s" data-act="impCancel">Anuluj</button><span class="muted">„auto” = dopasowane po podobnej nazwie — sprawdź. Wybrane dopasowania zapamiętam na przyszłość.</span></div>`}
  const L=Object.entries(X2.invo).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
  $('invoList').innerHTML=L.length?`<div class="tw"><table><thead><tr><th>Data</th><th>Dostawca</th><th>Nr faktury</th><th>Pozycji</th><th>Wartość netto</th><th></th></tr></thead><tbody>${L.slice(0,100).map(([id,v])=>`<tr><td>${esc(v.date)}</td><td>${esc(v.sup)}</td><td>${esc(v.no)}</td><td>${(v.lines||[]).length}</td><td>${money(v.total||0)}</td><td><details><summary class="muted" style="cursor:pointer">pozycje</summary>${(v.lines||[]).map(l=>`<div class="muted">${esc(l.name)} — ${qf(l.qty)} ${esc(l.unit)} × ${money(l.price)}</div>`).join('')}</details></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Brak zaimportowanych faktur. (Ceny wczytane wcześniej są w historii produktów.)</p>'}
+
+async function splitMerged(){const G={};for(const [id,v] of Object.entries(X2.invo))for(const l of v.lines){const p=P.get(l.pid);if(!p||sameProd(p.name,l.name))continue;const k=p.id+'|'+norm(l.name);(G[k]=G[k]||{p,name:l.name,unit:l.unit,items:[]}).items.push({id,v,l})}
+ const plan=Object.values(G);if(!plan.length){toast('Nie znaleziono sklejonych produktów');return}
+ const jobs=[],now=Date.now().toString(36),last=a=>[...a].sort((x,y)=>x.d<y.d?-1:1).pop();let n=0;
+ for(const g of plan){if(!confirm('Rozdzielić na osobny produkt?\n\nProdukt w bazie: '+g.p.name+'\nPozycja z faktur: '+g.name+'\n('+g.items.map(x=>x.v.date+' · '+money(x.l.price)).join(', ')+')\n\nOK = utwórz osobny produkt z tą pozycją i jej historią cen\nAnuluj = zostaw jak jest'))continue;
+  const o=P.get(g.p.id);const h=[...(o.h||[])],nh=[];
+  for(const x of g.items){const i=h.findIndex(e=>e.d===x.v.date&&e.p===x.l.price);if(i>=0)nh.push(h.splice(i,1)[0]);else nh.push({d:x.v.date,p:x.l.price,q:x.l.qty})}
+  const L=last(nh),np={id:'p'+now+'s'+(n++).toString(36),name:g.name,cat:o.cat,sup:o.sup,unit:g.unit,price:L.p,stock:0,min:0,key:'',date:L.d,bad:false,h:nh};
+  const o2={...o,h};if(h.length){const M=last(h);o2.price=M.p;o2.date=M.d}
+  P.set(o2.id,o2);P.set(np.id,np);jobs.push(['products',o2.id,o2],['products',np.id,np]);
+  for(const x of g.items){x.l.pid=np.id;jobs.push(['invo',x.id,X2.invo[x.id]])}
+  for(const [k,m] of Object.entries(X2.imap))if(m.pid===g.p.id&&norm(m.name)===norm(g.name)){m.pid=np.id;jobs.push(['imap',k,m])}}
+ if(!n){toast('Nic nie zmieniono');return}logA('Rozdzielono sklejone produkty: '+n);const fail=await bulkWrite(jobs,'Zapisuję');render();toast(fail?'Zapisano z błędami ('+fail+')':'Rozdzielono produktów: '+n)}
 async function impGo(){if(!IMP)return;const jobs=[],T=today();let nNew=0,nUpd=0,nSkip=0,nInv=0;const now=Date.now().toString(36);let ctr=0;
  for(const v of IMP){if(v.dup||X2.invo[v.id]){nSkip++;continue}const lines=[];
   for(const l of v.lines){if(l.sel==='skip'||!(l.qty>0)&&!(l.price>0))continue;let p;
@@ -795,6 +809,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='hDel'){if(b.dataset.c==='1'){hEdit(id,+b.dataset.i,(h,i)=>{h.splice(i,1)});toast('Usunięto linię')}else{b.dataset.c='1';b.textContent='Na pewno?';setTimeout(()=>{b.dataset.c='';b.textContent='Usuń linię'},3000)}}
  else if(a==='del')delP(id)
  else if(a==='minsheet'){minSheet()}
+ else if(a==='splitm'){splitMerged()}
  else if(a==='undo'){const o=UNDO.pop();if(o){P.set(o.id,o);render();put('products',o.id,o);toast('Przywrócono: '+o.name)}}
  else if(a==='gall'){for(const p of P.values())GOPEN.add(prodGroup(p).k);render()}
  else if(a==='gnone'){GOPEN.clear();render()}
