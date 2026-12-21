@@ -51,7 +51,7 @@ body.cook .hv{display:none!important}
 </head>
 <body>
 <div id="sbOv" class="hide"></div>
-<header><div class="brand">VIA Vittoria<small>KITCHEN CONTROL · v2.48-sb</small></div><div class="sp"></div><span class="muted hide" id="sbWho" style="font-weight:700"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
+<header><div class="brand">VIA Vittoria<small>KITCHEN CONTROL · v2.49-sb</small></div><div class="sp"></div><span class="muted hide" id="sbWho" style="font-weight:700"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
 <div id="navw"><nav id="nav"><button data-g="panel" class="on">Panel</button><button data-g="zak">Zakupy</button><button data-g="kuch">Kuchnia</button><button data-g="mag">Magazyn</button><button data-g="prod">Produkty</button><button data-g="data">Dane</button></nav><div id="subnav" class="hide"></div></div>
 <main>
 <section id="t-panel">
@@ -610,7 +610,7 @@ async function seedShared(){if(!dbx||!isOwner)return;toast('Wgrywanie…');const
  for(const k in MAP)await dbx.doc('maps/'+k.replace(/ /g,'_')).set({k,pid:MAP[k].pid});for(const k in FC)await dbx.doc('fc/'+k).set(FC[k]);toast('Gotowe — dane są we wspólnej bazie')}catch(e){toast('Błąd wgrywania: '+(e.message||e.code||''))}}
 /* ---------- widoki ---------- */
 function setRole_old(r){role=r;document.querySelectorAll('[data-m]').forEach(e=>e.classList.toggle('hide',r==='shift'));document.querySelectorAll('#roleBox button').forEach(b=>b.classList.toggle('s',b.dataset.v!==r));if(r==='shift'&&tab!=='orders')setTab('orders');render()}
-let LASTBK=null;const GROUPS={panel:[['panel','Panel']],zak:[['invo','Faktury'],['prices','Ceny i alerty'],['cmp','Porównanie'],['neg','Negocjacje'],['promo','Promocje']],kuch:[['fc','Food cost'],['menu','Karta menu'],['prd','Rozbiór i produkcja']],mag:[['inv','Inwentaryzacja'],['waste','Straty'],['rozl','Rozliczenie okresu']],prod:[['prod','Produkty'],['cat','Katalog składników']],data:[['data','Dane']]},LASTSUB={};
+let LASTBK=null;const GROUPS={panel:[['panel','Panel']],zak:[['orders','Zamówienia'],['invo','Faktury'],['prices','Ceny i alerty'],['cmp','Porównanie'],['neg','Negocjacje'],['promo','Promocje']],kuch:[['fc','Food cost'],['menu','Karta menu'],['prd','Rozbiór i produkcja']],mag:[['inv','Inwentaryzacja'],['waste','Straty'],['rozl','Rozliczenie okresu']],prod:[['prod','Produkty'],['cat','Katalog składników']],data:[['data','Dane']]},LASTSUB={};
 const grpOf=t=>Object.keys(GROUPS).find(g=>GROUPS[g].some(x=>x[0]===t))||'panel';
 const VG=()=>role==='cook'?{mag:[['inv','Inwentaryzacja'],['waste','Straty']],kuch:[['prd','Rozbiór i produkcja']]}:GROUPS;
 function setRole(r){role=r;document.body.classList.toggle('cook',r==='cook');const V=VG();document.querySelectorAll('#nav button[data-g]').forEach(b=>b.classList.toggle('hide',!V[b.dataset.g]));const ok=Object.values(V).flat().some(x=>x[0]===tab);if(!ok)setTab(Object.values(V)[0][0][0]);else render()}
