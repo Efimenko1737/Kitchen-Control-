@@ -51,7 +51,7 @@ body.cook .hv{display:none!important}
 </head>
 <body>
 <div id="sbOv" class="hide"></div>
-<header><div class="brand">VIA Vittoria<small>KITCHEN CONTROL · v2.46-sb</small></div><div class="sp"></div><span class="muted hide" id="sbWho" style="font-weight:700"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
+<header><div class="brand">VIA Vittoria<small>KITCHEN CONTROL · v2.47-sb</small></div><div class="sp"></div><span class="muted hide" id="sbWho" style="font-weight:700"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
 <div id="navw"><nav id="nav"><button data-g="panel" class="on">Panel</button><button data-g="zak">Zakupy</button><button data-g="kuch">Kuchnia</button><button data-g="mag">Magazyn</button><button data-g="prod">Produkty</button><button data-g="data">Dane</button></nav><div id="subnav" class="hide"></div></div>
 <main>
 <section id="t-panel">
@@ -160,7 +160,8 @@ body.cook .hv{display:none!important}
  <div class="card hide" id="sbCard"></div>
  <details class="rc"><summary><b>Jak z tego korzystać</b></summary><div class="in muted"><b>Kopia zapasowa (JSON)</b> służy do przywracania danych w aplikacji. <b>Plik do pokazania</b> to cała aplikacja z danymi w jednym pliku HTML, którą można wysłać komuś innemu.</div></details>
  <div class="card"><h2>Wspólna baza</h2><p id="dInfo" class="muted"></p><div class="row"><button class="b hide" id="dSeed" data-act="seed">Wgraj dane początkowe do wspólnej bazy</button><button class="b s hide" id="dReset" data-act="reset">Zastąp bazę danymi z tej wersji aplikacji</button></div></div>
- <div class="card"><h2>Napraw sklejone produkty</h2><p class="muted">Jeśli przy dawnym imporcie różne opakowania lub marki trafiły do jednego produktu (skok ceny w historii), ta funkcja rozdziela je na osobne produkty na podstawie zapisanych faktur. Każdy przypadek pytam osobno.</p><div class="row"><button class="b" data-act="splitm">Znajdź i rozdziel</button></div></div>
+ <div class="card"><h2>Normy wydajności (odpady obróbki wstępnej)</h2><p class="muted">Wpisuje „Wydajność %” tylko tam, gdzie jest ona pusta — nigdy nie nadpisuje Twoich wartości. Tylko pozycje potwierdzone w co najmniej dwóch niezależnych źródłach (USDA Food Buying Guide, normy PL/UA, dane UE dla łososia). Przed zapisem zobaczysz listę.</p><div class="row"><button class="b" data-act="yieldsheet">Wczytaj normy wydajności</button></div></div>
+<div class="card"><h2>Napraw sklejone produkty</h2><p class="muted">Jeśli przy dawnym imporcie różne opakowania lub marki trafiły do jednego produktu (skok ceny w historii), ta funkcja rozdziela je na osobne produkty na podstawie zapisanych faktur. Każdy przypadek pytam osobno.</p><div class="row"><button class="b" data-act="splitm">Znajdź i rozdziel</button></div></div>
  <div class="card"><h2>Kopia zapasowa</h2><p class="muted" id="dBkInfo"></p><div class="row"><button class="b" data-act="bk">Pobierz kopię (JSON)</button><label class="b s" style="cursor:pointer;padding:8px 13px;border-radius:9px;font-weight:700">Przywróć z pliku<input type="file" id="rf" accept=".json,application/json" hidden></label></div><div id="rRep"></div></div>
  <div class="card"><h2>Usuń dostawcę z bazy</h2><p class="muted">Usuwa wszystkie produkty wybranego dostawcy razem z historią zakupów i jego fakturami (np. gdy zakupy u niego dotyczą innego lokalu). Receptury, które ich używały, przełączę na ten sam składnik od innego dostawcy (jeśli jest w katalogu). Przed usunięciem automatycznie pobiorę kopię zapasową — z niej można wszystko przywrócić.</p><div class="row"><select id="dSup"></select><button class="b d" data-act="supDel">Usuń dostawcę</button></div></div>
  <div class="card"><h2>Historia zmian</h2><p class="muted">Kto i kiedy zmienił ceny, receptury, reguły, wczytał faktury albo zapisał inwentaryzację (ostatnie 150).</p><div id="dLog"></div></div>
@@ -293,6 +294,14 @@ function exportRecipe(i,kind){const r=RECIPES[i];if(!r)return;const rc=recipeCos
  try{if(kind==='png'){const L=rcLayout(rr,0),c=rcCanvas(L,0,true);c.toBlob(b=>{dlBlob(nm+'.png',b);toast('Pobrano PNG')},'image/png')}
  else{const L=rcLayout(rr,1754),jp=[];for(let k=0;k<L.pages.length;k++){const d=rcCanvas(L,k,false).toDataURL('image/jpeg',0.92),bin=atob(d.split(',')[1]),u=new Uint8Array(bin.length);for(let q=0;q<bin.length;q++)u[q]=bin.charCodeAt(q);jp.push(u)}dlBlob(nm+'.pdf',pdfFromJpegs(jp,L.W,1754));toast('Pobrano PDF ('+jp.length+' str.)')}}
  catch(e){toast('Nie udało się wygenerować pliku: '+e.message)}}
+
+const YSHEET=[['Cebula czerwona',/^cebula czerwona/,86,'USDA FBG 88 · norma UA 84'],['Cebula (worek 5 kg) — jak Twoja cebula zwykła',/^cebula 5kg/,85,'Twoja wartość dla cebuli; USDA 88 · UA 84'],['Marchew (jak Twoja marchew 5 kg)',/^marchew( \d+ ?kg)?$/,85,'Twoja wartość; USDA 83 · UA 75–80 · PL mech. 88–90'],['Seler korzeń (jak Twój seler korzeń)',/^seler( 5kg| korzen)?$/,70,'Twoja wartość; UA 68 · PL 32–73'],['Papryka czerwona słodka',/^papryka (slod czer|czerwona(?! slodka))/,78,'USDA FBG 80 · norma UA 75'],['Pomidor okrągły / malinowy',/^pomidor (malin|okr)/,88,'USDA 90 · norma UA 85 · PL 80–95'],['Cukinia (nieobrana, bez końcówek)',/^cukinia( zielona)?( 1kg)?$/,93,'USDA FBG 95 · norma UA 90'],['Łosoś patroszony z głową → filet ze skórą',/^losos patroszony/,68,'UE (CF 1,12/1,64 = 68%) · USDA/rynek 68–72']];
+function yieldSheet(){const plan=[];for(const [lab,re,y,src] of YSHEET){for(const p of P.values()){if(p.y>0)continue;if(re.test(norm(p.name)))plan.push({lab,p,y,src})}}
+ if(!plan.length){toast('Brak produktów do uzupełnienia (wydajność już wpisana)');return}
+ const txt=plan.map(x=>'• '+x.p.name+' → '+x.y+'%  ('+x.src+')').join('\n');
+ if(!confirm('Wpisać wydajność dla '+plan.length+' produktów?\nWydajność podnosi koszt receptur, w których ilość była wpisana jako waga netto (po obróbce); jeśli wpisywałeś wagę brutto, koszt zostanie policzony podwójnie — wtedy wyczyść wydajność w produkcie.\n\n'+txt))return;
+ const jobs=[];for(const x of plan){const n={...x.p,y:x.y};P.set(n.id,n);jobs.push(['products',n.id,n])}
+ logA('Normy wydajności: '+plan.length+' produktów');bulkWrite(jobs,'Zapisuję wydajności').then(()=>{render();toast('Wpisano wydajność: '+plan.length)})}
 async function splitMerged(){const G={};for(const [id,v] of Object.entries(X2.invo))for(const l of v.lines){const p=P.get(l.pid);if(!p||sameProd(p.name,l.name))continue;const k=p.id+'|'+norm(l.name);(G[k]=G[k]||{p,name:l.name,unit:l.unit,items:[]}).items.push({id,v,l})}
  const plan=Object.values(G);if(!plan.length){toast('Nie znaleziono sklejonych produktów');return}
  const jobs=[],now=Date.now().toString(36),last=a=>[...a].sort((x,y)=>x.d<y.d?-1:1).pop();let n=0;
@@ -843,6 +852,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='hDel'){if(b.dataset.c==='1'){hEdit(id,+b.dataset.i,(h,i)=>{h.splice(i,1)});toast('Usunięto linię')}else{b.dataset.c='1';b.textContent='Na pewno?';setTimeout(()=>{b.dataset.c='';b.textContent='Usuń linię'},3000)}}
  else if(a==='del')delP(id)
  else if(a==='minsheet'){minSheet()}
+ else if(a==='yieldsheet'){yieldSheet()}
  else if(a==='rcpdf'){exportRecipe(+b.dataset.i,'pdf')}
  else if(a==='rcpng'){exportRecipe(+b.dataset.i,'png')}
  else if(a==='splitm'){splitMerged()}
