@@ -85,7 +85,7 @@ body.viewer [data-act="edSave"],body.viewer [data-act="impGo"],body.viewer [data
 </head>
 <body>
 <div id="sbOv" class="hide"></div>
-<header><div class="brand" id="brand">Kitchen Control<small>KITCHEN CONTROL · v3.0.2</small></div><div class="sp"></div><span class="hide" id="sbWho"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
+<header><div class="brand" id="brand">Kitchen Control<small>KITCHEN CONTROL · v3.0.3</small></div><div class="sp"></div><span class="hide" id="sbWho"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
 <div id="navw"><nav id="nav"><button data-g="panel" class="on">Panel</button><button data-g="zak">Zakupy</button><button data-g="kuch">Kuchnia</button><button data-g="mag">Magazyn</button><button data-g="prod">Produkty</button><button data-g="data">Dane</button></nav><div id="subnav" class="hide"></div></div>
 <main>
 <section id="t-panel">
@@ -378,7 +378,10 @@ const MENUCARD=[['Przystawki','Bruschette (2 szt.)',30,23],['Przystawki','Krewet
 ['Dania główne','Stek z polędwicy wołowej',147,8,'STEK Z POLĘDWICY WOŁOWEJ'],['Dania główne','Ośmiornica',98,23],['Dania główne','Dorada z puree ziemniaczano-cytrynowym',86,8],['Dania główne','Polędwiczka wieprzowa',68,8],
 ['Menu dla dzieci','Rosół wołowo-drobiowy z makaronem',22,8],['Menu dla dzieci','Spaghetti w sosie pomidorowym',22,8],['Menu dla dzieci','Gnocchi z kurczakiem na maśle',28,8],
 ['Pizza','Margherita',38,8,'MARGHERITA'],['Pizza','Mortadella Funghi',46,8,'MORTADELLA FUNGHI'],['Pizza','Nduja',50,8,'NDUJA'],['Pizza','Quattro Formaggi',52,8,'QUATTRO FORMAGGI'],['Pizza','Mediterranea',58,8,'MEDITERRANIA'],['Pizza','Gamberi',56,23,'GAMBERI'],['Pizza','Diavola',48,8,'DIAVOLA'],['Pizza','Vittoria',62,8,'VITTORIA'],
-['Desery','Tiramisu',34,8],['Desery','Panna Cotta',30,8],['Desery','Sorbetto limone ripieno',30,8],['Desery','Cocco ripieno di gelato',32,8]];
+['Desery','Tiramisu',34,8],['Desery','Panna Cotta',30,8],['Desery','Sorbetto limone ripieno',30,8],['Desery','Cocco ripieno di gelato',32,8],
+['Śniadania','Naleśnik z ricottą i pomarańczą',13],['Śniadania','Frittata Dolce (omlet cesarski)',25],['Śniadania','Tatar Verde z pomidora i awokado',27],['Śniadania','Frittata warzywna z serem i małą sałatką',29],['Śniadania','Jajka Benedict',35],['Śniadania','Croque Italiano – wątróbka na brioche',37],['Śniadania','Gravlax z awokado',39],['Śniadania','Focaccia Gourmet z antrykotem',47],
+['Menu sezonowe','Pâté z wątróbki indyczej i dzika (danie)',42],['Menu sezonowe','Zupa grzybowa z borówkami',54],['Menu sezonowe','Tatar wołowy z grzybami i żółtkiem sous vide',34],['Menu sezonowe','Ravioli z borowikami i ricottą (danie)',88],['Menu sezonowe','Risotto z borowikami i kurkami',96],['Menu sezonowe','Mus czekoladowy z cytrusami i Campari',32],
+['Lunch','Lunch – zestaw (przystawka + danie główne)',47],['Lunch','Lunch: krem z białych warzyw',16],['Lunch','Lunch: bruschetta z ndują i truskawkami',16],['Lunch','Lunch: pasta Alfredo',36],['Lunch','Lunch: gnocchi z szarpaną kaczką i anchois',36],['Lunch','Lunch: pizza Marinara ai Capperi',36],['Lunch','Lunch: pizza Diavola Dolce',36]];
 const MENUSEMI=['CEBULA KONFITOWANA','KURCZAK SOUS VIDE','POLĘDWICZKA WIEPRZOWA SOUS VIDE','FILET Z DORADY','KREWETKI MARYNOWANE','OŚMIORNICA GOTOWANA','DEMI GLACE','CONSOMMÉ','ZUPA RYBNA – WYWAR RYBNY','ZUPA RYBNA','OGÓREK I MARCHEWKA PIKLOWANA','BURAK MARYNOWANY','PUREE ZIEMNIACZANE','SPAGHETTI NERO','SPAGHETTI BIAŁE','RAVIOLI Z ZIEMNIAKIEM I POREM'];
 async function menuLoad(){const jobs=new Map(),J2=(c,id,o)=>jobs.set(c+'/'+id,[c,id,o]);let ren=0;const si=recIdx('Sandacz z puree ziemniaczano-cytrynowym'),dn='Dorada z puree ziemniaczano-cytrynowym';
  if(si>=0&&recIdx(dn)<0){const r=RECIPES[si],ok=rkey(r),n={...r,name:dn,alias:[...new Set([...(r.alias||[]),r.name])]},nk=rkey(n);RECIPES[si]=n;RP=null;J2('recipes',n._id,recDoc(n));if(FC[ok]){FC[nk]={...FC[ok]};delete FC[ok];J2('fc',nk,FC[nk]);J2('fc',ok,null)}ren=1}
