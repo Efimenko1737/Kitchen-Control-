@@ -85,7 +85,7 @@ body.viewer [data-act="edSave"],body.viewer [data-act="impGo"],body.viewer [data
 </head>
 <body>
 <div id="sbOv" class="hide"></div>
-<header><div class="brand" id="brand">Kitchen Control<small>KITCHEN CONTROL · v3.0.1</small></div><div class="sp"></div><span class="hide" id="sbWho"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
+<header><div class="brand" id="brand">Kitchen Control<small>KITCHEN CONTROL · v3.0.2</small></div><div class="sp"></div><span class="hide" id="sbWho"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
 <div id="navw"><nav id="nav"><button data-g="panel" class="on">Panel</button><button data-g="zak">Zakupy</button><button data-g="kuch">Kuchnia</button><button data-g="mag">Magazyn</button><button data-g="prod">Produkty</button><button data-g="data">Dane</button></nav><div id="subnav" class="hide"></div></div>
 <main>
 <section id="t-panel">
@@ -451,7 +451,7 @@ const ikey=p=>norm(p.key)||('#'+p.id),ikid=k=>k.replace(/[\/#?%\s]+/g,'_').slice
 function grpMap(){if(!GC){GC=new Map();for(const q of P.values()){const k=norm(q.key);if(k){if(!GC.has(k))GC.set(k,[]);GC.get(k).push(q)}}}return GC}
 function offersOf(p){const k=norm(p.key);return k?(grpMap().get(k)||[p]):[p]}
 function effOffer(p,dim){const L=offersOf(p).filter(q=>!q.bad&&q.price>0&&!onlyS(q)&&unitInfo(q).dim===dim);if(!L.length)return p;if(L.length===1)return onlyS(p)?L[0]:p;const rule=(ITEMS[ikey(p)]||{}).rule||'main';
- if(rule==='fixed')return p;const latest=A=>A.reduce((a,b)=>(b.date||'')>(a.date||'')?b:a);
+ if(rule==='fixed')return p;const bd=q=>buys(q).reduce((m,e)=>e.q>0&&e.d>m?e.d:m,'')||q.date||'',latest=A=>A.reduce((a,b)=>bd(b)>bd(a)?b:a);
  if(rule==='min'){const fr=L.filter(q=>q.date&&gapDays(q.date,today())<=60);return(fr.length?fr:L).reduce((a,b)=>unitInfo(b).price<unitInfo(a).price?b:a)}
  if(rule==='last')return latest(L);
  const since=daysAgo(90),sp={};for(const q of L)for(const e of buys(q))if(e.d>=since)sp[q.sup]=(sp[q.sup]||0)+e.q*e.p;const top=Object.entries(sp).sort((a,b)=>b[1]-a[1])[0];return top?latest(L.filter(q=>q.sup===top[0])):latest(L)}
@@ -648,17 +648,20 @@ function replacePid(M,J2){const go=id=>M.has(id);
  for(const[k,v]of Object.entries(X2.invo))if((v.lines||[]).some(l=>go(l.pid)&&M.get(l.pid))){X2.invo[k]={...v,lines:v.lines.map(l=>M.get(l.pid)?{...l,pid:M.get(l.pid)}:l)};J2('invo',k,X2.invo[k])}
  for(const[k,v]of Object.entries(X2.inv)){const c={...(v.counts||{})};let ch=0;for(const[a,b]of M)if(b&&c['#'+a]!=null){const p=P.get(b),nk=p?ikey(p):'#'+b;c[nk]=(+c[nk]||0)+(+c['#'+a]);delete c['#'+a];ch=1}if(ch){X2.inv[k]={...v,counts:c};J2('inv',k,X2.inv[k])}}}
 const jobBag=()=>{const m=new Map();return{add:(c,id,o)=>m.set(c+'/'+id,[c,id,o]),list:()=>[...m.values()]}};
+/* jeden klucz, a cena za kg różni się ponad 2,5 raza: prawdopodobnie różne towary */
+function mixedKeys(){const out=[],seen=new Set();RECIPES.forEach((r,i)=>{if(r.del)return;for(const l of recipeCost(i).lines){const p=l.c.p;if(!p||!p.key)continue;const k=norm(p.key);if(seen.has(k))continue;seen.add(k);const u=unitInfo(p);if(u.dim==='?'||!(u.price>0))continue;for(const q of offersOf(p)){const v=unitInfo(q);if(q.id===p.id||onlyS(q)||v.dim!==u.dim||!(v.price>0))continue;if(Math.max(v.price/u.price,u.price/v.price)>2.5)out.push({p,q,a:u.price,b:v.price,per:u.per})}}});return out}
 function dbIssues(){const G=new Map();for(const p of P.values()){const k=p.sup+'|'+p.unit+'|'+norm(p.name);if(!G.has(k))G.set(k,[]);G.get(k).push(p)}
  const dup=[...G.values()].filter(g=>g.length>1),price=[...P.values()].filter(p=>{const l=lastBuy(p);return l&&l.q>0&&p.date>l.d&&Math.abs(l.p-p.price)>0.005&&!(p.h||[]).some(e=>e.d===p.date)}).map(p=>({p,l:lastBuy(p)})),
  pr={},prd=[];for(const[id,r]of Object.entries(PR)){const k=[r.name,r.store,r.price,r.until].join('|');if(pr[k])prd.push(id);else pr[k]=id}
- const sL=[...P.values()].flatMap(p=>(p.h||[]).filter(slE).map(e=>e.p*e.q)),sP=[...P.values()].filter(onlyS),mg=mergedCases().filter(g=>packDiff(g.name,g.p));
- return{dup,price,prd,sL,sP,mg,n:dup.length+price.length+(prd.length?1:0)}}
+ const sL=[...P.values()].flatMap(p=>(p.h||[]).filter(slE).map(e=>e.p*e.q)),sP=[...P.values()].filter(onlyS),mg=mergedCases().filter(g=>packDiff(g.name,g.p)),mix=mixedKeys();
+ return{dup,price,prd,sL,sP,mg,mix,n:dup.length+price.length+(prd.length?1:0)}}
 function vFix(){const el=$('dFix');if(!el)return;const I=dbIssues(),row=(c,t,b)=>`<div class="al"><span class="pill ${c}">${c==='w'?'do zrobienia':c==='r'?'ważne':'info'}</span><div class="tx">${t}</div>${b||''}</div>`,H=[];
  if(I.dup.length)H.push(row('w',`<b>Ten sam produkt zapisany ${I.dup.length>1?'podwójnie: '+I.dup.length:'dwa razy'}</b><div class="muted">${I.dup.map(g=>esc(g[0].name)).join(' · ')}</div>`));
  if(I.price.length)H.push(row('w',`<b>Cena starsza niż ostatnia faktura</b><div class="muted">${I.price.map(x=>esc(x.p.name)+': '+money(x.p.price)+' → '+money(x.l.p)).join(' · ')}</div>`));
  if(I.prd.length)H.push(row('w',`<b>Podwójne oferty w Promocjach: ${I.prd.length}</b>`));
  if(I.n)H.push(`<div class="row" style="margin:10px 0"><button class="b" data-act="fixdb">Napraw powyższe</button><span class="muted">Połączę duble i wpiszę ceny z ostatnich faktur. Historia zakupów zostaje.</span></div>`);
  if(I.mg.length)H.push(row('w',`<b>Różne opakowania w jednym produkcie: ${I.mg.length}</b><div class="muted">${I.mg.map(g=>esc(g.name)+' → '+esc(g.p.name)).join(' · ')}</div>`,'<button class="b s x" data-act="splitm" data-m="p">Rozdziel</button>'));
+ for(const x of I.mix)H.push(row('w',`<b>${esc(x.q.name)} i ${esc(x.p.name)} liczą się jako jeden składnik</b><div class="muted">${money(x.b)} wobec ${money(x.a)} za ${esc(x.per)}. Jeśli to różne towary, rozłącz je, żeby droższy nie zawyżał receptur.</div>`,`<button class="b s x" data-act="unkey" data-id="${esc(x.q.id)}">Rozłącz</button>`));
  if(I.sL.length)H.push(row('',`<b>Dostawy na ul. Śliczna: ${I.sL.length} linii, ${money(I.sL.reduce((s,x)=>s+x,0))}</b><div class="muted">Nie wchodzą do wydatków, cen ani food costu. ${I.sP.length} ${plN(I.sP.length,'produkt kupiony','produkty kupione','produktów kupionych')} tylko tam.</div>`,'<button class="b s x" data-act="sdel">Usuń na stałe</button>'));
  el.innerHTML=H.join('')||'<p class="muted">Wszystko w porządku: brak dubli i nieaktualnych cen.</p>'}
 async function fixDb(){const I=dbIssues();if(!I.n)return;if(!confirm('Naprawić bazę?\n\n'+I.dup.map(g=>'• połączę '+g.length+' × '+g[0].name).concat(I.price.map(x=>'• '+x.p.name+': '+money(x.p.price)+' → '+money(x.l.p))).join('\n')+(I.prd.length?'\n• usunę podwójne oferty: '+I.prd.length:'')))return;const J=jobBag(),M=new Map();
@@ -743,7 +746,7 @@ function vPanel(){const tgt=SET.tgt,T=today();
  pnCost();
  // alerts
  const al=[],add=(c,t,btn,tt)=>al.push(`<div class="al"><span class="pill ${c}">${c==='r'?'ważne':c==='w'?'do zrobienia':'info'}</span><div class="tx">${t}</div>${btn?`<button class="b s x" data-act="${btn[0]}" ${btn[2]||''}>${btn[1]}</button>`:''}</div>`);
- {const I=dbIssues();if(I.n||I.mg.length)add('w',`Porządek w bazie: ${[I.dup.length?'dubli '+I.dup.length:'',I.price.length?'nieaktualnych cen '+I.price.length:'',I.mg.length?'pomylonych opakowań '+I.mg.length:''].filter(Boolean).join(', ')||'drobne poprawki'}.`,['go','Dane','data-t="data"'])}
+ {const I=dbIssues();if(I.n||I.mg.length||I.mix.length)add('w',`Porządek w bazie: ${[I.dup.length?'dubli '+I.dup.length:'',I.price.length?'nieaktualnych cen '+I.price.length:'',I.mg.length?'pomylonych opakowań '+I.mg.length:'',I.mix.length?'różnych towarów pod jednym kluczem '+I.mix.length:''].filter(Boolean).join(', ')||'drobne poprawki'}.`,['go','Dane','data-t="data"'])}
  {const n=[...P.values()].filter(p=>needOf(p)>0).length;if(n)add('w',`<b>${n}</b> ${plN(n,'produkt','produkty','produktów')} poniżej minimum.`,['go','Zamówienia','data-t="orders"'])}
  if(hi.length)add('r',`<b>${hi.length}</b> ${plN(hi.length,'danie ma','dania mają','dań ma')} food cost powyżej ${tgt}%: ${hi.slice(0,4).map(x=>esc(x.r.name)+' ('+x.fc.toFixed(0)+'%)').join(', ')}${hi.length>4?'…':''}`,['go','Karta menu','data-t="menu"']);
  if(ups.filter(x=>x.pct>=5).length)add('r',`Koszt <b>${ups.filter(x=>x.pct>=5).length}</b> ${plN(ups.filter(x=>x.pct>=5).length,'dania','dań','dań')} wzrósł o 5% lub więcej od ${esc(BASE)} — zobacz tabelę poniżej.`);
