@@ -51,7 +51,7 @@ body.cook .hv{display:none!important}
 </head>
 <body>
 <div id="sbOv" class="hide"></div>
-<header><div class="brand">VIA Vittoria<small>KITCHEN CONTROL · v2.50-sb</small></div><div class="sp"></div><span class="muted hide" id="sbWho" style="font-weight:700"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
+<header><div class="brand">VIA Vittoria<small>KITCHEN CONTROL · v2.51-sb</small></div><div class="sp"></div><span class="muted hide" id="sbWho" style="font-weight:700"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
 <div id="navw"><nav id="nav"><button data-g="panel" class="on">Panel</button><button data-g="zak">Zakupy</button><button data-g="kuch">Kuchnia</button><button data-g="mag">Magazyn</button><button data-g="prod">Produkty</button><button data-g="data">Dane</button></nav><div id="subnav" class="hide"></div></div>
 <main>
 <section id="t-panel">
@@ -64,7 +64,7 @@ body.cook .hv{display:none!important}
 </section>
 <section id="t-menu" class="hide">
  <details class="rc"><summary><b>Jak z tego korzystać</b></summary><div class="in muted">Wszystkie dania w jednej tabeli: cena w menu (brutto), koszt surowca (netto), food cost i marża. Cenę w menu możesz wpisać tutaj albo w zakładce Food cost — to to samo pole. „Wstępnie” znaczy, że w recepturze są składniki bez produktu albo niezatwierdzone podpowiedzi. Kliknij „Receptura”, żeby przejść do szczegółów.</div></details>
- <div class="stats" id="mStats"></div>
+ <div class="row" style="margin:0 0 10px"><button class="b s hv" data-act="menuload" title="Stałe pozycje z karty (bez lunchu, śniadań i menu sezonowego)">Wczytaj stałą kartę z cenami</button></div><div class="stats" id="mStats"></div>
  <div class="card"><div class="row" style="margin-bottom:10px"><input id="mq" placeholder="Szukaj dania…" style="flex:1;min-width:150px"><select id="mcat"><option value="">Wszystkie kategorie</option></select><select id="msort"><option value="fc">Sortuj: FC % malejąco</option><option value="mar">Sortuj: marża rosnąco</option><option value="name">Sortuj: nazwa</option></select><label class="row muted"><input type="checkbox" id="mhide" checked style="width:auto"> ukryj półprodukty i sosy</label></div>
  <div class="tw"><table><thead><tr><th>Danie</th><th>Cena w menu (brutto)</th><th>Koszt surowca</th><th>FC %</th><th>Marża netto</th><th>Status</th><th></th></tr></thead><tbody id="mRows"></tbody></table></div></div>
 </section>
@@ -303,6 +303,29 @@ function yieldSheet(){const plan=[];for(const [lab,re,y,src] of YSHEET){for(cons
  if(!confirm('Wpisać wydajność dla '+plan.length+' produktów?\nWydajność podnosi koszt receptur, w których ilość była wpisana jako waga netto (po obróbce); jeśli wpisywałeś wagę brutto, koszt zostanie policzony podwójnie — wtedy wyczyść wydajność w produkcie.\n\n'+txt))return;
  const jobs=[];for(const x of plan){const n={...x.p,y:x.y};P.set(n.id,n);jobs.push(['products',n.id,n])}
  logA('Normy wydajności: '+plan.length+' produktów');bulkWrite(jobs,'Zapisuję wydajności').then(()=>{render();toast('Wpisano wydajność: '+plan.length)})}
+
+const MENUCARD=[['Przystawki','Bruschette (2 szt.)',30,23],['Przystawki','Krewetki Limoncello',47,23],['Przystawki','Carpaccio Vittoria',48,8,'CARPACCIO Z LIGAWY'],
+['Zupy','Consommé z kaczki i gęsi z ravioli',35,8],['Zupy','Brodetto – zupa rybna z owocami morza',52,23],
+['Sałatki','Sałatka z krewetkami',49,23],['Sałatki','Sałatka z kozim serem',49,8],
+['Makarony i ravioli','Ravioli ze szpinakiem i ricottą',54,8],['Makarony i ravioli','Pappardelle ragu',56,8,'Papardele Ragu'],['Makarony i ravioli','Spaghetti Nero z owocami morza',62,23],['Makarony i ravioli','Ravioli z kaczką (danie)',60,8,'RAVIOLI Z KACZKĄ'],['Makarony i ravioli','Gnocchi stracciatella',54,8],
+['Dania główne','Stek z polędwicy wołowej',147,8,'STEK Z POLĘDWICY WOŁOWEJ'],['Dania główne','Ośmiornica',98,23],['Dania główne','Sandacz z puree ziemniaczano-cytrynowym',86,8],['Dania główne','Polędwiczka wieprzowa',68,8],
+['Menu dla dzieci','Rosół wołowo-drobiowy z makaronem',22,8],['Menu dla dzieci','Spaghetti w sosie pomidorowym',22,8],['Menu dla dzieci','Gnocchi z kurczakiem na maśle',28,8],
+['Pizza','Margherita',38,8,'MARGHERITA'],['Pizza','Mortadella Funghi',46,8,'MORTADELLA FUNGHI'],['Pizza','Nduja',50,8,'NDUJA'],['Pizza','Quattro Formaggi',52,8,'QUATTRO FORMAGGI'],['Pizza','Mediterranea',58,8,'MEDITERRANIA'],['Pizza','Gamberi',56,23,'GAMBERI'],['Pizza','Diavola',48,8,'DIAVOLA'],['Pizza','Vittoria',62,8,'VITTORIA'],
+['Desery','Tiramisu',34,8],['Desery','Panna Cotta',30,8],['Desery','Sorbetto limone ripieno',30,8],['Desery','Cocco ripieno di gelato',32,8]];
+const MENUSEMI=['CEBULA KONFITOWANA','KURCZAK SOUS VIDE','POLĘDWICZKA WIEPRZOWA SOUS VIDE','FILET Z DORADY','KREWETKI MARYNOWANE','OŚMIORNICA GOTOWANA','DEMI GLACE','CONSOMMÉ','ZUPA RYBNA – WYWAR RYBNY','ZUPA RYBNA','OGÓREK I MARCHEWKA PIKLOWANA','BURAK MARYNOWANY','PUREE ZIEMNIACZANE','SPAGHETTI NERO','SPAGHETTI BIAŁE','RAVIOLI Z ZIEMNIAKIEM I POREM'];
+async function menuLoad(){const find=n=>RECIPES.findIndex(r=>!r.del&&norm(r.name)===norm(n));
+ const add=[],set=[],diff=[];for(const [cat,name,price,vat,link] of MENUCARD){let i=link?find(link):-1;if(i<0)i=find(name);const k=rkey(i>=0?RECIPES[i]:{name}),f=FC[k]||{};
+  if(i<0)add.push({cat,name});if(!Number(f.price))set.push({k,price,vat});else{if(Number(f.price)!==price)diff.push(name+': u Ciebie '+f.price+', w karcie '+price);if(vat===23&&Number(f.vat??8)!==23)set.push({k,price:Number(f.price),vat})}}
+ const semi=MENUSEMI.map(find).filter(i=>i>=0&&!RECIPES[i].kind);
+ if(!add.length&&!set.length&&!semi.length){toast('Karta jest już wczytana');return}
+ if(!confirm('Wczytać stałą kartę ('+MENUCARD.length+' pozycji)?\n\nNowe dania bez receptury: '+add.length+'\nUstawiane ceny / VAT: '+set.length+'\nDania z owocami morza dostaną VAT 23%.\nOznaczane jako półprodukt: '+semi.length+(diff.length?'\n\nTwoje ceny zostają (inne niż w karcie):\n'+diff.join('\n'):'')))return;
+ const touched=[...semi];for(const i of semi)RECIPES[i].kind='semi';
+ for(const a of add){RECIPES.push({name:a.name,category:a.cat,kind:'dish',lines:[],details:[],source:'Karta menu'});touched.push(RECIPES.length-1)}
+ for(const x of set)FC[x.k]={...(FC[x.k]||{}),price:x.price,vat:x.vat};
+ RP=null;delete $('mcat').dataset.f;$('mcat').length=1;delete $('fcat').dataset.f;$('fcat').length=1;
+ logA('Wczytano kartę menu: '+add.length+' nowych dań');render();
+ if(shared)try{for(const i of touched)await dbx.doc('recipes/r'+String(i).padStart(3,'0')).set(clean({i,...RECIPES[i]}));for(const x of set)await dbx.doc('fc/'+x.k).set(clean(FC[x.k]))}catch(e){toast('Błąd zapisu karty');return}
+ toast('Karta wczytana: nowe dania '+add.length+', ceny '+set.length)}
 async function splitMerged(){const G={};for(const [id,v] of Object.entries(X2.invo))for(const l of v.lines){const p=P.get(l.pid);if(!p||sameProd(p.name,l.name))continue;const k=p.id+'|'+norm(l.name);(G[k]=G[k]||{p,name:l.name,unit:l.unit,items:[]}).items.push({id,v,l})}
  const plan=Object.values(G);if(!plan.length){toast('Nie znaleziono sklejonych produktów');return}
  const jobs=[],now=Date.now().toString(36),last=a=>[...a].sort((x,y)=>x.d<y.d?-1:1).pop();let n=0;
@@ -855,6 +878,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='del')delP(id)
  else if(a==='minsheet'){minSheet()}
  else if(a==='yieldsheet'){yieldSheet()}
+ else if(a==='menuload'){menuLoad()}
  else if(a==='kindTog'){const i=+b.dataset.i,r=RECIPES[i];if(!r)return;r.kind=isSemi(r)?'dish':'semi';RP=null;logA('Typ receptury '+r.name+': '+(r.kind==='semi'?'półprodukt':'danie'));render();if(shared)try{await dbx.doc('recipes/r'+String(i).padStart(3,'0')).set(clean({i,...r}))}catch(e){toast('Błąd zapisu typu')}}
  else if(a==='rcpdf'){exportRecipe(+b.dataset.i,'pdf')}
  else if(a==='rcpng'){exportRecipe(+b.dataset.i,'png')}
