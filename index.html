@@ -85,7 +85,7 @@ body.viewer [data-act="edSave"],body.viewer [data-act="impGo"],body.viewer [data
 </head>
 <body>
 <div id="sbOv" class="hide"></div>
-<header><div class="brand" id="brand">Kitchen Control<small>KITCHEN CONTROL · v3.0</small></div><div class="sp"></div><span class="hide" id="sbWho"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
+<header><div class="brand" id="brand">Kitchen Control<small>KITCHEN CONTROL · v3.0.1</small></div><div class="sp"></div><span class="hide" id="sbWho"></span><span class="sync off" id="sync">Tryb lokalny</span></header>
 <div id="navw"><nav id="nav"><button data-g="panel" class="on">Panel</button><button data-g="zak">Zakupy</button><button data-g="kuch">Kuchnia</button><button data-g="mag">Magazyn</button><button data-g="prod">Produkty</button><button data-g="data">Dane</button></nav><div id="subnav" class="hide"></div></div>
 <main>
 <section id="t-panel">
@@ -425,7 +425,7 @@ function splitCase(g,jobs){const last=a=>[...a].sort((x,y)=>x.d<y.d?-1:1).pop(),
  for(const x of g.items){x.l.pid=np.id;jobs.push(['invo',x.id,X2.invo[x.id]])}
  for(const [k,m] of Object.entries(X2.imap))if(m.pid===g.p.id&&norm(m.name)===norm(g.name)){m.pid=np.id;jobs.push(['imap',k,m])}
  return np}
-async function splitMerged(){const plan=mergedCases();if(!plan.length){toast('Nie znaleziono sklejonych produktów');return}
+async function splitMerged(only){const plan=mergedCases().filter(g=>only!=='p'||packDiff(g.name,g.p));if(!plan.length){toast('Nie znaleziono sklejonych produktów');return}
  const jobs=[];let n=0;
  for(const g of plan){if(!confirm('Rozdzielić na osobny produkt?\n\nProdukt w bazie: '+g.p.name+'\nPozycja z faktur: '+g.name+'\n('+g.items.map(x=>x.v.date+' · '+money(x.l.price)).join(', ')+')\n\nOK = utwórz osobny produkt z tą pozycją i jej historią cen\nAnuluj = zostaw jak jest'))continue;splitCase(g,jobs);n++}
  if(!n){toast('Nic nie zmieniono');return}logA('Rozdzielono sklejone produkty: '+n);const fail=await bulkWrite(jobs,'Zapisuję');render();toast(fail?'Zapisano z błędami ('+fail+')':'Rozdzielono produktów: '+n)}
@@ -658,7 +658,7 @@ function vFix(){const el=$('dFix');if(!el)return;const I=dbIssues(),row=(c,t,b)=
  if(I.price.length)H.push(row('w',`<b>Cena starsza niż ostatnia faktura</b><div class="muted">${I.price.map(x=>esc(x.p.name)+': '+money(x.p.price)+' → '+money(x.l.p)).join(' · ')}</div>`));
  if(I.prd.length)H.push(row('w',`<b>Podwójne oferty w Promocjach: ${I.prd.length}</b>`));
  if(I.n)H.push(`<div class="row" style="margin:10px 0"><button class="b" data-act="fixdb">Napraw powyższe</button><span class="muted">Połączę duble i wpiszę ceny z ostatnich faktur. Historia zakupów zostaje.</span></div>`);
- if(I.mg.length)H.push(row('w',`<b>Różne opakowania w jednym produkcie: ${I.mg.length}</b><div class="muted">${I.mg.map(g=>esc(g.name)+' → '+esc(g.p.name)).join(' · ')}</div>`,'<button class="b s x" data-act="splitm">Rozdziel</button>'));
+ if(I.mg.length)H.push(row('w',`<b>Różne opakowania w jednym produkcie: ${I.mg.length}</b><div class="muted">${I.mg.map(g=>esc(g.name)+' → '+esc(g.p.name)).join(' · ')}</div>`,'<button class="b s x" data-act="splitm" data-m="p">Rozdziel</button>'));
  if(I.sL.length)H.push(row('',`<b>Dostawy na ul. Śliczna: ${I.sL.length} linii, ${money(I.sL.reduce((s,x)=>s+x,0))}</b><div class="muted">Nie wchodzą do wydatków, cen ani food costu. ${I.sP.length} ${plN(I.sP.length,'produkt kupiony','produkty kupione','produktów kupionych')} tylko tam.</div>`,'<button class="b s x" data-act="sdel">Usuń na stałe</button>'));
  el.innerHTML=H.join('')||'<p class="muted">Wszystko w porządku: brak dubli i nieaktualnych cen.</p>'}
 async function fixDb(){const I=dbIssues();if(!I.n)return;if(!confirm('Naprawić bazę?\n\n'+I.dup.map(g=>'• połączę '+g.length+' × '+g[0].name).concat(I.price.map(x=>'• '+x.p.name+': '+money(x.p.price)+' → '+money(x.l.p))).join('\n')+(I.prd.length?'\n• usunę podwójne oferty: '+I.prd.length:'')))return;const J=jobBag(),M=new Map();
@@ -1177,7 +1177,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='oShare'){const t=ordersText();if(!t){toast('Brak pozycji do zamówienia');return}if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{await navigator.clipboard.writeText(t);toast('Skopiowano listę')}catch(_){toast('Użyj „Kopiuj listę”')}}}
  else if(a==='rcpdf'){exportRecipe(+b.dataset.i,'pdf',+b.dataset.m||1)}
  else if(a==='rcpng'){exportRecipe(+b.dataset.i,'png')}
- else if(a==='splitm'){splitMerged()}
+ else if(a==='splitm'){splitMerged(b.dataset.m)}
  else if(a==='undo'){const o=UNDO.pop();if(o){P.set(o.id,o);render();put('products',o.id,o);toast('Przywrócono: '+o.name)}}
  else if(a==='gall'){for(const p of P.values())GOPEN.add(prodGroup(p).k);render()}
  else if(a==='gnone'){GOPEN.clear();render()}
