@@ -1,0 +1,2 @@
+Biblioteki uzyte w programie:
+SheetJS 0.18.5 (Apache-2.0), PDF.js 4.10.38 (Apache-2.0), Tesseract.js 5.1.1 i tesseract.js-core 5.1.1 (Apache-2.0), dane jezykowe Tesseract: polski (Apache-2.0), supabase-js 2.120.1 (MIT).

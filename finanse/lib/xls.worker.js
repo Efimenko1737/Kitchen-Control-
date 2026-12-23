@@ -1,0 +1,4 @@
+/* odczyt arkuszy i paczek ZIP w osobnym wątku: uszkodzony plik nie zawiesi ani nie zmieni programu */
+importScripts('xlsx.full.min.js');
+onmessage=e=>{const{k,buf}=e.data;try{const u=new Uint8Array(buf);if(k==='zip'){const z=XLSX.CFB.read(u,{type:'array'});if(z.FullPaths.some(p=>/Content_Types/.test(p))){postMessage({xls:1});return}const O=[];z.FileIndex.forEach((f,i)=>{if(O.length>=2000||f.type!==2||!f.content||!f.size||/__MACOSX|\/\.|Sh33tJ5/.test(z.FullPaths[i]))return;O.push({name:z.FullPaths[i].split('/').pop(),data:new Uint8Array(f.content)})});postMessage({files:O});return}
+const wb=XLSX.read(u,{type:'array',cellDates:true});postMessage({sheets:wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}).filter(r=>r.some(x=>x!==''))})).filter(s=>s.rows.length)})}catch(x){postMessage({err:String(x&&x.message||x)})}};
