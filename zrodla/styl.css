@@ -93,3 +93,7 @@ body.supp #navw,body.supp #subnav{display:none!important}body.supp{padding-botto
 .zmr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.zmr.on{background:var(--soft,transparent)}.zmn{flex:1;min-width:0}.zmq{display:flex;align-items:center;gap:4px}.zmq .b{min-width:44px;min-height:44px;padding:0;font-size:20px}.zmq input{width:64px;min-height:44px;text-align:center;font-size:16px}.zmq span{min-width:28px}
 #zmBar{position:sticky;bottom:8px;z-index:4;box-shadow:0 4px 18px rgba(0,0,0,.18)}@media(max-width:760px){#zmBar{bottom:calc(74px + env(safe-area-inset-bottom,0px))}}
 #zmRows h3{margin:16px 0 8px}
+
+/* import faktur */
+.imc{margin:10px 0;padding:12px}.imc.off{opacity:.62}.imsk td{opacity:.6}.lnk.tka{white-space:nowrap}.imgo{position:sticky;bottom:8px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
+@media(max-width:760px){.imgo{bottom:calc(74px + env(safe-area-inset-bottom,0px))}table.ct td.wide{grid-column:1/-1}}

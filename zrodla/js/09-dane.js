@@ -59,5 +59,5 @@ const hkey=e=>e.d+'|'+e.p+'|'+e.q;
 const hClean=L=>{const real=new Set(L.filter(e=>e.q).map(e=>e.d+'|'+e.p));return L.filter(e=>e.q||!real.has(e.d+'|'+e.p)).sort(byD)};
 const mergeH=(a,b)=>{const out=[...(a||[])],have=new Map(),seen=new Map();for(const e of out)have.set(hkey(e),(have.get(hkey(e))||0)+1);for(const e of b||[]){const k=hkey(e),n=(seen.get(k)||0)+1;seen.set(k,n);if(n>(have.get(k)||0))out.push(e)}return hClean(out)};
 /* dopisz linię faktury: jeśli ten zakup jest już w historii bez numeru faktury, tylko go oznacz */
-const addBuy=(h,e)=>{const L=[...(h||[])];if(L.some(x=>x.f===e.f&&x.n===e.n))return L;const i=L.findIndex(x=>!x.f&&hkey(x)===hkey(e));if(i>=0)L[i]={...L[i],f:e.f,n:e.n};else L.push(e);return hClean(L)};
+const addBuy=(h,e)=>{const L=[...(h||[])];if(L.some(x=>x.f===e.f&&x.n===e.n))return L;const i=L.findIndex(x=>!x.f&&hkey(x)===hkey(e));if(i>=0)L[i]={...L[i],f:e.f,n:e.n,m:1};else L.push(e);return hClean(L)};
 const fixPrice=p=>{const l=lastBuy(p);return l?{...p,price:l.p,date:l.d}:p};
