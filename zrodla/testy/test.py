@@ -1,0 +1,84 @@
+"""Testy Kitchen Control na zmyślonych danych (bez prawdziwych cen i ludzi).
+Uruchomienie:  pip install playwright openpyxl && python3 zrodla/testy/test.py
+Przeglądarka: Chrome z CHROME albo ta z Playwright. Baza jest udawana (stub.js), nic nie wychodzi do internetu."""
+import json,os,re,io,sys,time,threading,zipfile,http.server,functools
+from playwright.sync_api import sync_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE));STUB=open(os.path.join(HERE,'stub.js'),encoding='utf8').read()
+CHROME=os.environ.get('CHROME') or next((p for p in('/usr/bin/google-chrome','/usr/bin/chromium') if os.path.exists(p)),None);OK=[0,0]
+def t(n,c,x=''):
+    OK[0 if c else 1]+=1;print(('  ok  ' if c else 'BŁĄD  ')+n+('' if c else ' | '+str(x)[:500]))
+near=lambda a,b,e=.005:a is not None and abs(a-b)<=e
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+class App:
+    def __init__(s,pw,docs,role='owner',date='2027-01-05T10:00:00',vp=(1280,900),mobile=False,init=''):
+        srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
+        s.br=pw.chromium.launch(**({'executable_path':CHROME} if CHROME else {}),args=['--no-sandbox']);cx=s.br.new_context(viewport={'width':vp[0],'height':vp[1]},locale='pl-PL',timezone_id='Europe/Warsaw',is_mobile=mobile,has_touch=mobile,accept_downloads=True)
+        s.pg=p=cx.new_page();s.err=[];p.on('pageerror',lambda e:s.err.append(str(e)));p.on('console',lambda m:s.err.append(m.text) if m.type=='error' else None);p.on('dialog',lambda d:d.accept());p.clock.set_fixed_time(date)
+        p.route(re.compile(r'.*supabase-[\d.]+\.js$'),lambda r:r.fulfill(body=STUB,content_type='text/javascript'));p.route(re.compile(r'https?://(?!127\.0\.0\.1).*'),lambda r:r.abort())
+        p.add_init_script('window.__DB={docs:new Map(Object.entries('+json.dumps(docs)+')),members:[],invites:[],role:'+json.dumps(role)+',email:"test@example.com",uid:"u1",log:[],avail:{},name:"Test"};'+init)
+        p.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html');s.wait('document.getElementById("sbOv").classList.contains("hide")');p.wait_for_timeout(200)
+    def ev(s,js,*a): return s.pg.evaluate(js,*a)
+    def wait(s,x,ms=30000):
+        t0=time.time()
+        while not s.ev('()=>!!('+x+')'):
+            if (time.time()-t0)*1000>ms: raise TimeoutError(x)
+            s.pg.wait_for_timeout(40)
+    def docs(s): return json.loads(s.ev('()=>JSON.stringify(Object.fromEntries(window.__DB.docs))'))
+def P(i,n,price,unit,cat='Produkty spożywcze',sup='Dostawca A',h=(),**k): return{'id':i,'name':n,'cat':cat,'sup':sup,'unit':unit,'price':price,'stock':0,'min':0,'key':'','date':h[-1][0] if h else '2026-12-20','bad':False,'h':[{'d':d,'p':p,'q':q} for d,p,q in h],**k}
+L=lambda n,q,u,**k:{'label':n,'qty':q,'unit':u,**k}
+def dane():
+    D={}
+    for p in [P('p1','Ser testowy',20,'kg','Nabiał i jaja',h=[('2026-12-01',18,10),('2026-12-20',20,10)]),P('p2','Mąka testowa 10kg',40,'szt',h=[('2026-12-02',40,5)]),P('p3','Olej testowy 1l',9.2,'szt',h=[('2026-12-02',9.2,2)]),P('p4','Pomidory testowe',5,'kg','Warzywa, owoce i zioła',y=80,h=[('2026-12-03',5,20)]),P('p5','Tacka testowa',30,'opak','Opakowania i chemia',h=[('2026-12-03',30,1)]),P('p6','Ser testowy',17,'kg','Nabiał i jaja','Dostawca B',h=[('2026-12-19',17,1)])]: D['products/'+p['id']]=p
+    R=[{'name':'SOS TEST','category':'Bazy i półprodukty','kind':'semi','out':500,'outU':'g','details':['Gotować 1 h.'],'lines':[L('Pomidory',1000,'g',pid='p4'),L('Olej',92,'g',pid='p3')]},{'name':'PIZZA TEST','category':'Pizza','kind':'dish','details':['Piec.'],'lines':[L('Ser',100,'g',pid='p1'),L('Mąka',200,'g',pid='p2'),L('Sos',100,'g',rec='SOS TEST')]},{'name':'SAŁATKA TEST','category':'Sałatki','kind':'dish','details':[],'lines':[L('Ser',0,'g',pid='p1'),L('Pomidory',200,'g',pid='p4')]}]
+    for i,r in enumerate(R): D[f'recipes/r{i:03}']={**r,'i':i}
+    D['fc/pizza_test']={'price':21.6};D['meta/settings']={'tgt':30,'vat':8,'loc':'Testowa 1'};D['meta/base']={'d':'2026-12-01'}
+    pe={k:{'n':k.capitalize(),'t':'zz','r':[{'d':'2026-01-01','v':40,'k':'h'}]} for k in('ala','olek','ewa','jan','ida','max')};T=lambda sk,pos='SG',g=16:{'sk':sk,'pos':pos,'from':0,'goal':g};tpl=[{'p':'S','h':9},{'p':'G','h':12},{'p':'G','h':14}]
+    D['graf/ustawienia']={'v':1,'set':{'rest':11,'streak':5,'dl':25,'on':{'st':0,'zz':20.48,'up':20.48,'in':0},'min':{'2026':31.4,'2027':32.3}},'people':pe,'locs':{'r1':{'n':'Test','order':list(pe),'close':[22]*7,'tpl':[tpl]*8,'yr':{'01-01':{'c':1}},'st':[{'k':'z','n':'Pizza','need':1,'end':1,'x':0},{'k':'g','n':'Palniki','need':1,'end':0,'x':1}],'ru':[],'team':{'ala':T({'z':1}),'olek':T({'z':1}),'ewa':T({'g':1}),'jan':T({'g':1}),'ida':T({'g':2}),'max':T({'z':3,'g':2})}}}}
+    return D
+KS='<?xml version="1.0" encoding="UTF-8"?><Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/"><Podmiot1><DaneIdentyfikacyjne><NIP>1111111111</NIP><Nazwa>Dostawca A</Nazwa></DaneIdentyfikacyjne></Podmiot1>%s<Fa><P_1>%s</P_1><P_2>%s</P_2><P_13_2>%.2f</P_13_2><RodzajFaktury>VAT</RodzajFaktury>%s</Fa></Faktura>'
+def ksef(no,d,rows,addr='',sum_=None):
+    o=f'<Podmiot3><DaneIdentyfikacyjne><Nazwa>Lokal</Nazwa></DaneIdentyfikacyjne><Adres><AdresL1>{addr}</AdresL1></Adres><Rola>2</Rola></Podmiot3>' if addr else ''
+    return(KS%(o,d,no,sum(q*p for _,_,q,p in rows) if sum_ is None else sum_,''.join(f'<FaWiersz><NrWierszaFa>{i+1}</NrWierszaFa><P_7>{n}</P_7><P_8A>{u}</P_8A><P_8B>{q}</P_8B><P_9A>{p}</P_9A><P_11>{q*p:.2f}</P_11><P_12>5</P_12></FaWiersz>' for i,(n,u,q,p) in enumerate(rows)))).encode()
+def faktury(pw):
+    print('Faktury');a=App(pw,dane());p=a.pg;a.ev("setTab('invo')");z=io.BytesIO()
+    with zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as f:
+        f.writestr('a/1.xml',ksef('F/1','2027-01-04',[('Ser testowy','kg',10,24),('Nowy produkt 1kg','szt',2,7)],'Testowa 1, Wrocław'));f.writestr('a/2.xml',ksef('F/2','2027-01-04',[('Ser testowy','kg',3,24)],'Inna 5, Wrocław'));f.writestr('a/3.xml',ksef('F/3','2027-01-04',[('Ser testowy','kg',1,24)],'Testowa 1',99))
+    p.set_input_files('#impf',[{'name':'paczka.zip','mimeType':'application/zip','buffer':z.getvalue()}]);a.wait('IMP&&IMP.length===3');r=a.ev("()=>IMP.map(v=>({no:v.no,ex:!!v.ex,ok:v.chk.ok,sel:v.lines.map(l=>l.sel)}))")
+    t('paczka ZIP z trzema e-fakturami',[x['no'] for x in r]==['F/1','F/2','F/3'],r);t('znany produkt i nowy',r[0]['sel']==['p1','new'],r[0]);t('inny adres dostawy odznaczony',r[1]['ex'] and not r[0]['ex'],r);t('niezgodna suma wykryta',r[0]['ok'] and not r[2]['ok'],r)
+    a.ev("()=>{IMP[2].skip=1;render()}");p.click('[data-act=impGo]');a.wait('!IMP&&IMPRES');p.wait_for_timeout(200);t('cena sera 24 zł, historia +1, nowy produkt',a.ev("P.get('p1').price")==24 and a.ev("P.get('p1').h.length")==3 and a.ev('P.size')==7);t('podwyżka 20% w podsumowaniu',near(a.ev("IMPRES.ch.find(x=>x.id==='p1').pct"),20));t('dania, których dotyczy',a.ev("IMPRES.ch.find(x=>x.id==='p1').d.join()")=='PIZZA TEST',a.ev("IMPRES.ch"))
+    p.set_input_files('#impf',[{'name':'1.xml','mimeType':'text/xml','buffer':ksef('F/1','2027-01-04',[('Ser testowy','kg',10,24)])}]);a.wait('IMP');t('ta sama faktura drugi raz',a.ev('IMP[0].dup')==True);a.ev('()=>{IMP=null;render()}');p.click('#invoList details summary >> nth=0') if p.locator('#invoList details').count() else None
+    a.ev("()=>{const id=Object.keys(X2.invo)[0];return invoRemove(id)}");p.wait_for_timeout(200);t('cofnięcie faktury przywraca cenę',a.ev("P.get('p1').price")==20 and a.ev("P.get('p1').h.length")==2,a.ev("P.get('p1')"));t('bez błędów',not a.err,a.err);a.br.close()
+def foodcost(pw):
+    print('Food cost');a=App(pw,dane());p=a.pg;a.ev("setTab('fc')");c=lambda n:a.ev("n=>{const i=RECIPES.findIndex(r=>r.name===n),x=recipeCost(i);return{t:x.total,m:x.miss}}",n)
+    # sos: 1 kg pomidorów po 5 zł przy wydajności 80% = 6,25; 92 g oleju = 0,1 l po 9,20 = 0,92; wychodzi 500 g
+    t('półprodukt: odpad i gęstość oleju',near(c('SOS TEST')['t'],7.17),c('SOS TEST'));t('danie: 2,00 + 0,80 + 1,434',near(c('PIZZA TEST')['t'],4.234,.0005),c('PIZZA TEST'));x=a.ev("()=>{const x=dishRows().find(x=>x.r.name==='PIZZA TEST');return[x.net,x.fc]}");t('netto 20 zł, food cost 21,17%',near(x[0],20) and near(x[1],21.17),x)
+    t('brak ilości to niepełny koszt',c('SAŁATKA TEST')['m']==1);T=a.ev("()=>{const T=fcTodo();return T.L.map(x=>[x.r.name,x.it.map(z=>z.g.label)])}");t('lista „do uzupełnienia”',T==[['SAŁATKA TEST',['Ser']]],T)
+    p.click('[data-act=fcTab][data-k=todo]');p.fill('#fTop [data-act=lnQty]','50');p.press('#fTop [data-act=lnQty]','Tab');p.wait_for_timeout(200);t('po wpisaniu 50 g: 1,00 + 1,25',near(c('SAŁATKA TEST')['t'],2.25) and c('SAŁATKA TEST')['m']==0,c('SAŁATKA TEST'))
+    a.ev("()=>{setSet('tgtC',{Pizza:20})}");F=a.ev("()=>fcFix(dishRows().find(x=>x.r.name==='PIZZA TEST'))");t('cel kategorii 20%: cena 23 zł',F and F[0]['t'].startswith('Cena 23 zł') and F[0]['fc']<=20,F);t('zmniejszona porcja też schodzi do celu',len(F)>1 and F[1]['fc']<=20.05,F)
+    a.br.close();a=App(pw,dane(),date='2026-12-28T10:00:00');p=a.pg;a.ev("()=>setSet('rule','avg')");x=a.ev("unitInfo(effOffer(P.get('p1'),'m')).price");t('średnia z 30 dni: (18×10 + 20×10) / 20 = 19 zł',near(x,19),x);a.ev("()=>setSet('rule','main')");x=a.ev("unitInfo(effOffer(P.get('p1'),'m')).price");t('reguła domyślna: ostatnia cena 20 zł',near(x,20),x)
+    a.ev("()=>{setTab('wyn');WYM='2026-12';render()}");m=a.ev("buyM('2026-12')");t('zakupy grudnia: żywność 715,40, opakowania 30',near(m['f'],10*18+10*20+5*40+2*9.2+20*5+17,.01) and near(m['c'],30),m);p.fill('#wyS','4320');p.press('#wyS','Tab');p.wait_for_timeout(150);t('sprzedaż 4320 brutto = 4000 netto',a.ev("salesN('2026-12')")==4000)
+    p.set_input_files('#wyF',[{'name':'kasa.csv','mimeType':'text/csv','buffer':'Nazwa;Ilość;Wartość brutto\r\nPizza Test;100;2160,00\r\nPiwo;50;600,00'.encode('cp1250')}]);p.wait_for_timeout(300);s=a.ev("salesCalc('2026-12')");t('plik z kasy: danie i nieznana nazwa',s['q']=={'pizza_test':100} and near(s['net'],2000) and [u[0] for u in s['un']]==['Piwo'],s);t('bez błędów',not a.err,a.err);a.br.close()
+def grafik(pw):
+    print('Grafik');RUN="([js,sd])=>{const g=GR;g.S=g.up(JSON.parse(window.__b));const S=g.S,q=S.locs.r1,P=S.people;(new Function)"  # noqa
+    a=App(pw,dane());p=a.pg;a.ev("()=>{setTab('graf');GR.ui.m='2027-01';GR.render()}");base=a.ev('JSON.stringify(GR.S)')
+    def run(js):
+        a.ev("b=>{GR.S=GR.up(JSON.parse(b))}",base);a.ev("()=>{const S=GR.S,q=S.locs.r1,P=S.people;"+js+"}");return a.ev("()=>{const r=GR.runAuto('r1','2027-01-01','2027-01-31',true,1),o={};for(const d of GR.inM('2027-01'))o[d]=Object.fromEntries(Object.entries(GR.sh(d,'r1')).map(([p,s])=>[p,[s.p,s.h,GR.realEnd(d,'r1',s)]]));return{e:r.empty.length,d:o,c:GR.checks('r1','2027-01').filter(x=>x.x).map(x=>x.v+x.x)}}")
+    D=lambda r:[x for x in r['d'].values() if x];r=run('');t('30 dni po 3 osoby, Nowy Rok zamknięty, bez problemów',len(D(r))==30 and all(len(x)==3 for x in D(r)) and r['e']==0 and not[c for c in r['c'] if c[0]=='e'],r['c'][:3]);t('codziennie pizza i palniki',all({'ala','olek','max'}&set(x) and {'ewa','jan','ida','max'}&set(x) for x in D(r)))
+    r=run("q.ru.push({id:'a',t:'max',n:1,p:['ewa','jan'],w:''})");t('nie razem',not any({'ewa','jan'}<=set(x) for x in D(r)));r=run("q.ru.push({id:'a',t:'with',a:'ida',p:['ewa'],w:''})");t('tylko razem z',all('ewa' in x for x in D(r) if 'ida' in x));r=run("P.ala.ry={n:2,f:2,d:'2027-01-02'}");t('rytm 2 na 2',all((int(d[8:])-2)%4<2 for d,x in r['d'].items() if 'ala' in x))
+    r=run("P.ewa.wk=2");import datetime as dt;w={};[w.__setitem__(k,w.get(k,0)+1) for d,x in r['d'].items() if 'ewa' in x for k in[dt.date.fromisoformat(d).isocalendar()[1]]];t('najwyżej 2 w tygodniu',max(w.values())<=2,w);r=run("P.jan.mh=60");t('najwyżej 60 h',sum(x['jan'][2]-x['jan'][1] for x in D(r) if 'jan' in x)<=60);r=run("q.team.ida.to=20");t('kończy do 20',all(x['ida'][2]<=20 for x in D(r) if 'ida' in x))
+    r=run("q.ty.push({k:'C',n:'krótka',s:'k',c:'#8e5bd0',e:['len',6]});q.team.ida.pos='C';for(const i of[0,1,2,3,4,5,6])q.tpl[i]=[...q.tpl[i],{p:'C',h:11}]");t('własny rodzaj zmiany, 6 h',all(x['ida'][0]=='C' and x['ida'][2]-x['ida'][1]==6 for x in D(r) if 'ida' in x) and any('ida' in x for x in D(r)));r=run("(S.months['2027-01']??={sh:{},day:{},off:{},rev:{}}).day={'2027-01-09':{r1:{t:[{p:'S',h:9},{p:'G',h:10},{p:'G',h:12},{p:'G',h:14}]}}}");t('jeden dzień z większą obsadą',len(r['d']['2027-01-09'])==4)
+    a.ev("()=>{GR.mutate(()=>{GR.S.months['2027-01'].pub='2027-01-02'});GR.flush()}");p.wait_for_timeout(300);d=a.docs();e=d['graf/ekipa'];t('zatwierdzony grafik dla kucharzy bez stawek',any('z' in x for x in e['p']) and '"v"' not in json.dumps(e) and '40' not in json.dumps([x.get('r') for x in e['p']]));t('bez błędów',not a.err,a.err);a.br.close()
+    c=App(pw,d,role='cook',vp=(390,844),mobile=True);p=c.pg;c.ev("setTab('dost')");p.wait_for_timeout(300);p.click('[data-act=avWho][data-p=ewa]');p.wait_for_timeout(300);x=p.locator('#dostBox').inner_text();t('kucharz widzi swoje zmiany','Najbliższa zmiana' in x and 'styczeń 2027' in x,x[:200]);t('mieści się w telefonie',c.ev('document.documentElement.scrollWidth')<=390);t('bez błędów',not c.err,c.err);c.br.close()
+def role(pw):
+    print('Role i zakładki')
+    for r in('owner','viewer','cook'):
+        a=App(pw,dane(),role=r);T=a.ev("Object.values(VG()).flat().map(x=>x[0])");bad=[]
+        for z in T:
+            a.ev('t=>setTab(t)',z);a.pg.wait_for_timeout(50)
+            if a.ev("!!document.querySelector('.crash')"): bad.append(z)
+        t(f'{r}: {len(T)} zakładek',not bad and not a.err,(bad,a.err));t(f'{r}: wynik i grafik ze stawkami '+('są' if r=='owner' else 'niedostępne'),('wyn' in T and 'graf' in T)==(r=='owner'));a.br.close()
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        for f in(faktury,foodcost,grafik,role): f(pw)
+    print(f'\nRazem: {OK[0]} dobrze, {OK[1]} źle');sys.exit(1 if OK[1] else 0)
