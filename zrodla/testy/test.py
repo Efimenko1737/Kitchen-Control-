@@ -78,7 +78,28 @@ def role(pw):
             a.ev('t=>setTab(t)',z);a.pg.wait_for_timeout(50)
             if a.ev("!!document.querySelector('.crash')"): bad.append(z)
         t(f'{r}: {len(T)} zakładek',not bad and not a.err,(bad,a.err));t(f'{r}: wynik i grafik ze stawkami '+('są' if r=='owner' else 'niedostępne'),('wyn' in T and 'graf' in T)==(r=='owner'));a.br.close()
+FOTO="""async([rows,no,o])=>{/* rysuję zmyśloną fakturę i oddaję ją jako zdjęcie: przechył, cień, ciemny stół */
+ const c=document.createElement('canvas');c.width=1654;c.height=2339;const x=c.getContext('2d'),R=(s,X,Y)=>{x.textAlign='right';x.fillText(s,X,Y);x.textAlign='left'};x.fillStyle='#fff';x.fillRect(0,0,1654,2339);x.fillStyle='#111';x.font='26px Arial';
+ x.fillText('Hurtownia Testowa Sp. z o.o.',90,110);x.fillText('Data wystawienia: 04.01.2027',1130,110);x.font='bold 38px Arial';x.fillText('Faktura VAT nr '+no,90,230);x.font='bold 24px Arial';
+ const K=[90,160,1010,1110,1290,1450,1560];['Lp.','Nazwa towaru'].forEach((s,i)=>x.fillText(s,K[i],330));['Ilość','J.m.','Cena netto','Wartość netto','VAT'].forEach((s,i)=>R(s,K[i+2],330));x.font='24px Arial';let y=380,sum=0;
+ rows.forEach(([n,q,u,p],i)=>{const v=Math.round(q*p*100)/100;sum+=v;x.fillText(String(i+1),K[0],y);x.fillText(n,K[1],y);[String(q).replace('.',','),u,p.toFixed(2).replace('.',','),v.toFixed(2).replace('.',','),'5'].forEach((s,j)=>R(s,K[j+2],y));x.fillRect(80,y+14,1500,2);y+=52});
+ if(!o.nosum)R('Razem netto: '+sum.toFixed(2).replace('.',','),1560,y+40);const d=document.createElement('canvas');d.width=2000;d.height=2700;const z=d.getContext('2d');z.fillStyle='#4a4038';z.fillRect(0,0,2000,2700);z.translate(1000,1350);z.rotate(o.a||.03);z.drawImage(c,-827,-1169);z.setTransform(1,0,0,1,0,0);const g=z.createLinearGradient(0,0,2000,2700);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');z.fillStyle=g;z.fillRect(0,0,2000,2700);
+ const b=await new Promise(r=>d.toBlob(r,'image/jpeg',.85));IMP=null;await impFiles([new File([b],'foto.jpg',{type:'image/jpeg'})]);return{bad:IMPBAD,v:(IMP||[]).map(v=>({no:v.no,d:v.date,skip:v.skip,chk:v.chk,L:v.lines.map(l=>[l.name,l.qty,l.unit,l.price,l.sel])}))}}"""
+def zdjecia(pw):
+    print('Zdjęcia i wpis z papieru')
+    a=App(pw,dane());p=a.pg;a.ev("()=>setTab('invo')");R=[['Mąka pszenna 1 kg',10,'szt',3.2],['Parmezan 1 kg',1.25,'kg',61.4],['Oliwa z oliwek 5 l',2,'szt',148.9],['Rukola 500 g',7,'szt',9.35]]
+    r=a.ev(FOTO,[R,'HT/7/2027',{}]);v=r['v'][0] if r['v'] else None;t('zdjęcie: numer, data i suma',v and v['no']=='HT/7/2027' and v['d']=='2027-01-04' and v['chk']['ok'] and not v['skip'],r);t('zdjęcie: ilości, jednostki i ceny',v and [x[1:4] for x in v['L']]==[x[1:] for x in R],v)
+    r=a.ev(FOTO,[R[:2],'HT/8/2027',{'nosum':1,'a':-.02}]);v=r['v'][0] if r['v'] else None;t('zdjęcie bez sumy: nie wczytuję, dopóki ktoś nie sprawdzi',v and v['skip'] and not v['chk']['ok'],r)
+    p.click('[data-act="fxOpen"]');p.fill('[data-fx=doc]','108,75');p.keyboard.press('Tab');p.wait_for_timeout(120);p.click('[data-act="fxOk"]');p.wait_for_timeout(200);t('po wpisaniu sumy z papieru: zgodna',a.ev("()=>IMP[0].chk.ok&&!IMP[0].skip"));p.click('[data-act="impCancel"]')
+    p.click('[data-act="fxNew"]');p.wait_for_timeout(100);p.fill('[data-fx=sup]','Dostawca A');p.keyboard.press('Tab');p.wait_for_timeout(100);p.fill('[data-pick=fix]','Nowy towar');p.wait_for_timeout(150);p.click('#fixBox .pr button[data-nm]');p.wait_for_timeout(100);p.fill('.fxr [data-fx=qty]','4');p.keyboard.press('Tab');p.wait_for_timeout(80);p.fill('.fxr [data-fx=val]','50');p.keyboard.press('Tab');p.wait_for_timeout(100);p.click('[data-act="fxOk"]');p.wait_for_timeout(200)
+    t('wpis z papieru: cena z wartości',a.ev("()=>IMP[0].lines[0].price===12.5&&IMP[0].man===1"));p.click('[data-act="impGo"]');a.wait('IMPRES');p.wait_for_timeout(700);t('wpis zapisany w bazie',any(k.startswith('invo/') for k in a.docs()));t('bez błędów strony',not a.err,a.err);a.br.close()
+def przepisy(pw):
+    print('Przepis z tekstu')
+    a=App(pw,dane());p=a.pg;a.ev("()=>setTab('fc')")
+    one="()=>EDIT&&({n:EDIT.name,L:EDIT.lines.map(l=>[l.label,l.qty,l.unit,l.pid]),t:EDIT.tech})"
+    a.ev("x=>rcText(x)",'Sos próbny\nMąka – 100 g\nOlej – 2 łyżki\nCukier – 2 łyżki\nSól – do smaku\nPrzygotowanie:\n1. Wymieszać.');r=a.ev(one);t('składniki, łyżki płynu w ml, reszta do zważenia',r and r['L']==[['Mąka',100,'g',None],['Olej',30,'ml',None],['Cukier (2 łyżki)','','g',None],['Sól','','g','-']] and r['t']=='Wymieszać.',r)
+    a.ev("()=>{EDIT=null}");a.ev("x=>rcText(x)",'SOS A\nSkładniki:\nMąka – 1 kg\nWoda – 0,5 l\nSposób przygotowania:\nWymieszać.\nPODANIE\nNa ciepło.\nSOS B\nSkładniki:\nJajka – 2 szt.\nMąka | 65 g\nSOS C\nSkładniki:\nMąka – 5–7 g');r=a.ev("()=>CARDS&&CARDS.map(x=>[x.c.name,x.c.lines.length,x.c.details.length])");t('trzy przepisy, podtytuł nie jest przepisem',r==[['SOS A',2,3],['SOS B',2,0],['SOS C',1,0]],r);t('zakres „5–7 g” to średnia',a.ev("()=>CARDS[2].c.lines[0].qty")==6);t('bez błędów strony',not a.err,a.err);a.br.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for f in(faktury,foodcost,grafik,role): f(pw)
+        for f in(faktury,zdjecia,przepisy,foodcost,grafik,role): f(pw)
     print(f'\nRazem: {OK[0]} dobrze, {OK[1]} źle');sys.exit(1 if OK[1] else 0)

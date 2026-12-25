@@ -10,6 +10,7 @@ Strona to jeden plik `index.html` w katalogu głównym (GitHub Pages). Nie edytu
 | `glowa.html`, `styl.css`, `strona.html`, `skrypty.html` | nagłówek, style, układ zakładek, biblioteki |
 | `grafik.html` | szablon grafiku (osobny shadow DOM, własne style) |
 | `js/01…99` | program; pliki łączą się w kolejności nazw, wszystko jest w jednym zakresie |
+| `../ocr/` | Tesseract (Apache 2.0) z polskim słownikiem, około 7 MB; pobiera się dopiero przy pierwszym zdjęciu |
 | `sql/dodatek_v5.sql` | dodatek do bazy: grafik dla kucharzy, ochrona stawek i sprzedaży; aplikacja pokazuje go właścicielowi, dopóki nie zostanie uruchomiony |
 | `testy/` | udawana baza (`stub.js`) i testy |
 
