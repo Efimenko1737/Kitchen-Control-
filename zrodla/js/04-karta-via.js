@@ -127,7 +127,7 @@ async function impGo(){if(!IMP)return;const V=IMP.filter(v=>!v.dup&&!v.skip&&!X2
  const nCd=codeDup(IMP.filter(v=>v.dup),J2);
  touch();if(!V.length&&nCd){const f=await bulkWrite([...jobs.values()],'Zapisuję kody');IMP=null;render();toast(f?'Nie zapisano '+f+' zmian — spróbuj ponownie':'Uzupełniono kody dostawcy: '+nCd);return}
  if(!V.length){IMP=null;render();toast('Nic nie zaimportowano — te faktury już są w bazie albo są pominięte');return}
- const keep=IMP,sp=ngSpan();IMP=null;IMPRES={ids:V.map(v=>v.id),n:nUpd+nNew,nw:nNew,sk:nSk,old:nOld,ch:[...was].map(([id,a])=>{const p=P.get(id);return p&&a>0&&Math.abs(p.price-a)>0.004?{id,name:p.name,sup:p.sup,a,b:p.price,pct:(p.price-a)/a*100,z:(p.price-a)*ngMonth(p,sp),d:p.price>a*1.03?dishesOf(id):[]}:null}).filter(Boolean)};
+ const keep=IMP,sp=ngSpan();IMP=null;IMPRES={ids:V.map(v=>v.id),n:nUpd+nNew,nw:nNew,sk:nSk,old:nOld,ch:[...was].map(([id,a])=>{const p=P.get(id);return p&&a>0&&Math.abs(p.price-a)>0.004?{id,name:p.name,sup:p.sup,a,b:p.price,pct:(p.price-a)/a*100,z:(p.price-a)*ngMonth(p,sp),d:p.price>a*1.03?dishesOf(id):[]}:null}).filter(Boolean),ord:ordCheck(V.map(v=>v.id))};
  logA('Import faktur: '+V.length+' (pozycje: '+nUpd+' zaktualizowane, '+nNew+' nowe)');const fail=await bulkWrite([...jobs.values()],'Zapisuję faktury');
  if(fail){IMP=keep;IMPRES=null;render();toast('Baza odrzuciła '+fail+' zapisów. Faktury zostały na ekranie — spróbuj ponownie');return}
  toast(`Wczytano ${V.length} ${plN(V.length,'fakturę','faktury','faktur')}: ${nUpd+nNew} ${plN(nUpd+nNew,'pozycja','pozycje','pozycji')}${nSkip?', pominięto dokumentów: '+nSkip:''}`)}

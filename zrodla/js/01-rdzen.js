@@ -1,6 +1,4 @@
-const SELF=(document.currentScript&&document.currentScript.textContent)||[...document.scripts].map(x=>x.textContent).find(t=>t&&t.indexOf('function buildExport')>-1)||'',SRCBODY=document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/gi,''),SRCCSS=[...document.querySelectorAll('style')].map(x=>x.textContent).sort((x,y)=>y.length-x.length)[0]||'',SRCTITLE=document.title;
-const SEED=[],RECIPES=[],KEY='via_kc_v7';
-let EMBED=null;
+const RECIPES=[],KEY='via_kc_v7';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>(Number(n)||0).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';

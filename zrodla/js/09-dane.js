@@ -3,7 +3,7 @@ const clean=p=>JSON.parse(JSON.stringify(p));
 let PR={},READY=false,SAVEST={q:0,busy:0,rt:false,offline:false};
 const SETD={tgt:30,vat:8,excl:'Śliczna',name:'',via:null};let SET={...SETD};
 function lsSave(){try{localStorage.setItem(KEY,JSON.stringify({P:[...P.values()],MAP,FC,B:BASE,N:NOP,PR,M:FCM,I:ITEMS,R:RECIPES,X:X2,S:SET}))}catch(e){toast('Nie udało się zapisać lokalnie')}}
-function loadLocal(){let x=null;try{x=JSON.parse(localStorage.getItem(KEY))}catch(e){}x=x||{};const E=EMBED||{};P=new Map((x.P||SEED).map(p=>[p.id,p]));MAP=x.MAP||E.MAP||{};FC=x.FC||E.FC||{};BASE=x.B||E.B||BASE;NOP=x.N||{};PR=x.PR||{};FCM=(x.M||E.M)==='B'?'B':'N';ITEMS=x.I||E.I||{};SET={...SETD,...(x.S||E.S||{})};X2={...X20(),...(x.X||E.X||{})};const R=Array.isArray(x.R)&&x.R.length?x.R:E.R;if(Array.isArray(R)&&R.length)recSet(R);touch()}
+function loadLocal(){let x=null;try{x=JSON.parse(localStorage.getItem(KEY))}catch(e){}x=x||{};P=new Map((x.P||[]).map(p=>[p.id,p]));MAP=x.MAP||{};FC=x.FC||{};BASE=x.B||BASE;NOP=x.N||{};PR=x.PR||{};FCM=x.M==='B'?'B':'N';ITEMS=x.I||{};SET={...SETD,...(x.S||{})};X2={...X20(),...(x.X||{})};if(Array.isArray(x.R)&&x.R.length)recSet(x.R);touch()}
 /* receptury mają stały identyfikator (_id), kolejność wg pola i */
 const recCmp=(a,b)=>(a.i??1e9)-(b.i??1e9)||(a._id<b._id?-1:1);
 function recSet(L){RECIPES.length=0;L.forEach((r,n)=>{if(r&&r.name)RECIPES.push({...r,_id:r._id||'r'+String(r.i??n).padStart(3,'0'),i:r.i??n})});RECIPES.sort(recCmp);RP=null}
