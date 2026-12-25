@@ -80,6 +80,18 @@ def zamowienia(pw):
     for k in list(D):
         if k.startswith('products/'): D[k]={**D[k],'fav':False}
     D['meta/settings']['fav1']=1;a=App(pw,D);r=a.ev(nm);t('bez gwiazdek: jak dotąd, produkty z minimum i kupowane regularnie','Bez gwiazdki próbne' in r and 'Pomidory pelati próbne 2,5kg' in r and 'Olej próbny 5l' not in r,r);a.br.close()
+def kropki(pw):
+    print('Kropka „do sprawdzenia”')
+    D=dane()
+    for i in('p1','p2','p3','p4'): D['products/'+i]['fav']=True
+    a=App(pw,D,vp=(390,844),mobile=True);p=a.pg;a.ev("()=>setTab('zam')");p.wait_for_timeout(150);dot=lambda i:p.click(f'.zmr[data-k={i}] .zmd');L="()=>[...document.querySelectorAll('#zmRows .zmr')].map(e=>e.dataset.k).sort()"
+    dot('p1');dot('p2');dot('p3');dot('p3');t('kropka włącza się i wyłącza, licznik',a.ev("()=>zmLeft()")==['p1','p2'] and '(2)' in p.inner_text('#zmDots'));p.fill('.zmr[data-k=p4] input','3')
+    p.reload();a.wait('document.getElementById("sbOv").classList.contains("hide")');a.ev("()=>setTab('zam')");p.wait_for_timeout(150);t('kropki zostają po odświeżeniu',a.ev("()=>zmLeft()")==['p1','p2'])
+    p.click('#zmDots');p.wait_for_timeout(100);t('widać tylko zaznaczone',a.ev(L)==['p1','p2'],a.ev(L));p.fill('.zmr[data-k=p1] input','12');p.wait_for_timeout(100);t('wpisana ilość zdejmuje kropkę, wiersz zostaje',a.ev("()=>[zmLeft(),zmDraft().items.p1.q]")==[['p2'],12] and a.ev(L)==['p1','p2'])
+    p.click('#zmDots');p.wait_for_timeout(100);t('powrót do całej listy',len(a.ev(L))==4)
+    a.ev("()=>{window.__c=[];window.confirm=m=>{__c.push(m);return false}}");p.click('#zmSaveB');p.wait_for_timeout(200);t('zapis ostrzega i pokazuje, co zostało','Mąka testowa 10kg' in a.ev("()=>__c[0]") and a.ev(L)==['p2'] and not any(k.startswith('ord/') for k in a.docs()))
+    dot('p2');p.click('#zmSaveB');p.wait_for_timeout(400);o=[v for k,v in a.docs().items() if k.startswith('ord/')];t('bez kropek zapis bez pytania, kropek nie ma w zamówieniu',len(o)==1 and sorted(x['pid'] for x in o[0]['items'])==['p1','p4'] and a.ev("()=>__c.length")==1 and 'chk' not in o[0],o)
+    t('mieści się w telefonie, bez błędów',a.ev("()=>document.documentElement.scrollWidth")<=390 and not a.err,a.err);a.br.close()
 def foodcost(pw):
     print('Food cost');a=App(pw,dane());p=a.pg;a.ev("setTab('fc')");c=lambda n:a.ev("n=>{const i=RECIPES.findIndex(r=>r.name===n),x=recipeCost(i);return{t:x.total,m:x.miss}}",n)
     # sos: 1 kg pomidorów po 5 zł przy wydajności 80% = 6,25; 92 g oleju = 0,1 l po 9,20 = 0,92; wychodzi 500 g
@@ -132,5 +144,5 @@ def przepisy(pw):
     a.ev("()=>{EDIT=null}");a.ev("x=>rcText(x)",'SOS A\nSkładniki:\nMąka – 1 kg\nWoda – 0,5 l\nSposób przygotowania:\nWymieszać.\nPODANIE\nNa ciepło.\nSOS B\nSkładniki:\nJajka – 2 szt.\nMąka | 65 g\nSOS C\nSkładniki:\nMąka – 5–7 g');r=a.ev("()=>CARDS&&CARDS.map(x=>[x.c.name,x.c.lines.length,x.c.details.length])");t('trzy przepisy, podtytuł nie jest przepisem',r==[['SOS A',2,3],['SOS B',2,0],['SOS C',1,0]],r);t('zakres „5–7 g” to średnia',a.ev("()=>CARDS[2].c.lines[0].qty")==6);t('bez błędów strony',not a.err,a.err);a.br.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for f in(faktury,sezon,zamowienia,zdjecia,przepisy,foodcost,grafik,role): f(pw)
+        for f in(faktury,sezon,zamowienia,kropki,zdjecia,przepisy,foodcost,grafik,role): f(pw)
     print(f'\nRazem: {OK[0]} dobrze, {OK[1]} źle');sys.exit(1 if OK[1] else 0)
