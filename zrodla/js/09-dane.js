@@ -2,8 +2,8 @@
 const clean=p=>JSON.parse(JSON.stringify(p));
 let PR={},READY=false,SAVEST={q:0,busy:0,rt:false,offline:false};
 const SETD={tgt:30,vat:8,excl:'Śliczna',name:'',via:null};let SET={...SETD};
-function lsSave(){try{localStorage.setItem(KEY,JSON.stringify({P:[...P.values()],MAP,FC,B:BASE,N:NOP,PR,M:FCM,I:ITEMS,R:RECIPES,X:X2,S:SET}))}catch(e){toast('Nie udało się zapisać lokalnie')}}
-function loadLocal(){let x=null;try{x=JSON.parse(localStorage.getItem(KEY))}catch(e){}x=x||{};P=new Map((x.P||[]).map(p=>[p.id,p]));MAP=x.MAP||{};FC=x.FC||{};BASE=x.B||BASE;NOP=x.N||{};PR=x.PR||{};FCM=x.M==='B'?'B':'N';ITEMS=x.I||{};SET={...SETD,...(x.S||{})};X2={...X20(),...(x.X||{})};if(Array.isArray(x.R)&&x.R.length)recSet(x.R);touch()}
+function lsSave(){try{localStorage.setItem(KEY,JSON.stringify({P:[...P.values()],MAP,FC,B:BASE0,BA:BASEAT,N:NOP,PR,M:FCM,I:ITEMS,R:RECIPES,X:X2,S:SET}))}catch(e){toast('Nie udało się zapisać lokalnie')}}
+function loadLocal(){let x=null;try{x=JSON.parse(localStorage.getItem(KEY))}catch(e){}x=x||{};P=new Map((x.P||[]).map(p=>[p.id,p]));MAP=x.MAP||{};FC=x.FC||{};BASE0=x.B||BASE0;BASEAT=x.BA||'';NOP=x.N||{};PR=x.PR||{};FCM=x.M==='B'?'B':'N';ITEMS=x.I||{};SET={...SETD,...(x.S||{})};X2={...X20(),...(x.X||{})};if(Array.isArray(x.R)&&x.R.length)recSet(x.R);touch()}
 /* receptury mają stały identyfikator (_id), kolejność wg pola i */
 const recCmp=(a,b)=>(a.i??1e9)-(b.i??1e9)||(a._id<b._id?-1:1);
 function recSet(L){RECIPES.length=0;L.forEach((r,n)=>{if(r&&r.name)RECIPES.push({...r,_id:r._id||'r'+String(r.i??n).padStart(3,'0'),i:r.i??n})});RECIPES.sort(recCmp);RP=null}
@@ -21,7 +21,7 @@ function applyDoc(path,d0){const s=path.indexOf('/'),c=path.slice(0,s),id=path.s
  else if(c==='items'){if(d&&d.k!=null)ITEMS[d.k]=d;else if(!d)for(const k of Object.keys(ITEMS))if(ikid(k)===id)delete ITEMS[k]}
  else if(c==='promo'){if(d)PR[id]=d;else delete PR[id]}
  else if(c==='recipes'){const n=RECIPES.findIndex(r=>r._id===id);if(!d||!d.name){if(n>=0)RECIPES.splice(n,1)}else{const r={...d,_id:id,i:d.i??1e6};if(n>=0)RECIPES[n]=r;else RECIPES.push(r)}RECIPES.sort(recCmp);RP=null}
- else if(c==='meta'){if(!d)return;if(id==='sup')SUPME=d.sup||'';if(id==='abc')ABCX=d;if(id==='ckv')CKV=+d.v||0;if(id==='base'&&/^\d{4}-\d\d-\d\d$/.test(d.d||''))BASE=d.d;if(id==='lastexport'&&d.d)LASTBK=d.d;if(id==='fcmode')FCM=d.m==='B'?'B':'N';if(id==='nopair')NOP=d.m||{};if(id==='settings')SET={...SETD,...d}}
+ else if(c==='meta'){if(!d)return;if(id==='sup')SUPME=d.sup||'';if(id==='abc')ABCX=d;if(id==='ckv')CKV=+d.v||0;if(id==='base'&&/^\d{4}-\d\d-\d\d$/.test(d.d||'')){BASE0=d.d;BASEAT=d.at||''}if(id==='lastexport'&&d.d)LASTBK=d.d;if(id==='fcmode')FCM=d.m==='B'?'B':'N';if(id==='nopair')NOP=d.m||{};if(id==='settings')SET={...SETD,...d}}
  else if(X2[c]){if(d)X2[c][id]=d;else delete X2[c][id]}}
 let RTM=0;const renderSoon=()=>{if(!RTM)RTM=setTimeout(()=>{RTM=0;render()},50)};
 function applyDocs(L){for(const[p,d]of L)applyDoc(p,d);touch();if(READY)renderSoon()}

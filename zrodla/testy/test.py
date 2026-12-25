@@ -49,6 +49,21 @@ def faktury(pw):
     a.ev("()=>{IMP[2].skip=1;render()}");p.click('[data-act=impGo]');a.wait('!IMP&&IMPRES');p.wait_for_timeout(200);t('cena sera 24 zł, historia +1, nowy produkt',a.ev("P.get('p1').price")==24 and a.ev("P.get('p1').h.length")==3 and a.ev('P.size')==7);t('podwyżka 20% w podsumowaniu',near(a.ev("IMPRES.ch.find(x=>x.id==='p1').pct"),20));t('dania, których dotyczy',a.ev("IMPRES.ch.find(x=>x.id==='p1').d.join()")=='PIZZA TEST',a.ev("IMPRES.ch"))
     p.set_input_files('#impf',[{'name':'1.xml','mimeType':'text/xml','buffer':ksef('F/1','2027-01-04',[('Ser testowy','kg',10,24)])}]);a.wait('IMP');t('ta sama faktura drugi raz',a.ev('IMP[0].dup')==True);a.ev('()=>{IMP=null;render()}');p.click('#invoList details summary >> nth=0') if p.locator('#invoList details').count() else None
     a.ev("()=>{const id=Object.keys(X2.invo)[0];return invoRemove(id)}");p.wait_for_timeout(200);t('cofnięcie faktury przywraca cenę',a.ev("P.get('p1').price")==20 and a.ev("P.get('p1').h.length")==2,a.ev("P.get('p1')"));t('bez błędów',not a.err,a.err);a.br.close()
+def sezon(pw):
+    print('Sezon i ceny z umowy')
+    W='Warzywa, owoce i zioła';D=dane();X=[('s1','Pomidor próbny',W,'kg',[('2026-12-05',10,9)],12),('s2','Cytryna próbna',W,'kg',[('2026-12-05',4,9)],5),('s3','Cebula próbna',W,'kg',[('2026-12-05',2,9)],2),('s4','Masło próbne','Nabiał i jaja','kg',[('2026-12-02',30,9),('2026-12-05',40,9)],36)]+[(f't{i}',f'Towar próbny {i}','Produkty spożywcze','szt',[('2026-12-05',10,1)],10) for i in range(16)]
+    for i,n,c,u,h,a in X: q=P(i,n,a,u,c,h=h);q['h'].append({'d':'2026-12-22','p':a,'q':0,'ng':'n1'});q['date']='2026-12-22';D['products/'+i]=q
+    D['nego/n1']={'d':'2026-12-22','from':'2026-12-22','st':'ok','ap':1,'at':'2026-12-22T12:00:00.000Z','sup':'Dostawca A','rows':{i:{'n':a,'o':h[-1][1],'q':9,'name':n,'unit':u} for i,n,c,u,h,a in X}}
+    a=App(pw,D);p=a.pg;ups="()=>[...P.values()].flatMap(events).filter(e=>e.pct>0&&!e.sea).map(e=>e.p.name).sort()"
+    t('umowa przesuwa punkt odniesienia, stare skoki znikają',a.ev("()=>BASE")=='2026-12-22' and a.ev(ups)==[],a.ev(ups))
+    a.ev("()=>setTab('invo')");p.set_input_files('#impf',[{'name':'1.xml','mimeType':'text/xml','buffer':ksef('F/9','2027-01-04',[('Pomidor próbny','kg',10,16),('Cytryna próbna','kg',10,6),('Cebula próbna','kg',10,2.5),('Masło próbne','kg',10,40)])}]);a.wait('IMP&&IMP.length');p.click('[data-act=impGo]');a.wait('!IMP&&IMPRES');p.wait_for_timeout(250)
+    R=['Cebula próbna','Cytryna próbna','Masło próbne'];t('styczeń: pomidor to sezon, reszta to podwyżki',a.ev(ups)==R,a.ev(ups));x=a.ev("()=>[tkBad('').map(x=>x.name).sort(),tkBad('').reduce((a,x)=>a+x.x,0),ngReal(ngList()[0]).seaB.map(x=>[x.name,x.x])]")
+    t('do odzyskania 10 + 5 + 40 = 55 zł, sezonowe 40 zł osobno',x[0]==R and near(x[1],55) and x[2]==[['Pomidor próbny',40]],x);a.ev("()=>setTab('panel')");p.wait_for_timeout(200);k=a.ev("()=>document.getElementById('pnKpi').textContent");t('panel: 3 podwyżki, 1 sezonowa osobno','▲ 3 ▼ 0' in k and 'sezonowe osobno: 1' in k,k)
+    a.ev("()=>seaItem('s1','0')");p.wait_for_timeout(200);n1=a.ev(ups);a.ev("()=>seaItem('s1',null)");p.wait_for_timeout(200);t('wyjątek: „to zwykła podwyżka” i z powrotem',n1==R+['Pomidor próbny'] and a.ev(ups)==R,n1)
+    a.ev("()=>seaGroup('cytrusy','b','12')");p.wait_for_timeout(200);t('zmiana miesięcy sezonu działa i jest w bazie',a.ev(ups)==['Cebula próbna','Masło próbne'] and a.docs()['meta/settings'].get('sea')=={'cytrusy':[1,10,12]},a.docs()['meta/settings'])
+    x=a.ev("()=>{const p=P.get('s1'),f=y=>{p.h.unshift({d:'2026-01-06',p:y,q:5});const r=seaCh(p,'2026-12-22','2027-01-04',16);p.h.shift();return r};return[f(15),f(12)]}");t('rok do roku: 16 zł przy 15 zł to sezon, przy 12 zł podwyżka',x==[True,False],x)
+    x=a.ev("()=>{X2.nego.x1={d:'2027-01-05',from:'2027-01-05',st:'ok',ap:1,at:'2027-01-05T08:00:00.000Z',sup:'Dostawca A',rows:{s4:{n:38,o:40,q:9}}};baseSync();const r=[BASE,basePt(P.get('s4')),basePt(P.get('s3')),baseNew()];delete X2.nego.x1;baseSync();return r}");t('mała umowa zmienia tylko swój produkt',x==['2026-12-22',{'d':'2027-01-05','p':38},{'d':'2026-12-22','p':2},1],x)
+    a.ev("()=>setBase('2027-01-04')");p.wait_for_timeout(200);t('data ustawiona ręcznie po umowie jest ważniejsza',a.ev("()=>BASE==='2027-01-04'&&!BPM.size") and a.ev(ups)==[] and bool(a.docs()['meta/base'].get('at')),a.docs()['meta/base']);t('bez błędów strony',not a.err,a.err);a.br.close()
 def foodcost(pw):
     print('Food cost');a=App(pw,dane());p=a.pg;a.ev("setTab('fc')");c=lambda n:a.ev("n=>{const i=RECIPES.findIndex(r=>r.name===n),x=recipeCost(i);return{t:x.total,m:x.miss}}",n)
     # sos: 1 kg pomidorów po 5 zł przy wydajności 80% = 6,25; 92 g oleju = 0,1 l po 9,20 = 0,92; wychodzi 500 g
@@ -101,5 +116,5 @@ def przepisy(pw):
     a.ev("()=>{EDIT=null}");a.ev("x=>rcText(x)",'SOS A\nSkładniki:\nMąka – 1 kg\nWoda – 0,5 l\nSposób przygotowania:\nWymieszać.\nPODANIE\nNa ciepło.\nSOS B\nSkładniki:\nJajka – 2 szt.\nMąka | 65 g\nSOS C\nSkładniki:\nMąka – 5–7 g');r=a.ev("()=>CARDS&&CARDS.map(x=>[x.c.name,x.c.lines.length,x.c.details.length])");t('trzy przepisy, podtytuł nie jest przepisem',r==[['SOS A',2,3],['SOS B',2,0],['SOS C',1,0]],r);t('zakres „5–7 g” to średnia',a.ev("()=>CARDS[2].c.lines[0].qty")==6);t('bez błędów strony',not a.err,a.err);a.br.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for f in(faktury,zdjecia,przepisy,foodcost,grafik,role): f(pw)
+        for f in(faktury,sezon,zdjecia,przepisy,foodcost,grafik,role): f(pw)
     print(f'\nRazem: {OK[0]} dobrze, {OK[1]} źle');sys.exit(1 if OK[1] else 0)
