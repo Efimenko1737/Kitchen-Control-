@@ -12,13 +12,15 @@ const ocsInit=()=>{const e=document.querySelector('.ocs');if(!e||e.scrollWidth<=
 const pgFree=L=>{for(const v of L||[])for(const g of Object.values(v&&v.pgs||{}))URL.revokeObjectURL(g.u)};
 const pgKeep=async o=>{const c=ocCanvas(o.pg),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.55));return{u:URL.createObjectURL(b),w:o.pg.w,h:o.pg.h}};
 /* strony → dokumenty: nowy numer faktury zaczyna nową fakturę, strona bez numeru należy do poprzedniej */
-const near2=(a,b)=>{a=norm(a).replace(/ /g,'');b=norm(b).replace(/ /g,'');if(a===b)return true;if(Math.abs(a.length-b.length)>2)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;let j=0;while(j<Math.min(a.length,b.length)-i&&a[a.length-1-j]===b[b.length-1-j])j++;return Math.max(a.length,b.length)-i-j<=2};
-async function ocMake(G){const v=ocDoc(G.map((o,i)=>{o.rows.forEach(r=>r.n=i+1);return o}));v.oc=1;v.src0=G;v.file=G[0].file||'zdjęcie';v.pgs={};for(let i=0;i<G.length;i++)v.pgs[i+1]=G[i].keep||(G[i].keep=await pgKeep(G[i]));if(!v.lines.length)v.lines=[];return v}
+const near2=(a,b)=>{a=norm(a).replace(/ /g,'');b=norm(b).replace(/ /g,'');if(a===b)return true;if(!a||!b||Math.abs(a.length-b.length)>2)return false;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]<=2};
+/* „Strona 1” zaczyna nową fakturę, kolejne strony należą do poprzedniej */
+const ocPg=t=>{const m=t.match(/(?:nr\s+strony|strona|str\.)\s*:?\s*(\d{1,2})(?!\d)/i);return m?+m[1]:0};
+async function ocMake(G){const v=ocDoc(G.map((o,i)=>{o.rows.forEach(r=>r.n=i+1);return o}));v.oc=1;v.no=String(v.no||'').replace(/^(K?FV\/[A-Z]{2})[I1l|]\//,'$1/');v.src0=G;v.file=G[0].file||'zdjęcie';v.pgs={};for(let i=0;i<G.length;i++)v.pgs[i+1]=G[i].keep||(G[i].keep=await pgKeep(G[i]));if(!v.lines.length)v.lines=[];return v}
 /* F: zdjęcia albo strony skanu {c: obraz, file} */
 async function ocFiles(F,out,bad){if(!ocOk()){bad.push('zdjęć nie przeczytam: przeglądarka jest za stara (iPhone: potrzebny iOS 16.4 lub nowszy)');return}const G=[];let cur=null,i=0;for(const f of F){const t='Czytam zdjęcie'+(F.length>1?' '+(++i)+' z '+F.length:'');ocBusy(t,.02);await new Promise(r=>setTimeout(r,30));OCP=p=>ocBusy(t,.1+p*.88);
   try{let c;try{c=f.c||await ocLoad(f)}catch(e){bad.push(f.name+': tego formatu zdjęcia przeglądarka nie otwiera, zapisz je jako JPG');continue}
    const o=await ocPage(c,1);if(o.good<8){bad.push((f.name||f.file||'zdjęcie')+': nieczytelne, zrób zdjęcie z góry, z bliska i bez cienia');continue}o.file=f.name||f.file;delete o.words;
-   const full=o.rows.map(rowT),d=docInfo(full,full.join('\n'));o.no=d.no;if(cur&&(f.doc!=null?f.doc===cur.doc:!(o.no&&cur.no&&!near2(o.no,cur.no)))){cur.L.push(o);cur.no=cur.no||o.no}else G.push(cur={no:o.no,doc:f.doc,L:[o]})}
+   const full=o.rows.map(rowT),d=docInfo(full,full.join('\n'));o.no=String(d.no||'').replace(/^(K?FV\/[A-Z]{2})[I1l|]\//,'$1/');const pn=ocPg(full.slice(0,14).join(' '));if(cur&&(f.doc!=null?f.doc===cur.doc:pn===1?false:pn>1||!(o.no&&cur.no&&!near2(o.no,cur.no)))){cur.L.push(o);cur.no=cur.no||o.no}else G.push(cur={no:o.no,doc:f.doc,L:[o]})}
   catch(e){console.warn('odczyt zdjęcia',e);bad.push((f.name||f.file||'zdjęcie')+': '+(/import|fetch|network|load/i.test(String(e&&e.message||e))?'pierwszy odczyt wymaga internetu (pobiera moduł, około 7 MB)':'nie udało się odczytać'))}finally{OCP=null}}
  for(const g of G){const v=await ocMake(g.L);if(v.lines.length||v.no)out.push(v);else{bad.push(v.file+': nie widzę tabeli z pozycjami');pgFree([v])}}ocBusy('')}
 /* następna strona tej samej faktury */
