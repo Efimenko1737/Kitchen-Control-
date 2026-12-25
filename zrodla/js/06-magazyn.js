@@ -67,7 +67,7 @@ function semiIdxOf(g){if(g.rec)return recIdx(g.rec);if(g.dough)return recIdx('10
 function recUsage(i,mult,acc){if(STK.includes(i)||STK.length>7)return acc;STK.push(i);try{
  for(const g of rparsed()[i]){const j=semiIdxOf(g);if(j>=0){const x=recUnit(j,1);let fr=0;if(g.unit==='szt')fr=g.qty/Math.max(1,+RECIPES[j].por||1);else{const u=UD[g.unit];if(u&&x.w>0)fr=g.qty*u[1]/x.w}if(fr>0)recUsage(j,mult*fr,acc);continue}use(g,costLine(g))}
  for(const{g,c}of extraLines(i))use(g,c)}finally{STK.pop()}
- function use(g,c){if(!c.p||c.skip||c.free||c.cost===null)return;const y=c.y||1;let b=0;if(g.unit==='szt'){const u=unitInfo(c.p);b=u.dim==='p'?g.qty:c.g1?g.qty*c.g1/1000:g.qty*packOf(c.p)}else{const u=UD[g.unit];if(!u)return;b=g.qty*u[1]}const k=ikey(c.p);acc[k]=(acc[k]||0)+mult*b/y}
+ function use(g,c){if(!c.p||c.skip||c.free||c.cost===null)return;const y=c.y||1;let b=0;if(g.unit==='szt'){const u=unitInfo(c.p);b=u.dim==='p'?g.qty:c.g1?g.qty*c.g1/1000:g.qty*packOf(c.p)}else{const u=UD[g.unit];if(!u)return;b=g.qty*u[1]*(c.dens?u[0]==='m'?1/c.dens:c.dens:1)}const k=ikey(c.p);acc[k]=(acc[k]||0)+mult*b/y}
  return acc}
 function theoUsage(sold){const acc={};for(const[rk,q]of Object.entries(sold||{})){if(!(q>0))continue;const i=recByKey(rk);if(i<0)continue;recUsage(i,q/Math.max(1,+RECIPES[i].por||1),acc)}return acc}
 function parseSalesCsv(txt){const L=String(txt).split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const sep=[';','\t',','].map(c=>[c,(L[0]||'').split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];const out=[];

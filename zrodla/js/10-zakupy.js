@@ -1,6 +1,6 @@
 /* ---------- widoki ---------- */
-let LASTBK=null;const GROUPS={panel:[['panel','Panel']],zak:[['orders','Zamówienia'],['invo','Faktury'],['prices','Ceny i alerty'],['cmp','Porównanie'],['neg','Negocjacje'],['promo','Promocje']],kuch:[['fc','Food cost'],['menu','Karta menu'],['rec','Receptury'],['dough','Ciasto'],['prd','Rozbiór i produkcja']],mag:[['inv','Inwentaryzacja'],['waste','Straty'],['rozl','Rozliczenie okresu'],['prod','Produkty'],['cat','Katalog składników']],gr:[['graf','Grafik']],data:[['data','Dane']]},LASTSUB={};
-const VWG=(({gr:_,...x})=>x)(GROUPS),COOKG={panel:[['start','Start']],zak:[['zam','Zamówienie']],mag:[['inv','Inwentaryzacja'],['waste','Straty']],kuch:[['rec','Receptury'],['dough','Ciasto'],['prd','Rozbiór i produkcja']]};
+let LASTBK=null;const GROUPS={panel:[['panel','Na dziś'],['wyn','Wynik miesiąca']],zak:[['orders','Zamówienia'],['invo','Faktury'],['prices','Ceny i alerty'],['cmp','Porównanie'],['neg','Negocjacje'],['promo','Promocje']],kuch:[['fc','Food cost'],['menu','Karta menu'],['rec','Receptury'],['dough','Ciasto'],['prd','Rozbiór i produkcja']],mag:[['inv','Inwentaryzacja'],['waste','Straty'],['rozl','Rozliczenie okresu'],['prod','Produkty'],['cat','Katalog składników']],gr:[['graf','Grafik']],data:[['data','Dane']]},LASTSUB={};
+const VWG=(({gr:_,...x})=>({...x,panel:[['panel','Panel']]}))(GROUPS),COOKG={panel:[['start','Start']],zak:[['zam','Zamówienie']],mag:[['inv','Inwentaryzacja'],['waste','Straty']],kuch:[['rec','Receptury'],['dough','Ciasto'],['prd','Rozbiór i produkcja']]};
 COOKG.gr=[['dost','Mój grafik']];
 const SUPG={sup:[['sup','Ceny i faktury']]};
 const VG=()=>role==='cook'?COOKG:role==='supplier'?SUPG:role==='viewer'?VWG:GROUPS;

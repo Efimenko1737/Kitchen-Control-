@@ -106,7 +106,7 @@ async function sbStart(){
  SBMODE=true;
  if(!window.supabase){ov('<h2>Brak połączenia</h2><p class="up">Nie udało się załadować biblioteki Supabase (sprawdź internet).</p><button class="b" onclick="location.reload()">Spróbuj ponownie</button>');return false}
  SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
- P=new PMap();MAP={};FC={};NOP={};PR={};ITEMS={};RECIPES.length=0;RP=null;SET={...SETD};X2={inv:{},waste:{},prod:{},invo:{},imap:{},log:{},nego:{},tick:{},graf:{},avail:{},ord:{}};
+ P=new PMap();MAP={};FC={};NOP={};PR={};ITEMS={};RECIPES.length=0;RP=null;SET={...SETD};X2=X20();
  SBR=await sbGate();localStorage.setItem('via_sb_last',SBR.id);shared=true;READY=false;
  dbx=sbDbx(SB,SBR.id,{role:SBR.role,apply:applyDocs,state:s=>{SAVEST=s;syncUI()},refused:e=>toast(sbErr(e))});isOwner=SBR.role==='owner';
  setRole(['cook','viewer','supplier'].includes(SBR.role)?SBR.role:'manager');

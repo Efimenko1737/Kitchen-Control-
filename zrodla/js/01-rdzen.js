@@ -47,6 +47,8 @@ const stem=(a,b)=>{if(a===b)return true;if(/^borow/.test(a)&&/^borow/.test(b)&&a
 const GEN=new Set(['ser','serek','salami','filet','sos','pasta','syrop','olej']);
 function score(lt,pt){if(!lt.length)return 0;if(lt.length===1){const h=pt.find(x=>!GEN.has(x));if(!h||!stem(lt[0],h))return 0}let h=0;for(const a of lt)if(pt.some(b=>stem(a,b)))h++;return h/lt.length-Math.max(0,pt.length-lt.length-1)*0.015}
 const UD={g:['m',.001],kg:['m',1],ml:['v',.001],l:['v',1]};
+/* receptura w gramach, produkt w litrach (albo odwrotnie): kg w 1 litrze */
+const DENS=[[/oliw|olej/,.92],[/miod/,1.42]],densOf=n=>{const x=DENS.find(a=>a[0].test(norm(n)));return x?x[1]:1},mv=(a,b)=>a==='m'&&b==='v'||a==='v'&&b==='m';
 function parseRecipe(r){let L=(r.details||[]).map(x=>String(x).trim()),out=[];
  if(r.name==='100% BIGA'){const i=L.findIndex(x=>/^food cost/i.test(x));if(i>=0)L=L.slice(i+1)}
  for(let i=0;i<L.length;i++){const l=L[i];
@@ -56,7 +58,7 @@ function parseRecipe(r){let L=(r.details||[]).map(x=>String(x).trim()),out=[];
  return out}
 let RP=null;const rparsed=()=>RP||(RIX=null,RP=RECIPES.map(r=>Array.isArray(r.lines)?r.lines.map(l=>({label:l.label||'',qty:+l.qty||0,unit:l.unit||'g',pid:l.pid||null,rec:l.rec||null,g1:+l.g1||null,loss:(l.loss===''||l.loss==null)?null:+l.loss,str:1})):parseRecipe(r)));
 function candidates(label,unit,loose){const d=unit==='szt'?'any':UD[unit]?.[0];if(!d)return[];const lt=toks(label);const c=[];
- for(const p of P.values()){if(onlyS(p))continue;const u=unitInfo(p);if(d==='any'){if(p.unit!=='szt'&&p.unit!=='opak')continue}else if(u.dim!==d)continue;const s=score(lt,toks(p.name));if(s>=(loose?0.01:0.6))c.push({p,s})}
+ for(const p of P.values()){if(onlyS(p))continue;const u=unitInfo(p);if(d==='any'){if(p.unit!=='szt'&&p.unit!=='opak')continue}else if(u.dim!==d&&!(loose&&mv(u.dim,d)))continue;const s=score(lt,toks(p.name))*(d==='any'||u.dim===d?1:.95);if(s>=(loose?0.01:0.6))c.push({p,s})}
  if(loose&&c.length<8){const seen=new Set(c.map(x=>x.p.id));for(const p of P.values()){if(seen.has(p.id)||onlyS(p))continue;if(d==='any'){if(p.unit!=='szt'&&p.unit!=='opak')continue}else if(unitInfo(p).dim!==d)continue;const f=fz(label,p);if(f>0)c.push({p,s:f*.5})}}
  return c.sort((a,b)=>b.s-a.s||(b.p.date||'').localeCompare(a.p.date||'')).slice(0,8)}
 function fuzzyBest(label,unit){const d=unit==='szt'?'any':UD[unit]?.[0];if(!d)return null;let best=null,bs=0;for(const p of P.values()){if(onlyS(p))continue;if(d==='any'){if(p.unit!=='szt'&&p.unit!=='opak'||!/\b1\s?szt\b/i.test(p.name))continue}else if(unitInfo(p).dim!==d)continue;const f=fz(label,p);if(f>bs){bs=f;best=p}}return bs>=.85?best:null}
@@ -88,7 +90,7 @@ function costLine0(g){if(g.dough){const d=doughCost();if(!d||d.miss)return{cost:
  let m;if(g.pid==='-')return{cost:0,skip:true};if(g.pid){const pp=P.get(g.pid);m=pp?{p:pp,auto:false}:{p:null}}else m=matchFor(g.label,g.unit);if(m.skip)return{cost:0,skip:true};if(!m.p)return{cost:null,why:g.pid?'produkt usunięty z bazy':'brak produktu'};
  const yd=g.loss!=null&&FCM==='N'?Math.max(0.05,1-(+g.loss)/100):yDiv(m.p);
  if(g.unit==='szt')return pieceCost(g,m.p,null,yd,m.auto);
- if(!UD[g.unit])return{cost:null,why:'nieznana jednostka',p:m.p};const u0=unitInfo(m.p),[dim,f]=UD[g.unit];if(u0.dim!==dim)return{cost:null,why:'inna jednostka',p:m.p};const q=effOffer(m.p,dim),u=unitInfo(q);return{cost:g.qty*f*u.price/yd,p:m.p,q,auto:m.auto,y:yd}}
+ if(!UD[g.unit])return{cost:null,why:'nieznana jednostka',p:m.p};const u0=unitInfo(m.p),[dim,f]=UD[g.unit];if(u0.dim!==dim){if(!mv(u0.dim,dim))return{cost:null,why:'inna jednostka',p:m.p};const q=effOffer(m.p,u0.dim),k=densOf(g.label+' '+m.p.name);return{cost:g.qty*f*(dim==='m'?1/k:k)*unitInfo(q).price/yd,p:m.p,q,auto:m.auto,y:yd,dens:k}}const q=effOffer(m.p,dim),u=unitInfo(q);return{cost:g.qty*f*u.price/yd,p:m.p,q,auto:m.auto,y:yd}}
 const lineCosts=(i,depth)=>rparsed()[i].map(g=>({g,c:costLine(depth?{...g,depth}:g)})).concat(extraLines(i));
 const confN=rc=>rc.lines.filter(x=>x.c.auto&&x.c.p&&!x.c.semi&&!x.c.dough&&!x.e).length;
 const brut=(g,c)=>c.p&&c.y&&c.y<0.9995&&g.qty>0?`<div class="muted">brutto ≈ ${+(g.qty/c.y).toFixed(g.unit==='szt'?2:1)} ${g.unit} (wyd. ${yOf(c.p)}%)</div>`:'';
@@ -97,7 +99,7 @@ function recipeCost(i){if(INR&&RCC.has(i))return RCC.get(i);let lines;STK.push(i
 function skipLines(i){const r=RECIPES[i];if(!r||Array.isArray(r.lines)||r.name==='100% BIGA')return[];const L=(r.details||[]).map(x=>String(x).trim()),e=L.findIndex(x=>/^(sposób )?przygotowani[ea]/i.test(x)),got=new Set(rparsed()[i].map(g=>norm(g.label))),ex=(FC[rkey(r)]?.extra||[]).flatMap(x=>toks(x.label||(P.get(x.pid)||{}).name||''));
  return(e>0?L.slice(0,e):L).filter(l=>{const m=l.match(/^(.+?)\s*[—–]\s*\d/);if(!m||/^(porcja|pakowanie|grubość|na \d)/i.test(l)||/szczypt|ziaren|do smaku/i.test(l))return false;if(got.has(norm(m[1])))return false;const t=toks(m[1])[0];return!(t&&ex.some(x=>stem(t,x)))})}
 /* ---------- magazyn danych: dokumenty (faktury, inwentaryzacje, straty, produkcja) ---------- */
-let X2={inv:{},waste:{},prod:{},invo:{},imap:{},log:{},nego:{},tick:{},graf:{},avail:{},ord:{}};
+const X20=()=>({inv:{},waste:{},prod:{},invo:{},imap:{},log:{},nego:{},tick:{},graf:{},avail:{},ord:{},sales:{}});let X2=X20();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function logA(a){if(role==='cook'||role==='supplier')return;try{const who=typeof SBR!=='undefined'&&SBR&&SBR.email?SBR.email:'lokalnie',id='l'+uid(),o={t:new Date().toISOString(),u:who,a:String(a).slice(0,300)};X2.log[id]=o;put('log',id,o)}catch(_){}}
 async function put2(col,id,o){X2[col][id]=o;render();return put(col,id,o)}
