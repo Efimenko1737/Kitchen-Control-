@@ -113,11 +113,16 @@ async function sbStart(){
  $('sbWho').textContent=SBR.name+' · '+ROLEPL[SBR.role];$('sbWho').classList.remove('hide');$('sbCard').classList.remove('hide');sbCard();
  SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.reload()});
  return true}
+/* dodatek do bazy: raz uruchamiany w Supabase; aplikacja sama sprawdza, czy już jest */
+const SQLV5=/*{sql/dodatek_v5.sql}*/'';let SQL5=null;
+const noFn=e=>!!e&&/could not find|does not exist|PGRST202/i.test((e.message||'')+(e.code||''));
+async function sqlV5(){const el=$('sbSql');if(!el||!SBR||SBR.role!=='owner')return;if(SQL5===null)try{const{error}=await SB.rpc('grafik_pull',{p_rid:SBR.id});SQL5=!noFn(error)}catch{return}
+ const e=$('sbSql');if(e)e.innerHTML=SQL5?'':`<h3>Dodatek do bazy</h3><p>Po nim kucharze widzą w telefonie zatwierdzony grafik, a stawek ekipy i sprzedaży nie przeczyta nikt poza właścicielem i edytorem.</p><ol style="margin:6px 0;padding-left:20px"><li>Kliknij „Kopiuj”.</li><li>Otwórz Supabase, po lewej SQL Editor, potem New query.</li><li>Wklej i kliknij Run. Ma być „Success”.</li></ol><div class="row"><button class="b s" data-act="sbSqlCp">Kopiuj</button><a class="b s" href="https://supabase.com/dashboard/project/_/sql/new" target="_blank" rel="noopener" style="text-decoration:none">Otwórz Supabase</a><button class="b s" data-act="sbSqlRe">Sprawdź ponownie</button></div>`}
 async function sbCard(){const c=$('sbCard');
  let h='<h2>Konto i restauracja</h2><p>Restauracja: <b>'+sbEsc(SBR.name)+'</b> · rola: <b>'+ROLEPL[SBR.role]+'</b><br><span class="muted">'+sbEsc(SBR.email)+'</span></p><div class="row"><button class="b s" data-act="sbSwitch">Zmień restaurację</button><button class="b s" data-act="sbLogout">Wyloguj</button></div>';
  if(SBR.role==='owner'){
-  h+='<h3>Zespół</h3><div id="sbTeam" class="muted">Wczytywanie…</div><div class="row"><button class="b s" data-act="sbInv" data-r="editor">Nowy kod: edytor</button><button class="b s" data-act="sbInv" data-r="cook">Nowy kod: kucharz</button><button class="b s" data-act="sbInv" data-r="viewer">Nowy kod: podgląd</button></div><div class="row" style="margin-top:8px"><select id="sbSup" aria-label="Dostawca">'+[...new Set([...P.values()].map(p=>p.sup).filter(x=>x&&x!=='Inny'))].sort((a,b)=>a.localeCompare(b,'pl')).map(x=>'<option>'+sbEsc(x)+'</option>').join('')+'</select><button class="b s" data-act="sbInvSup">Nowy kod: przedstawiciel dostawcy</button></div><p class="muted">Kod przekaż osobie — po założeniu konta wpisze go w „Dołącz kodem”. Kucharz widzi receptury, stany i straty, bez cen. Edytor zmienia dane, podgląd tylko czyta wszystko, także ceny innych dostawców. Przedstawiciel widzi wyłącznie ceny, faktury i sprawy swojej firmy. Kod można w każdej chwili usunąć.</p>'}
- c.innerHTML=h;if(SBR.role==='owner')sbTeam()}
+  h+='<h3>Zespół</h3><div id="sbTeam" class="muted">Wczytywanie…</div><div class="row"><button class="b s" data-act="sbInv" data-r="editor">Nowy kod: edytor</button><button class="b s" data-act="sbInv" data-r="cook">Nowy kod: kucharz</button><button class="b s" data-act="sbInv" data-r="viewer">Nowy kod: podgląd</button></div><div class="row" style="margin-top:8px"><select id="sbSup" aria-label="Dostawca">'+[...new Set([...P.values()].map(p=>p.sup).filter(x=>x&&x!=='Inny'))].sort((a,b)=>a.localeCompare(b,'pl')).map(x=>'<option>'+sbEsc(x)+'</option>').join('')+'</select><button class="b s" data-act="sbInvSup">Nowy kod: przedstawiciel dostawcy</button></div><p class="muted">Kod przekaż osobie — po założeniu konta wpisze go w „Dołącz kodem”. Kucharz widzi receptury, stany i straty, bez cen. Edytor zmienia dane, podgląd tylko czyta wszystko, także ceny innych dostawców. Przedstawiciel widzi wyłącznie ceny, faktury i sprawy swojej firmy. Kod można w każdej chwili usunąć.</p><div id="sbSql"></div>'}
+ c.innerHTML=h;if(SBR.role==='owner'){sbTeam();sqlV5()}}
 async function sbTeam(){const el=$('sbTeam');if(!el)return;
  const[m,iv]=await Promise.all([SB.from('members').select('*').eq('restaurant_id',SBR.id),SB.from('invites').select('*').eq('restaurant_id',SBR.id)]);
  const{data:{session}}=await SB.auth.getSession(),me=session?.user?.id;
@@ -128,6 +133,8 @@ async function sbAct(a,b,t){
   if(a==='sbLogout'){await SB.auth.signOut();location.reload()}
   else if(a==='sbSwitch'){localStorage.removeItem('via_sb_last');try{sessionStorage.setItem('via_sb_force','1')}catch(_){}location.reload()}
   else if(a==='sbInv'){const{error}=await SB.rpc('new_invite',{p_rid:SBR.id,p_role:b.dataset.r});if(error)throw error;await sbTeam();toast('Kod utworzony')}
+  else if(a==='sbSqlCp'){await navigator.clipboard.writeText(SQLV5);toast('Skopiowano. Wklej w Supabase, SQL Editor.')}
+  else if(a==='sbSqlRe'){SQL5=null;await sqlV5();toast(SQL5?'Gotowe, dodatek działa':'Dodatku jeszcze nie ma w bazie')}
   else if(a==='sbInvSup'){const sup=$('sbSup').value;if(!sup){toast('Najpierw dodaj produkty dostawcy');return}const{error}=await SB.rpc('new_supplier_invite',{p_rid:SBR.id,p_sup:sup});if(error)throw error;await sbTeam();toast('Kod dla przedstawiciela utworzony — kliknij „Kopiuj zaproszenie”')}
   else if(a==='sbInvCp'){const t=invText(b.dataset.c,b.dataset.s,b.dataset.r);try{await navigator.clipboard.writeText(t);toast('Skopiowano zaproszenie')}catch(_){prompt('Skopiuj zaproszenie:',t)}}
   else if(a==='sbInvDel'){const{error}=await SB.from('invites').delete().eq('code',b.dataset.c);if(error)throw error;await sbTeam()}
