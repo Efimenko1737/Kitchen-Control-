@@ -67,7 +67,7 @@ button.b:disabled{opacity:.55}
  table.ct tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
  table.ct td{display:block;border:0;padding:0;min-width:0}table.ct td:empty{display:none}table.ct td[data-l]:before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
  table.ct td.ttl,table.ct td[colspan],table.ct td[data-l=Produkt]{grid-column:1/-1}table.ct td input:not([type=checkbox]){width:min(100%,110px)}table.ct td .pk input,table.ct td[data-l=Składnik] input{width:100%!important;max-width:none!important}table.ct td select{max-width:100%!important}
- table.ct tr.zh{display:block;border:0;background:none;padding:6px 0 0}table.ct tr.zh td{background:none;font-size:15px}table.ct td.hm{display:none}
+ table.ct tr.zh{display:block;border:0;background:none;padding:6px 0 0}table.ct tr.zh td{background:none;font-size:15px}table.ct td.hm{display:none}table.ct td .om{display:block}
  .ed td[data-l=Ilość] input{width:92px!important}.ed td[data-l=Składnik],.ed td[data-l=Ilość]{grid-column:1/-1}#t-inv tr.done td{background:var(--green2)}
  .tiles{grid-template-columns:1fr 1fr}.al{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}.al .pill{justify-self:start}.al .tx{grid-column:1/-1;grid-row:2}.al .b{grid-row:1;grid-column:2;min-height:36px!important}
 }
@@ -91,6 +91,7 @@ body.supp #navw,body.supp #subnav{display:none!important}body.supp{padding-botto
 .avc.sz button.on{background:#2563eb;border-color:#2563eb;color:#fff}.avc.sz button.old{opacity:.5}.avc.sz button.sel{outline:3px solid var(--amber);outline-offset:1px}.avc.sz small{font-size:12px;white-space:nowrap;line-height:1.15;text-align:center}.avl>div{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 2px;border-top:1px solid var(--line)}.avl small{display:block;font-size:13px}.avl .me span{font-weight:700}.avl .me small{font-weight:400}
 
 /* zamówienie kucharza */
+.om{display:none}.oss{display:block;margin-top:6px;max-width:220px}.osh{margin:22px 0 4px;font-size:17px}.osh:first-child{margin-top:4px}tr.zh td .muted,.osh .muted{font-weight:400;font-size:13px}
 .zmr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.zmr.on{background:var(--soft,transparent)}.zmn{flex:1;min-width:0}.zmq{display:flex;align-items:center;gap:4px}.zmq .b{min-width:44px;min-height:44px;padding:0;font-size:20px}.zmq input{width:64px;min-height:44px;text-align:center;font-size:16px}.zmq span{min-width:28px}
 #zmBar{position:sticky;bottom:8px;z-index:4;box-shadow:0 4px 18px rgba(0,0,0,.18)}@media(max-width:760px){#zmBar{bottom:calc(74px + env(safe-area-inset-bottom,0px))}}
 #zmRows h3{margin:16px 0 8px}
@@ -108,3 +109,4 @@ label.b.x{padding:5px 9px;font-size:12px;border-radius:8px}.tch{display:none!imp
 @media(max-width:760px){.fxr{padding:10px}.fxg{grid-template-columns:1fr 72px 1.2fr 1.2fr;gap:8px 6px}.fxg .fxn{grid-column:1/4}.fxg>button{grid-row:1;grid-column:4;justify-self:end}.fxg label:not(.fxn) input,.fxg select{padding-left:7px;padding-right:4px}}
 .seal{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}.sear{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.sear label{display:flex;gap:8px;align-items:center}.sear input{width:auto}.sear.off{opacity:.75}.seak{text-align:left;cursor:pointer;font:inherit;color:inherit}
 @media(max-width:760px){.seal{grid-template-columns:1fr}.sear select{min-height:40px;padding:6px 8px}}
+#oRest:empty{display:none}

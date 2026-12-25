@@ -45,7 +45,7 @@ async function putFc(k,v){FC[k]={...(FC[k]||{}),...v};render();await put('fc',k,
 function syncUI(){const e=$('sync');if(!e)return;const s=SAVEST;let t,c='on';if(!shared){t='Tylko na tym urządzeniu';c='off'}else if(s.q&&s.offline){t='⏳ '+s.q+' '+plN(s.q,'zmiana czeka','zmiany czekają','zmian czeka')+' na internet';c='off'}else if(s.offline){t='Brak internetu';c='off'}else if(s.busy||s.q){t='Zapisuję…';c='mid'}else t='✓ Zapisano';e.textContent=t;e.className='sync '+c;e.title=shared?(s.rt?'Zmiany innych osób widać od razu':'Zmiany innych osób pobieram co 45 sekund'):''}
 async function initShared(){if(!(await sbStart()))return;syncUI();
  for(let n=0;;n++){ov('<h2>'+esc(SBR.name)+'</h2><p class="sbMsg muted">Wczytuję dane…</p>'+(n?'<p class="up">Nie udało się wczytać danych ('+esc(sbErr(LOADE))+'). Próbuję ponownie. Zapis jest wyłączony, dopóki wszystko się nie wczyta.</p><button class="b s" data-act="sbSwitch">Zmień restaurację</button>':''));try{await dbx.pull();break}catch(e){LOADE=e;await new Promise(r=>setTimeout(r,Math.min(15000,1500*(n+1))))}}
- dbx.overlay();draftsLoad();READY=true;ovEl().classList.add('hide');ovEl().innerHTML='';touch();if(isOwner)sbCard();if(SBR.role==='cook')setTab('start');render();dbx.live();dbx.flush();sbWatch();if(role==='manager')setTimeout(()=>{ngDue();bkAuto();abcPush()},4000);
+ dbx.overlay();draftsLoad();READY=true;ovEl().classList.add('hide');ovEl().innerHTML='';touch();if(isOwner)sbCard();if(SBR.role==='cook')setTab('start');render();dbx.live();dbx.flush();sbWatch();if(role==='manager')setTimeout(()=>{ngDue();bkAuto();abcPush();favOnce()},4000);
  if(!P.size&&role!=='supplier')toast(SBR.role==='cook'?'Baza jest pusta':'Baza jest pusta — wejdź w Dane i przywróć kopię albo wczytaj faktury')}
 let LOADE=null;
 

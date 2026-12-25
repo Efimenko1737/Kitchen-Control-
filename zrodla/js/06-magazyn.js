@@ -13,7 +13,7 @@ function itemSpendMap(days){const since=daysAgo(days),m={};for(const p of P.valu
 let ABCX=null;
 /* klasy A/B/C dla kucharza: same klucze składników, bez kwot */
 const abcCook=()=>{const r={};for(const c of['a','b','c'])for(const k of(ABCX&&ABCX[c])||[])r[k]=c.toUpperCase();return r};
-function abcPush(){const m=abcMap(),o={a:[],b:[],c:[],u:usual()};for(const k of Object.keys(m).sort())o[m[k].toLowerCase()].push(k);if(o.a.length&&!same(o,ABCX)){ABCX=o;put('meta','abc',o)}}
+function abcPush(){const m=abcMap(),o={a:[],b:[],c:[],u:usual()},s=osPush();if(Object.keys(s).length)o.s=s;for(const k of Object.keys(m).sort())o[m[k].toLowerCase()].push(k);if(o.a.length&&!same(o,ABCX)){ABCX=o;put('meta','abc',o)}}
 function abcMap(){const m=itemSpendMap(90),L=Object.entries(m).sort((a,b)=>b[1]-a[1]),T=L.reduce((s,x)=>s+x[1],0)||1;let c=0;const r={};for(const[k,v]of L){c+=v;r[k]=c-v<T*0.8?'A':c-v<T*0.95?'B':'C'}return r}
 function usedKeys(){const u=new Set();RECIPES.forEach((r,i)=>{if(r.del)return;recipeCost(i).lines.forEach(x=>{if(x.c.p)u.add(ikey(x.c.p))})});return u}
 async function setItem(k,o){ITEMS[k]={...(ITEMS[k]||{}),k,...o};await put('items',ikid(k),ITEMS[k])}

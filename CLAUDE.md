@@ -28,6 +28,7 @@
 | 08-panel | главный экран, напоминания, новости версии |
 | 08b-sezon | что считать подорожанием: дата отсчёта из договорённостей `baseSync`/`basePt`, сезон овощей и фруктов `SEAG`, `seaOf`, `seaCh` |
 | 10-zakupy | вкладки `GROUPS`, цены, сравнение |
+| 10b-kolejnosc | порядок разделов в заказе `OSEC`, раздел продукта `osDef`/`osOf`, только продукты со ★ `ordFav` |
 | 11-negocjacje | договорённости с поставщиками, отчёт об экономии |
 | 12-pdf | PDF Bidfood `pdfBid`, Makro `pdfMakro`, прочие `pdfParse`, KSeF `ksefParse`, вход для файлов `impFiles` |
 | 12b-zdjecia | фото и сканы: `ocPrep` (кадр), `ocRead` (Tesseract из `ocr/`), `tabParse` (таблица), `ocDoc` |
