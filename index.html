@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kitchen Control</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZG/jqj71q3SNLP12/x2KmH6aIDtphm18nVP8ChSIfJ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pMLBY/MH2wOxPU3Mv5Y0jkcJ8pFYc3VAN1dBjGnhpIc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Kitchen Control: zakupy, food cost i grafik kuchni">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#14243d">
@@ -211,7 +211,7 @@ main{padding-block:20px 60px}
 
 .view{display:grid;gap:26px}.frm{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end;background:var(--soft);padding:18px;border-radius:8px}
 .lst{display:grid}.lst>div{display:grid;gap:8px 20px;padding:14px 0;border-top:1px solid var(--line)}@media(min-width:700px){.lst>div{grid-template-columns:150px minmax(0,1fr)}}
-.hh{display:inline-flex;gap:8px;align-items:center}.hh label{display:inline-flex;flex-direction:row;align-items:center;gap:5px;font-size:14px;margin:0}.hh input{width:62px!important;min-height:38px;padding:0 8px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding-left:10px;font-size:15px}.chip button{border:0;background:none;min-width:40px;min-height:40px;padding:0;font-size:19px}
+.hh{display:inline-flex;flex:none;gap:8px;align-items:center}.hh label{display:inline-flex;flex:none;flex-direction:row;align-items:center;gap:5px;font-size:14px;margin:0}.hh input{width:62px!important;min-height:38px;padding:0 8px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding-left:10px;font-size:15px}.chip button{border:0;background:none;min-width:40px;min-height:40px;padding:0;font-size:19px}
 .big{font:600 clamp(40px,7vw,64px)/1 var(--cond)}.hero{display:grid;gap:22px;align-items:end}@media(min-width:900px){.hero{grid-template-columns:320px minmax(0,1fr)}}
 .bars{display:flex;gap:3px;align-items:end;height:210px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:end;height:100%;text-align:center;font:500 13px/1.6 var(--cond);color:var(--mute)}.bars i{display:block;background:light-dark(#b98299,#7d3d57);border-radius:2px 2px 0 0;min-height:1px}.bars .wk i{background:light-dark(#5a1532,#f29bbb)}
 @media(max-width:600px){.bars div:nth-child(even) span{visibility:hidden}.bars{gap:2px}}
@@ -3953,7 +3953,7 @@ const dyBad=(m,P1)=>{const o=[];for(const d of inM(m))for(const l of locN())for(
 /* ---------- zdarzenia ---------- */
 const go=n=>{let [y,m]=ui.m.split('-').map(Number);m+=n;if(m<1){m=12;y--}if(m>12){m=1;y++}ui.m=y+'-'+p2(m);ui.res=null;render()};
 $('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#lokale').onclick=e=>{const b=e.target.dataset;if(b.nl)nlDlg();else if(b.l){ui.l=b.l;ui.res=null;render()}};$('#auto').onclick=()=>autoDlg();$('#eksport').onclick=expDlg;
-$('#pedzle').oninput=e=>{if(e.target.id==='bh1')ui.h1=e.target.value;if(e.target.id==='bh2')ui.h2=e.target.value};$('#pedzle').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.u)return b.dataset.u==='1'?back(undo,redo):back(redo,undo);ui.b=b.dataset.b;const x=$('#pedzle').scrollLeft;render();const z=$('#pedzle'),h=z.querySelector('.hh');z.scrollLeft=h?h.offsetLeft+h.offsetWidth-z.offsetLeft-z.clientWidth+8:x;if(h&&!ui.h1&&!ui.h2)$('#bh1').focus({preventScroll:true})};
+$('#pedzle').oninput=e=>{if(e.target.id==='bh1')ui.h1=e.target.value;if(e.target.id==='bh2')ui.h2=e.target.value};$('#pedzle').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.u)return b.dataset.u==='1'?back(undo,redo):back(redo,undo);ui.b=b.dataset.b;const x=$('#pedzle').scrollLeft;render();const z=$('#pedzle'),h=z.querySelector('.hh');z.scrollLeft=h?h.offsetLeft+h.offsetWidth-z.clientWidth+8:x;if(h&&!ui.h1&&!ui.h2)$('#bh1').focus({preventScroll:true})};
 async function gImport(f){if(!f)return;try{const o=JSON.parse(await f.text());if(o.v!==1||!o.locs||!o.people||!o.months)throw 0;mutate(()=>{S=up(o)},true);ui.l=locN()[0];ui.tab='grafik';undo=[];render();toast('Wczytano: '+pl(Object.keys(S.people).length,'osoba','osoby','osób')+', '+pl(Object.keys(S.months).length,'miesiąc','miesiące','miesięcy'))}catch{toast('To nie jest plik grafiku.')}}
 $('#siatka').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.day)return dayDlg(b.dataset.day);if(b.dataset.os)return personDlg(b.dataset.os);if(b.dataset.d)ui.b==='~'?swPick(b.dataset.d,b.dataset.p):ui.b?paint(b.dataset.d,b.dataset.p):cellDlg(b.dataset.d,b.dataset.p)};
 /* przeciąganie zmiany myszką na inne pole */
