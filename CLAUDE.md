@@ -41,7 +41,7 @@
 | 15-kuchnia | экраны food cost и рецептов, карточка PDF, тесто |
 | 15b-food-cost | что дополнить, проверка рецептов, пути к цели |
 | 15c-wynik | итог месяца, продажи |
-| 16-promocje | акции, `gazetki.json` |
+| 16-promocje | акции из газеток: загрузка `ofLoad`/`ofFresh` (функция сервера `funkcje/gazetki.js`), один и тот же товар под разными именами `OFT`, сравнение с нашей ценой `ofCmp`, список `ofRow` |
 | 17-akcje | все клики (`data-act`) и поля |
 | 18-baza | Supabase, роли, SQL-дополнение |
 | 18b-konto | новый пароль сотруднику `pwAct`, ошибки с телефонов `erLog` |
@@ -54,7 +54,7 @@
 
 Разметка `strona.html`, стили `styl.css`, график `grafik.html` (отдельный shadow DOM). Структура данных: `zrodla/README.md`.
 
-Сервер (Supabase): `sql/baza.sql` вся структура базы, `sql/dodatek_57.sql` и `funkcje/kitchen.js` дополнение 5.7. Править живую базу только после «да» владельца: через коннектор Supabase, если он подключён, иначе владелец вставляет сам (Dane → «Powiadomienia na telefon»). После правки: `node zrodla/testy/sql.mjs`.
+Сервер (Supabase): `sql/baza.sql` вся структура базы, `sql/dodatek_57.sql` и `funkcje/kitchen.js` дополнение 5.7, `sql/dodatek_510.sql` и `funkcje/gazetki.js` акции из газеток. Править живую базу только после «да» владельца: через коннектор Supabase, если он подключён, иначе владелец вставляет сам (Dane → «Powiadomienia na telefon»). После правки: `node zrodla/testy/sql.mjs`.
 
 ## Правила
 

@@ -1,39 +1,56 @@
 /* ---------- promocje (blokniot ofert) ---------- */
-/* oferty z gazetek: plik gazetki.json obok strony ({"at":"RRRR-MM-DD","o":[[sklep,kategoria,nazwa,cena,jednostka,do kiedy,uwaga],…]}); gdy go nie ma, karta jest ukryta */
-let OFFERS=[],OFFERS_AT='',OFGO=0;
-async function ofLoad(){if(OFGO||role!=='manager'&&role!=='viewer')return;OFGO=1;try{const r=await fetch('gazetki.json',{cache:'no-cache'});if(!r.ok)return;const x=await r.json();if(!Array.isArray(x.o))return;OFFERS=x.o.filter(o=>Array.isArray(o)&&o[2]&&+o[3]>0);OFFERS_AT=x.at||'';render()}catch(_){}}
+/* oferty z gazetek. Źródło: funkcja serwera „gazetki” (czyta gazetkowo.pl najwyżej raz na dobę, zapis wspólny w tabeli gazetki). Bez niej: plik gazetki.json obok strony.
+   Oferta: [sklep, kategoria, nazwa, cena, jednostka, do, uwaga, od, dawna cena, strona gazetki] */
+let OFFERS=[],OFGO=0,OFX=new Map(),OFKS=[],OFN='',OFKA='',OFC=null;
+const ofCall=async b=>{const{data,error}=await SB.functions.invoke('gazetki',{body:b});if(error||!data||data.error)throw new Error(data&&data.error||error&&error.message||'brak');return data};
+const ofSet=L=>{OFFERS=L.filter(o=>Array.isArray(o)&&o[2]&&+o[3]>0);OFC=null};
+async function ofLoad(){if(OFGO||!READY||role!=='manager'&&role!=='viewer')return;OFGO=1;
+ try{if(shared&&SB&&SB.functions){const x=await ofCall({});if(Array.isArray(x.K)){OFKS=x.K;OFX=new Map(x.L.map(r=>[r.k,r]));ofAll(1);return ofFresh()}}}catch(_){}
+ try{const r=await fetch('gazetki.json',{cache:'no-cache'});if(!r.ok)return;const x=await r.json();if(Array.isArray(x.o)){ofSet(x.o);if(OFFERS.length)render()}}catch(_){}}
+const ofAll=e=>{ofSet(OFKS.flatMap(k=>OFX.get(k)?.o||[]));if(tab==='promo'||e&&tab==='panel')render()};
+/* starsze niż 20 godzin: po kolei, kategoria za kategorią; do tego czasu widać poprzednie */
+async function ofFresh(){const L=OFKS.filter(k=>!(Date.now()-new Date(OFX.get(k)?.at||0)<72e6));let bad=0;for(let i=0;i<L.length&&bad<3;i++){OFN=`Czytam gazetki: ${i+1} z ${L.length}…`;ofAll();try{const r=await ofCall({k:L[i]});if(Array.isArray(r.o))OFX.set(L[i],r)}catch(_){bad++}}OFN=bad>2?'Gazetkowo.pl teraz nie odpowiada. Spróbuję następnym razem.':'';if(L.length)ofAll(1)}
 
-const OFVAT=1.05;
-function ofWeight(name){const m=String(name).match(/(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i);if(!m)return null;let v=parseFloat(m[1].replace(',','.'));const u=m[2].toLowerCase();if(u==='g'||u==='ml')v/=1000;return v>0?{v,dim:u==='l'||u==='ml'?'v':'m',txt:m[1]+' '+m[2]}:null}
-function ofMatch(name){const ot=new Set(toks(name).map(fold));for(const m of fzSort(name,[...P.values()],x=>x).slice(0,6)){if(fz(name,m)<.85)break;const w=fold(String(m.name).replace(/^[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{2,4}\.\s*/,'')).split(/[^a-z0-9ąćęłńóśźż]+/).filter(Boolean)[0];if(w&&[...ot].some(t=>t===w||(t.length>4&&w.length>4&&(t.startsWith(w.slice(0,5))||w.startsWith(t.slice(0,5))))))return m}return null}
-function ofRes(o,m){const[,cat,name,price,unit]=o;if(!m)return null;const u=unitInfo(m);if(!(u.price>0))return null;const net=price/OFVAT,c=[];
- if(unit){if(unit==='kg'&&u.dim==='m')c.push({per:net,how:'za kg',sure:1});else if(unit==='szt'&&u.per==='szt')c.push({per:net,how:'za szt',sure:1});else return{bad:1,u}}
- else{const w=ofWeight(name);if(w&&w.dim===u.dim&&u.per!=='szt')c.push({per:net/w.v,how:'opak. '+w.txt,sure:1});
-  else if(u.dim==='m'&&(/Mięso|Ryby/.test(cat)||/luzem/i.test(name)||/ziemniak|marchew|cebul|burak|pietruszk|seler|kapust|papryk|jabłk|mandaryn|pomarańcz|cytryn|limonk|banan|gruszk|czosn|cukini|bakłażan|dyni|pomidor(?!.*(koktajl|truskawk|cherry|malin))/i.test(name))&&!/opak|tack|puszk|słoik|plastr|skrzyn/i.test(name+' '+(o[6]||'')))c.push({per:net,how:'za kg?'})
-  else if(u.per==='szt'&&/Warzywa/.test(cat))c.push({per:net,how:'za szt?'})}
- const s=c.find(x=>x.sure);if(s)return{...s,u};
- const ok=c.filter(x=>x.per/u.price>=0.4&&x.per/u.price<=2.5);
- if(ok.length===1)return{...ok[0],u};if(ok.length>1)return{amb:1,u};return c.length?{none:1,u}:null}
-function vOffers(){ofLoad();$('ofCard').classList.toggle('hide',!OFFERS.length);if(!OFFERS.length)return;const t=today(),dd=x=>Math.round((new Date(x+'T00:00:00')-new Date(t+'T00:00:00'))/864e5);
- const fill=(id,vals,all)=>{const el=$(id),c=el.value;el.innerHTML='<option value="">'+all+'</option>'+vals.map(x=>`<option${x===c?' selected':''}>${esc(x)}</option>`).join('')};
- if(!$('ofStore').options.length){fill('ofStore',[...new Set(OFFERS.map(o=>o[0]))].sort((a,b)=>a.localeCompare(b,'pl')),'wszystkie');fill('ofCat',[...new Set(OFFERS.map(o=>o[1]))],'wszystkie')}
- $('ofAt').textContent='stan na '+OFFERS_AT;
- const fs=$('ofStore').value,fc=$('ofCat').value,q=$('ofQ').value.trim(),ou=$('ofU').checked;
- let L=OFFERS.map((o,i)=>({o,i})).filter(({o})=>(!fs||o[0]===fs)&&(!fc||o[1]===fc)&&dd(o[5])>=0&&(!q||fold(o[2]).includes(fold(q))));
- L.forEach(x=>{x.m=ofMatch(x.o[2]);x.r=ofRes(x.o,x.m)});
- if(ou)L=L.filter(x=>x.r&&x.r.per);
- L.sort((a,b)=>a.o[1].localeCompare(b.o[1],'pl')||a.o[2].localeCompare(b.o[2],'pl'));
- let last='';
- $('ofRows').innerHTML=L.slice(0,400).map(({o,i,m,r})=>{const[st,cat,name,price,unit,until,note]=o;let our='<span class="muted">—</span>';
-  if(m){const u=unitInfo(m);our=`${esc(m.name)}<div class="muted">${esc(m.sup)} · ${money(u.price)}/${esc(u.per)} netto</div>`;
-   if(r&&r.per){const d=(r.per-u.price)/u.price*100,a=r.sure?'':'≈ ';our+=`<span class="${d<0?'dn':'up'}">${a}oferta ${d<0?'taniej':'drożej'} o ${Math.abs(d).toFixed(0)}%</span><div class="muted">netto ≈ ${money(r.per)}/${esc(u.per)} (${esc(r.how)}${r.sure?'':' — jednostka założona'})</div>`}
-   else if(r&&r.amb)our+='<span class="pill w" title="Cena pasuje i do „za kg”, i do „za 100 g”">jednostka niejasna — sprawdź w gazetce</span>';
-   else if(r&&(r.none||r.bad))our+='<span class="pill w">cena nie pasuje do jednostki — sprawdź w gazetce</span>';else our+='<span class="pill w">jednostka/opakowanie nieznane — sprawdź w gazetce</span>'}
-  const head=cat!==last?`<tr><td colspan="7" style="background:var(--head);font-weight:700">${esc(cat)}</td></tr>`:'';last=cat;
-  const d=dd(until);
-  const ut=unit?'/'+esc(unit):!m?'':r&&r.per?` <span class="pill" title="Jednostka ${r.sure?'z nazwy produktu':'założona na podstawie Twojej ceny z faktury'}">${esc(r.how)}</span>`:' <span class="pill w" title="W gazetce nie podano jednostki (kg / 100 g / opakowanie)">jedn.?</span>';
-  return head+`<tr><td>${esc(st)}</td><td><b>${esc(name)}</b></td><td><b>${money(price)}</b>${ut}<div class="muted">brutto</div></td><td>${our}</td><td>${esc(until)} <span class="${d<=2?'pill r':'muted'}">${d===0?'dziś':'za '+d+' dn.'}</span></td><td>${esc(note)}</td><td><button class="b s x" data-act="ofAdd" data-i="${i}" title="Dodaj do mojej listy ofert">+</button></td></tr>`}).join('')||'<tr><td colspan="7" class="muted" style="padding:16px;text-align:center">Brak ofert dla tych filtrów.</td></tr>'}
-async function ofAdd(i){const o=OFFERS[i];if(!o)return;if(Object.values(PR).some(r=>r.name===o[2]&&r.store===o[0]&&r.price===o[3]&&r.until===o[5])){toast('Ta oferta jest już na Twojej liście');return}const id='pr'+Date.now(),m=fzSort(o[2],[...P.values()],x=>x)[0],p=m&&fz(o[2],m)>=.85?m:null,r={name:o[2],store:o[0],price:o[3],unit:o[4]||'',until:o[5],note:o[6],pid:p?p.id:'',added:today(),br:true,vat:5};PR[id]=r;render();savedMsg(await put('promo',id,r),'Dodano do Twojej listy')}
+/* ten sam towar pod różnymi nazwami: [klucz, co pasuje, czego nie może być, typowe opakowania w kg, l albo szt.]; „!” = sprzedawane na wagę, „#” = także ceny za 100 g, „*” = na sztuki */
+const OFZ=/mrozon|hortex|konserw|marynow|kiszon|gotowan|zalew|suszon|kostk|puree|rozdrobn|fryt|koncentrat|krojon|grillow|nadziew|pasta|salatk|zup|\bsos|smazon|panier|wedzon|w oleju|jogurt|serek|deser|napoj|\bsok|mus\b|pieczon|faszer|wolno|mieszank|\bmix|miks|prazon|kielk|gratin|gnocch|parow|kielbas|kabanos|szynk|ravioli|pierog|klusk|chips/;
+const OFT=[['cebula!',/\bcebul/,/czerw|szalot|dymk|bial|prazon|perl/],['marchew!',/\bmarchew/,/mini|groszk/],['pietruszka!',/pietruszk/,/nac|pecz/],['seler!',/\bseler/,/naciow/],['por!',/\bpory?\b/],['ziemniaki!',/ziemniak/,/mlod|skork/],['buraki!',/\burak|buraczk|burak/,/zasmaz|cwikl/],['cukinia!',/cukini/],['papryka!',/papryk[ai]? .*czer|\bpapr .*czer/,/ostr|peper|jalap|chili/],
+ ['pomidor malinowy!',/pomid.*malin/],['pomidor mały',/pomid.*(?:dakt|mini|plum|cherry|kokt|\bkok\b)/,/susz/],['pomidor!',/pomid/,/rzymsk|pelat|passat|polpa|truskawk|malin|dakt|mini|plum|cherry|kok|susz/],['ogórek długi',/ogor\S* (?:dlug|szklarn|zielon)/],['pieczarka!',/pieczark/],['awokado*',/awokado/],['sałata lodowa*',/salata lodow/],['rukola!',/rukol/,/ z /],['imbir!',/\bimbir/,/mlod|rozow/],['czosnek!',/^czosnek/,/niedz/],
+ ['cytryna!',/cytryn/,/traw/],['limonka!',/limonk/],['pomarańcza!',/pomarancz|\bpomar\b/],['jabłka!',/^jabl/],['gruszka!',/^grusz/],['truskawka',/^truskaw/],['mandarynki!',/mandaryn|klementyn/],
+ ['filet z kurczaka!',/filet.*kurcz|piers\S* .*kurcz/,/plast|pasek|paski|polędw|poledw|protein|strips|sznycl|bialka/],['skrzydła z kurczaka!',/skrzyd/,/przypraw/],['polędwiczka wieprzowa!',/poledwiczk.*wieprz/],['polędwica wołowa!',/poledwica wolow/],['antrykot wołowy!',/antrykot/,/stek|rostbef/],['ligawa, udziec wołowy!',/ligaw|udziec wolow/],['mielone wołowe!',/mielon.*wolow/,/wieprz/],['wątroba z indyka!',/watrob.*indyk/],['kaczka!',/kaczka.*(?:pekin|podrob)/],['karkówka!',/karkowk/,/zraz|pieczen/],['schab wieprzowy!',/^schab.*wieprz/,/plast|pieczen/],
+ ['łosoś filet!#',/losos.*filet|filet.*losos/,/pstrag/],['sandacz filet!#',/sandacz.*filet/],['dorada!#',/\bdorad/],['ośmiornica!',/osmiorn/],
+ ['masło extra',/\bmaslo\b.*(?:ekstra|extra)/,/klarow|roslin|czosn/,[.2]],['śmietanka 30%',/smietank.*30/,/laktoz|spray/,[.5,1]],['śmietanka 36%',/smietank.*36/,/laktoz|spray/,[.5,1]],['mascarpone',/mascarpon/,null,[.25,.5]],['ricotta',/ricott/,/ravioli/,[.25]],['mozzarella!',/mozzarell/,/light|plast|minis/,[.125]],['parmezan!',/parmig|parmez/,/grana/],['grana padano!',/grana padano/,/parmig/],['gorgonzola!',/gorgonzol/],['pecorino!',/pecorin/],['feta',/\bfeta\b/,null,[.2]],['jaja*',/\bjaj(?:a|e|ka)\b/,/przepior|bialk|zolt|makaron/,[10,30]],
+ ['olej rzepakowy',/olej.*(?:rzepak|kujawsk)/,/ziol|czosn|oliw|smakow|ziarn/,[1]],['oliwa z oliwek',/^(?!olej).*oliwa/,/wytlok|pomace|spray/,[.5,1]],['cukier biały',/cukier.*(?:bial|paczk|kryszt)|cukier kryszt/,/puder|wanil|trzcin/,[1]],['ryż arborio',/arborio/],['pomidory pelati',/pelat/],['pomidory suszone',/pomid.*susz/],['kapary',/\bkapar/],['miód',/^miod/]];
+const ofT=n=>{const s=norm(n).replace(/\bna sok\b|\bsokow[aey]\b|\bdrob (?:mrozony|swiezy)\b/g,'');for(const t of OFT)if(t[1].test(s)&&!(t[2]&&t[2].test(s))&&(!OFZ.test(s)||/susz|kapar/.test(t[1].source)))return t;return null};
+/* najtańsza nasza cena każdego towaru i wielkości opakowań u danego dostawcy */
+function ofOur(){if(OFC&&OFC.v===PV)return OFC;const M=new Map();for(const p of P.values()){if(p.hide||!(p.price>0))continue;const t=ofT(p.name);if(!t)continue;const u=t[0].includes('*')&&p.unit==='szt'&&+p.pw>0?{dim:'p',price:p.price,per:'szt'}:unitInfo(p);if(!(u.price>0)||u.dim==='?')continue;const e=M.get(t[0])||{b:null,pk:[]};if((p.unit==='szt'||p.unit==='opak')&&u.per!=='szt')e.pk.push([p.sup,p.price/u.price]);/* nasza cena za sztukę bez wagi w nazwie nie nadaje się do porównania, chyba że towar liczy się na sztuki */const zs=t[0].includes('*');if((u.dim==='p')===zs&&(!e.b||u.price<e.b.u.price))e.b={p,u};M.set(t[0],e)}return OFC={M,t:new Map(),v:PV}}
+/* Selgros i Makro podają w gazetkach ceny netto, sklepy brutto; skorupiaki i mięczaki mają 23% VAT */
+const ofBr=st=>!/selgros|makro/i.test(st||''),ofVat=n=>/krewet|kalmar|osmiorn|homar|langust|malz|\bmule\b|ostryg|przegrzeb|kawior/.test(norm(n))?1.23:1.05;
+function ofWeight(name){const m=String(name).match(/(ok\.?\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b/i);if(!m||m[1])return null;let v=parseFloat(m[2].replace(',','.'));const u=m[3].toLowerCase();if(u==='g'||u==='ml')v/=1000;return v>0?{v,dim:u==='l'||u==='ml'?'v':'m',txt:m[2]+' '+m[3]}:null}
+/* oferta → {our, per, how, d}; d = różnica do naszej najniższej ceny, tylko gdy jednostka jest pewna albo pasuje dokładnie jedna */
+function ofCmp(o){const C=ofOur(),k=o[2]+'|'+o[3]+'|'+o[0];if(C.t.has(k))return C.t.get(k);let r=null;const t=ofT(o[2]),e=t&&C.M.get(t[0]);
+ if(e&&e.b){const{u,p}=e.b,net=ofBr(o[0])?o[3]/ofVat(o[2]):o[3],c=[],w=ofWeight(o[2]),add=(per,how,sure,min=.3,own)=>{if(!c.some(x=>Math.abs(x.per/per-1)<.02))c.push({per,how,sure,min,own})};
+  if(o[4])o[4]===u.per&&add(net,'za '+o[4],1);else if(w){if(w.dim===u.dim)add(net/w.v,'opak. '+w.txt,1)}
+  else if(u.per==='szt'){if(t[3])for(const n of t[3])add(net/n,'opak. '+n+' szt.',0,.45);else add(net,'za szt.')}
+  else{if(t[0].includes('!'))add(net,'za kg');if(t[0].includes('#'))add(net*10,'za 100 g');for(const[s,v]of e.pk)if(fold(s).startsWith(fold(o[0]))&&v>0)add(net/v,'opak. '+MNF.format(v).replace(/,?0+$/,'')+' '+u.per,0,.45,1);for(const n of t[3]||[])add(net/n,'opak. '+(n<1?n*1000+(u.per==='l'?' ml':' g'):n+' '+u.per),0,.45)}
+  /* kilka możliwości: wygrywa opakowanie, w którym sami bierzemy ten towar u tego dostawcy, inaczej nic nie zgaduję */
+  let g=c.filter(x=>x.sure||x.per/u.price>=x.min&&x.per/u.price<=2.2);if(g.length>1){const w=g.filter(x=>x.own&&x.per/u.price<=1.3);if(w.length===1)g=w}r={p,u,t:t[0].replace(/[!#*]/g,'')};/* „promocja” dużo droższa od naszej ceny to zwykle źle odgadnięte opakowanie */if(g.length===1&&(g[0].sure||g[0].per/u.price<=1.3))Object.assign(r,{per:g[0].per,how:g[0].how,sure:g[0].sure,d:g[0].per/u.price-1})}
+ C.t.set(k,r);return r}
+/* ważne oferty tańsze od naszej najniższej ceny co najmniej o 3% */
+const ofLow=t=>OFFERS.filter(o=>o[5]>=t&&(ofCmp(o)?.d??1)<=-.03);
+const ofD=d=>+d.slice(8)+'.'+d.slice(5,7);
+function ofRow(o,i){const c=ofCmp(o),t=today(),n=Math.round((new Date(o[5]+'T00:00:00')-new Date(t+'T00:00:00'))/864e5),fut=o[7]&&o[7]>t;
+ const z=/^[a-z]+\/[\w-]{8,60}(\?imageId=[\w-]{8,60})?$/.test(o[9]||'')?`<a target="_blank" rel="noopener noreferrer" href="https://www.gazetkowo.pl/gazetki-promocyjne/spozywcze/${esc(o[9])}">gazetka</a>`:'';
+ const our=c?`<div class="ofc">u nas ${money(c.u.price)}/${esc(c.u.per)}${c.d!=null?`, tu ${c.sure?'':'≈ '}${money(c.per)}/${esc(c.u.per)} <b class="${c.d<0?'dn':'up'}">${c.d<0?'−':'+'}${Math.abs(c.d*100).toFixed(0)}%</b>${c.sure?'':` <span class="muted">(${esc(c.how)})</span>`}`:' <span class="muted">(sprawdź opakowanie w gazetce)</span>'}</div>`:'';
+ return `<div class="ofr"><div><b>${esc(o[2])}</b><div class="muted">${esc(o[0])} · ${fut?o[7]===o[5]?`<b>tylko ${ofD(o[5])}</b>`:`<b>od ${ofD(o[7])}</b> do ${ofD(o[5])}`:n===0?'<span class="pill r">tylko dziś</span>':`do ${ofD(o[5])}`}${z?' · '+z:''}${o[6]?' · '+esc(o[6]):''}</div>${our}</div><div class="ofp"><b>${money(o[3])}</b>${o[8]>o[3]?`<s class="muted">${money(o[8])}</s>`:''}<span class="muted">${ofBr(o[0])?'brutto':'netto'}</span></div><button class="b s x" data-act="ofAdd" data-i="${i}" title="Dodaj do mojej listy ofert" aria-label="Dodaj do mojej listy: ${esc(o[2])}">+</button></div>`}
+function vOffers(){ofLoad();$('ofCard').classList.toggle('hide',!OFFERS.length&&!OFN);if(!OFFERS.length&&!OFN)return;const t=today();
+ const A=OFFERS.map((o,i)=>({o,i})).filter(x=>x.o[5]>=t),el=$('ofStore'),fs=el.value,q0=norm($('ofQ').value),q=fold(q0),S=[...new Set(A.map(x=>x.o[0]))].sort((a,b)=>a.localeCompare(b,'pl'));
+ el.innerHTML='<option value="">wszystkie sklepy</option>'+S.map(x=>`<option${x===fs?' selected':''}>${esc(x)}</option>`).join('');
+ const B=A.filter(x=>!fs||x.o[0]===fs),LW=new Set(ofLow(t)),low=B.filter(x=>LW.has(x.o)).sort((a,b)=>ofCmp(a.o).d-ofCmp(b.o).d),K=[...new Set(B.map(x=>x.o[1]))];if(OFKA&&OFKA!=='-'&&!K.includes(OFKA))OFKA='';const cur=OFKA||(low.length?'-':K[0]||'');
+ const at=Math.min(...OFKS.map(k=>+new Date(OFX.get(k)?.at||0)).filter(Boolean));$('ofAt').textContent=OFN||(isFinite(at)?'stan na '+new Date(at).toLocaleString('pl-PL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'');
+ $('ofK').innerHTML=(low.length?[['-','Taniej niż kupujesz',low.length]]:[]).concat(K.map(k=>[k,k,B.filter(x=>x.o[1]===k).length])).map(([k,n,c])=>`<button class="b s x ${!q&&k===cur?'on':''}" data-act="ofKat" data-k="${esc(k)}" aria-pressed="${!q&&k===cur}">${esc(n)} <span class="muted">${c}</span></button>`).join('');
+ const L=q?B.filter(x=>fold(x.o[2]).includes(q)||norm(x.o[2]).includes(q0)):cur==='-'?low:B.filter(x=>x.o[1]===cur);if(cur!=='-'||q)L.sort((a,b)=>a.o[2].localeCompare(b.o[2],'pl')||a.o[3]-b.o[3]);
+ $('ofRows').innerHTML=L.slice(0,300).map(x=>ofRow(x.o,x.i)).join('')||`<p class="muted" style="padding:14px 0">${q?'Nie ma takiej oferty.':'Brak ofert.'}</p>`}
+async function ofAdd(i){const o=OFFERS[i];if(!o)return;if(Object.values(PR).some(r=>r.name===o[2]&&r.store===o[0]&&r.price===o[3]&&r.until===o[5])){toast('Ta oferta jest już na Twojej liście');return}const id='pr'+Date.now(),c=ofCmp(o),r={name:o[2],store:o[0],price:o[3],unit:o[4]||(c?.how==='za kg'?'kg':c?.how==='za szt.'?'szt':''),until:o[5],note:o[6]||'',pid:c?c.p.id:'',added:today(),br:ofBr(o[0]),vat:ofVat(o[2])>1.1?23:5};PR[id]=r;render();savedMsg(await put('promo',id,r),'Dodano do Twojej listy')}
 
 /* cena z gazetki jest brutto: do porównania z fakturą przeliczam na netto */
 const prNet=r=>{const b=r.br!=null?!!r.br:!/selgros|makro/i.test(r.store||'');return b?r.price/(1+(r.vat??5)/100):r.price};

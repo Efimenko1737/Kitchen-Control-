@@ -38,7 +38,8 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='5.9',NEWS=[
+const NEWV='5.10',NEWS=[
+ ['5.10','Produkty z gazetek znowu na liście','Selgros, Makro, Lidl, Kaufland i inne: warzywa, mięso, ryby, nabiał i reszta kuchni. Program sam odświeża je raz na dobę i na górze pokazuje, co jest tańsze niż u nas. Zakupy → Promocje.','promo'],
  ['5.9','Dostępność wpisana za kogoś też się liczy','Wpisujesz ją sam albo wklejasz z WhatsAppa: ta osoba nie jest już na liście „jeszcze nie oddał(a)”. Kto może zawsze, ma jeden przycisk. Grafik → Dostępność.','graf'],
  ['5.8','Dostępność od godziny','Ktoś może dopiero od 14 albo tylko do 18? Wpisz to w zakładce Dostępność, w oknie dnia albo pędzlem „Od godziny”. Automat tego pilnuje.','graf'],
  ['5.8','Wklej dyspozycyjność z WhatsAppa','Całe wiadomości z imionami. Program znajdzie dni wolne, godziny i limity, a przed zapisem pokaże, jak je zrozumiał. Grafik → Dostępność.','graf'],
@@ -98,7 +99,7 @@ function vPanel(){vNews();vStep();$('t-panel').classList.toggle('pnE',!P.size&&!
  if(nopr.length)add('w',`<b>${nopr.length}</b> ${plN(nopr.length,'danie ma','dania mają','dań ma')} policzony koszt, ale bez ceny w menu.`,['go','Karta menu','data-t="menu"']);
  const used=new Set();D.forEach(x=>x.rc.lines.forEach(l=>{if(l.c.p)used.add(l.c.p)}));const old=[...used].filter(p=>p.date&&gapDays(p.date,T)>45);
  if(old.length)add('w',`<b>${old.length}</b> ${plN(old.length,'produkt','produkty','produktów')} z receptur ${plN(old.length,'ma','mają','ma')} cenę starszą niż 45 dni (ostatnia faktura): ${old.slice(0,3).map(p=>esc(p.name)).join(', ')}${old.length>3?'…':''}`,['go','Produkty','data-t="prod"']);
- try{const ch=OFFERS.filter(o=>(o[5]||'')>=T).map(o=>{const m=ofMatch(o[2]),r=ofRes(o,m);return r&&r.per&&r.per<r.u.price*0.95?o:null}).filter(Boolean);if(ch.length)add('',`W gazetkach: <b>${ch.length}</b> ${plN(ch.length,'oferta tańsza','oferty tańsze','ofert tańszych')} niż nasza cena z faktury (po przeliczeniu na netto).`,['go','Promocje','data-t="promo"'])}catch(_){}
+ ofLoad();try{const ch=ofLow(T);if(ch.length)add('',`W gazetkach: <b>${ch.length}</b> ${plN(ch.length,'oferta tańsza','oferty tańsze','ofert tańszych')} niż nasza cena z faktury.`,['go','Pokaż','data-t="promo"'])}catch(_){}
  $('pnAlerts').innerHTML=al.join('')||'<p class="muted">Wszystko w porządku — nic pilnego.</p>';
  // weeks
  const wk=[];let w0=wkStart(T);for(let k=11;k>=0;k--){const x=new Date(w0+'T00:00:00');x.setDate(x.getDate()-7*k);wk.push(ymd(x))}

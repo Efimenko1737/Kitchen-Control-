@@ -20,7 +20,7 @@ Strona to jeden plik `index.html` w katalogu głównym (GitHub Pages). Nie edytu
 
 ## Dane (tabela `docs`, klucz `ścieżka`)
 
-`products/` produkty z historią zakupów `h:[{d,p,q,f}]`, `recipes/`, `fc/` ceny w menu, `maps/` dopasowania nazw, `items/` reguły cen, `invo/` faktury, `imap/` pamięć importu (`pid:"-"` = pomijaj zawsze), `ord/` zamówienia, `nego/`, `tick/` umowy i sprawy z dostawcą, `inv/`, `waste/`, `prod/`, `graf/ustawienia`, `graf/m-RRRR-MM`, `graf/ekipa` (bez stawek, dla kucharzy), `graf/powiad` (co ekipa już wie), `avail/` dostępność, `sales/RRRR-MM` sprzedaż, `meta/settings` ustawienia.
+`products/` produkty z historią zakupów `h:[{d,p,q,f}]`, `recipes/`, `fc/` ceny w menu, `maps/` dopasowania nazw, `items/` reguły cen, `invo/` faktury, `imap/` pamięć importu (`pid:"-"` = pomijaj zawsze), `ord/` zamówienia, `nego/`, `tick/` umowy i sprawy z dostawcą, `inv/`, `waste/`, `prod/`, `graf/ustawienia`, `graf/m-RRRR-MM`, `graf/ekipa` (bez stawek, dla kucharzy), `graf/powiad` (co ekipa już wie), `promo/` moje oferty, `avail/` dostępność, `sales/RRRR-MM` sprzedaż, `meta/settings` ustawienia.
 
 Podwyżki (`08b-sezon.js`): punkt odniesienia to `meta/base {d, at}` (data ręczna i chwila jej ustawienia). Umowa z `nego/` przesuwa go sama: każda dla swoich produktów, a od 20 pozycji dla całego dostawcy. Sezon: grupy w `SEAG`, zmiany użytkownika w `meta/settings.sea {grupa:[włączone, od, do]}`, wyjątek przy produkcie w `items/…{sea:1|0}`. Zmiana ceny poza sezonem ma `sea:true` w `events()`, `priceCost()` i `ngReal().seaB` i nie wchodzi do sum.
 
@@ -65,3 +65,7 @@ Błędy z telefonów (`18b-konto.js`, `erLog`) trafiają do tabeli `app_err`, wi
 `build.js` wpisuje do nagłówka CSP skrót jedynego skryptu, więc kod wstrzyknięty w dane się nie uruchomi. Nie używaj `onclick="…"` w HTML, tylko `data-act`. Każdy tekst z bazy przez `esc()`. Uszkodzone zapisy naprawia przy wczytaniu `FIXD` w `09-dane.js`.
 
 Prawdziwych cen, nazwisk ani kopii bazy nie wolno wrzucać do repozytorium: jest publiczne.
+
+## Oferty z gazetek
+
+Funkcja serwera `funkcje/gazetki.js` (tabela `gazetki`: kategoria → lista ofert, `sql/dodatek_510.sql`) czyta publiczne strony kategorii gazetkowo.pl: najwyżej raz na 20 godzin, jedna strona po drugiej, tylko nazwa, cena, sklep, daty i adres strony w gazetce. Woła ją `16-promocje.js`: `ofLoad` bierze zapisane, `ofFresh` odświeża stare kategorie po kolei. Oferta: `[sklep, kategoria, nazwa, cena, jednostka, do, uwaga, od, dawna cena, strona]`. `OFT` rozpoznaje ten sam towar pod różnymi nazwami, `ofCmp` porównuje z najniższą ceną z faktur i pokazuje procent tylko wtedy, gdy opakowanie jest znane albo pasuje dokładnie jedno. Próba po instalacji bez logowania: wpisz do tabeli wiersz `proba` z losowym kodem, zawołaj `{k, kod}`, potem usuń wiersz. Bez funkcji program czyta `gazetki.json`, a gdy jest pusty, ukrywa kartę.

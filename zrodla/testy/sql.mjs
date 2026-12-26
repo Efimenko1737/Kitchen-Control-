@@ -1,4 +1,4 @@
-/* test bazy (sql/baza.sql i sql/dodatek_57.sql) na prawdziwym Postgresie w pamięci, na zmyślonych danych.
+/* test bazy (sql/baza.sql, sql/dodatek_57.sql i sql/dodatek_510.sql) na prawdziwym Postgresie w pamięci, na zmyślonych danych.
    Uruchomienie w dowolnym pustym katalogu:  npm i @electric-sql/pglite && node ŚCIEŻKA/zrodla/testy/sql.mjs */
 import fs from 'fs';import{createRequire}from'module';import{pathToFileURL}from'url';
 const{PGlite}=await import(pathToFileURL(createRequire(process.cwd()+'/').resolve('@electric-sql/pglite')).href);
@@ -11,7 +11,8 @@ create function auth.uid() returns uuid language sql stable as $$ select nullif(
 create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('email','test@example.com') $$;
 grant usage on schema auth,public to anon,authenticated,service_role;grant execute on all functions in schema auth to anon,authenticated,service_role;create publication supabase_realtime;
 ${stare?`alter default privileges in schema public grant all on tables to anon,authenticated,service_role;alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`:`alter default privileges in schema public revoke all on tables from anon,authenticated,service_role;alter default privileges revoke execute on functions from public;`}`);
-const B=rd('baza.sql'),S=rd('dodatek_57.sql');await db.exec(B);await db.exec(S);await db.exec(B);await db.exec(S);t('oba pliki można uruchomić dwa razy',true);
+const B=rd('baza.sql'),S=rd('dodatek_57.sql'),G=rd('dodatek_510.sql');for(let i=0;i<2;i++)for(const x of[B,S,G])await db.exec(x);t('wszystkie pliki można uruchomić dwa razy',true);
+{const z=(await db.query("select has_table_privilege('authenticated','public.gazetki','select') a,has_table_privilege('anon','public.gazetki','select') b,has_table_privilege('service_role','public.gazetki','insert') c,(select relrowsecurity from pg_class where oid='public.gazetki'::regclass) d")).rows[0];t('oferty z gazetek: tylko dla funkcji serwera',!z.a&&!z.b&&z.c&&z.d,z)}
 const U=n=>`00000000-0000-0000-0000-0000000000${n}`,own=U('01'),ed=U('02'),c1=U('03'),c2=U('04'),vi=U('05'),obc=U('06'),c3=U('07'),r1=U('a1'),r2=U('a2'),r3=U('a3');
 await db.exec(`insert into auth.users select x::uuid,'t' from unnest(array['${own}','${ed}','${c1}','${c2}','${vi}','${obc}','${c3}']) x;insert into restaurants(id,name) values('${r1}','Jeden'),('${r2}','Dwa'),('${r3}','Trzy');
 insert into members(restaurant_id,user_id,role) values('${r1}','${own}','owner'),('${r1}','${ed}','editor'),('${r1}','${c1}','cook'),('${r1}','${c2}','cook'),('${r1}','${vi}','viewer'),('${r2}','${obc}','owner'),('${r2}','${c1}','cook'),('${r1}','${c3}','cook'),('${r3}','${own}','owner'),('${r3}','${c3}','cook');
