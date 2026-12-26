@@ -32,6 +32,10 @@ Zmiana w grafiku `{p,h,e,a,q,k}`: rodzaj, przyjście, planowane i prawdziwe wyj�
 
 Zasady ekipy `locs[lokal].ru`: `{id,t,p,s,w,d,n,a,soft,h,x}`. `t`: any | max | with | hr (godziny przyjścia: `h` = zwykle, `x` = tylko wyjątkowo, godzina albo `[od,do]`); `p` = osoby, `s` = stanowisko (wszyscy, którzy mają tam główne miejsce); `d` = dni 0–6, 7 = święto; `soft` = jeśli się da. Osoba: `mn`/`cap` = najmniej/najwięcej zmian (`'*'` każdy miesiąc albo `RRRR-MM`), `sr` = dni z rzędu, `nd` z 7 = święta, `al` = inne imiona. Zdania rozumie `21b-grafik-zdania.js` (`rzParse` → lista czynności, `rzTxt` = jak zrozumiał, `rzOne` = zapis): słowniki `RZD`, `VARN` (zdrobnienia), `SYNN` (stanowiska). Czego nie rozumie, to mówi; nowe zdania dopisuj do `ZDANIA` w testach.
 
+Godziny i weekendy osoby: `ml`/`mh` = co najmniej / najwyżej godzin w miesiącu (razem ze wszystkich miejsc), `set.ht` = dopuszczalna różnica, `we` = wolne weekendy, `wx:1` = w pozostałe pracuje, `bz` = `o` oddaje zmiany innym, `d` bierze tyle, na ile pozwala dostępność. Gdy ktoś ma `ml`, automat dzieli pracę w godzinach: każdy dostaje to samo miejsce w swoim przedziale. `team[osoba].skw` = stanowiska w weekend (pt–nd i święta), poziom 4 = tylko jako dodatkowa osoba (np. uczy się). `locs[lokal].eve` = zmiany, które dochodzą w dzień przed świętem (pn–czw), w obsadzie dnia mają `x:1`.
+
+Notatkę pisaną na szybko czyta `21c-grafik-notatka.js`: `rzParse` dzieli tekst na miejsca (nazwa grafiku w osobnej linii), `rzNote` wyjmuje gotowe fakty, `rzStn` stanowiska, reszta idzie do `rzLine` z 21b. Każda czynność ma `l` = grafik, którego dotyczy.
+
 Automat ma trzy tryby: tylko wolne miejsca, od nowa i `keep` = popraw to, co łamie zasady (każda wymiana kosztuje `KC`, więc zmienia się jak najmniej). Kilka grafików: `locs` to kuchnia, drugi lokal albo `kind:'sala'` (kelnerzy, `nw:1` = poza wynikiem miesiąca). Grafiki ze wspólnymi ludźmi (`linkL`) układają się razem. Miesiąc zatwierdza się osobno: `pl` = lokal → data, `pubOf`, `pubSet`; w `graf/ekipa` osoba ma wtedy `c` = swoje zatwierdzone miesiące.
 
 ## Kilka restauracji
