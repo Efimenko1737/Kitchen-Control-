@@ -40,6 +40,7 @@ function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.value
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
 const NEWV='5.7',NEWS=[
  ['5.7','Powiadomienia o grafiku','Pracownik dostaje na telefon wiadomość o nowym grafiku i o zmianach w swoich dniach. Włącz raz: Dane.','data'],
+ ['5.7','Twoje zmiany w grafiku zostają','Co zmienisz ręcznie, dostaje kropkę i automat tego nie rusza. Możesz zablokować cały dzień i przywrócić wcześniejszą wersję.','graf'],
  ['5.7','Kto jeszcze nie wie o zmianie','Zmieniasz grafik po zatwierdzeniu? Program pokaże, kogo to dotyczy, powiadomi jednym przyciskiem i pokaże, kto już zajrzał.','graf'],
  ['5.7','Codzienna kopia w folderze','Wybierz raz folder na komputerze, a kopia danych będzie zapisywać się sama. Dane → Kopia zapasowa.','data'],
  ['5.7','Nowe hasło dla pracownika','Ktoś zapomniał hasła? Ustawisz mu nowe w Dane → Zespół (po włączeniu powiadomień).','data'],

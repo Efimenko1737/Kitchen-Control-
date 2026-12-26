@@ -151,8 +151,8 @@ function auto(ls,from,to,fresh,sd){
     enC=memo2((q,ids,j)=>{let c=rc(q,ids,j,'end');for(const s of q.st){if(!s.end||!needAt(s,j))continue;const b=Math.min(9,...ids.map(p=>skOf(q,p)[s.k]||9));c+=b>3?40:[0,0,3,6][b]}return c}),
     bgC=memo2((q,ids,j)=>rc(q,ids,j,'beg')),hasB=Q.map(q=>q.ru.some(r=>r.w==='beg')),
     use=Q.map(q=>ppl.map(p=>q.team[p]?.use||'')),main=ppl.map((p,n)=>Q.some((q,y)=>q.team[p]&&!use[y][n]));
-  X.forEach((d,i)=>{for(const x in S.locs){const y=ls.indexOf(x);for(const [p,s] of Object.entries(sh(d,x))){if(y>=0&&i>=i0&&i<=i1&&fresh&&!s.k)continue;const o={h:s.h,e:realEnd(d,x,s),p:s.p,y};if(ix[p]!=null)wrk[ix[p]][i]=o;if(y>=0)fix[y][i].push({pi:ix[p]??-1,...o})}}});
-  Q.forEach((q,y)=>{const isG=k=>tyOf(q,k).e[0]==='end';for(let i=i0;i<=i1;i++){const d=X[i],l=ls[y];if(day(d,l).c)continue;const left=tplOf(d,l).map(s=>({...s}));
+  X.forEach((d,i)=>{for(const x in S.locs){const y=ls.indexOf(x);for(const [p,s] of Object.entries(sh(d,x))){if(y>=0&&i>=i0&&i<=i1&&fresh&&!s.k&&!day(d,x).k)continue;const o={h:s.h,e:realEnd(d,x,s),p:s.p,y};if(ix[p]!=null)wrk[ix[p]][i]=o;if(y>=0)fix[y][i].push({pi:ix[p]??-1,...o})}}});
+  Q.forEach((q,y)=>{const isG=k=>tyOf(q,k).e[0]==='end';for(let i=i0;i<=i1;i++){const d=X[i],l=ls[y];if(day(d,l).c||day(d,l).k)continue;const left=tplOf(d,l).map(s=>({...s}));
     for(const f of fix[y][i]){let j=-1,b=99;left.forEach((s,n)=>{if(s.p===f.p&&Math.abs(s.h-f.h)<b){b=Math.abs(s.h-f.h);j=n}});if(j<0){j=left.map(s=>isG(s.p)).lastIndexOf(true);if(j<0)j=left.length-1}if(j>=0)left.splice(j,1)}
     for(const s of left){const o={i,y,d,l,p:s.p,h:s.h,s:s.s,e:exitH(q,s.p,s.h,clo[y][i]),who:-1};if(s.s)o.sk=ppl.map(p=>SKC[skOf(q,p)[s.s]]||0);
       o.can=ppl.map((_,n)=>n).filter(n=>{const t=q.team[ppl[n]];return t&&(t.use||t.goal>0||rhy(ppl[n],d))&&!whyNot(ppl[n],d,l,o)&&!wrk[n][i]});bd[y][i].push(slots.length);slots.push(o)}}});
@@ -191,7 +191,8 @@ function auto(ls,from,to,fresh,sd){
       else{ch.forEach(c=>setW(c[0],-1));ch.forEach(c=>setW(c[0],c[1]))}}
     if(best===null){bc=C;best=slots.map(s=>s.who)}}
   return {put:slots.map((s,k)=>({d:s.d,l:s.l,p:ppl[best[k]],s:{p:s.p,h:s.h}})).filter(x=>x.p),empty:slots.filter((s,k)=>best[k]<0),cost:bc}}
-function runAuto(ls,from,to,fresh,sd){ls=[].concat(ls);const r=auto(ls,from,to,fresh,sd);if(fresh)for(const l of ls)for(let d=from;d<=to;d=add(d,1))for(const [p,s] of Object.entries(sh(d,l)))if(!s.k)put(d,l,p,null);for(const x of r.put)put(x.d,x.l,x.p,x.s);return r}
+/* dzień zostawiony tak, jak jest: automat nic w nim nie zmienia i nikogo nie dodaje */
+function runAuto(ls,from,to,fresh,sd){ls=[].concat(ls);const r=auto(ls,from,to,fresh,sd);if(fresh)for(const l of ls)for(let d=from;d<=to;d=add(d,1))for(const [p,s] of Object.entries(sh(d,l)))if(!s.k&&!day(d,l).k)put(d,l,p,null);for(const x of r.put)put(x.d,x.l,x.p,x.s);return r}
 
 /* ---------- zapis: dokumenty graf/ustawienia, graf/m-RRRR-MM i graf/ekipa (tylko imiona, dla kucharzy) ---------- */
 let seen={},dirty=false,tm=0,noSql=false,noZ=false;

@@ -28,6 +28,8 @@ Zamówienia (`10b-kolejnosc.js`): osiem działów `OSEC` w kolejności obchodu m
 
 Grafik, ustawienia lokalu: `st` stanowiska `{k,n,need,end,x}`, `ty` rodzaje zmian `{k,n,c,e,f}` (`e`: `end`, `max,godz`, `flex,od,plan`, `bef,ile h`, `len,ile h`), `ru` zasady `{t:any|max|with,p,n,a,w,d,soft}`, `tpl` obsada dni pn–nd i święta.
 
+Zmiana w grafiku `{p,h,e,a,q,k}`: rodzaj, przyjście, planowane i prawdziwe wyjście, niepotwierdzona, `k:1` = wpisana ręcznie albo zostawiona (kropka). `day[dzień][lokal].k` = cały dzień zostaje tak, jak jest (kłódka). Automat (`runAuto`) nie rusza ani jednych, ani drugich, a okno „Ułóż grafik” pozwala układać tylko dni od dziś. Przed każdym układaniem `wrAdd` zapisuje poprzedni stan do `graf/wersje` (osiem ostatnich), `wrDlg` przywraca wybrane dni z nich albo z kopii dziennej.
+
 ## Kilka restauracji
 
 Każda ma osobne dokumenty (`restaurant_id`), jedno konto może należeć do wielu. Karta przeglądarki pamięta swoją restaurację (`sbSes`), pamięć telefonu dzieli `dkey()`.

@@ -47,6 +47,7 @@
 | 18b-konto | новый пароль сотруднику `pwAct`, ошибки с телефонов `erLog` |
 | 19–22 grafik | движок `auto`, экраны, бригада и правила, события |
 | 20b-grafik-powiad | кто ещё не знает об изменениях `pwDiff`, отправка `pwSend`, кто посмотрел `pwSn` |
+| 20c-grafik-wersje | прежние версии графика `wrAdd`, `wrDlg`; ручные смены с `k:1` и дни с `day.k` автомат не трогает |
 
 Разметка `strona.html`, стили `styl.css`, график `grafik.html` (отдельный shadow DOM). Структура данных: `zrodla/README.md`.
 
