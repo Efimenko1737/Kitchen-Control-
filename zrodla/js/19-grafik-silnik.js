@@ -72,10 +72,13 @@ const sh=(d,l)=>Mr(ym(d)).sh?.[d]?.[l]||{}, day=(d,l)=>({...L(l).yr?.[d.slice(5)
 let av={};const avIx=()=>{av={};for(const[u,x]of Object.entries(X2.avail||{}))if(x&&x.p&&(!av[x.p]||(av[x.p].t||'')<(x.t||'')))av[x.p]={...x,u}};
 const mOff=(d,p)=>Mr(ym(d)).off?.[d]?.[p]||'',avOff=(d,p)=>{const x=av[p],v=x?.d?.[d];if(!v||v==='H')return'';const s=x.st?.[d];return s==='N'?'':s==='P'?'P':v};
 const off=(d,p)=>{const m=mOff(d,p);return m==='A'?'':m||avOff(d,p)};
-/* godziny: najpierw to, co kucharz wpisał na ten dzień, potem stałe godziny w dniu tygodnia */
-const winA=(d,p)=>{const x=av[p];return x?.d?.[d]==='H'&&x.st?.[d]!=='N'&&!mOff(d,p)?x.h?.[d]||null:null},win=(d,p)=>winA(d,p)||P(p).wd?.[dow(d)]||null,winT=w=>w?(w[0]!=null?'od '+fh(w[0]):'')+(w[0]!=null&&w[1]!=null?' ':'')+(w[1]!=null?'do '+fh(w[1]):''):'';
+/* godziny: najpierw to, co wpisał szef na ten dzień (hw), potem kucharz, na końcu stałe godziny w dniu tygodnia */
+const winM=(d,p)=>Mr(ym(d)).hw?.[d]?.[p]||null,winA=(d,p)=>{const x=av[p];return x?.d?.[d]==='H'&&x.st?.[d]!=='N'&&!mOff(d,p)?x.h?.[d]||null:null},win=(d,p)=>winM(d,p)||winA(d,p)||P(p).wd?.[dow(d)]||null,winT=w=>w?(w[0]!=null?'od '+fh(w[0]):'')+(w[0]!=null&&w[1]!=null?' ':'')+(w[1]!=null?'do '+fh(w[1]):''):'';
 const fits=(p,d,h,e)=>{const w=win(d,p);return!w||(w[0]==null||h>=w[0])&&(w[1]==null||e<=w[1])};
-const setOff=(d,p,v)=>{const a=avOff(d,p);putOff(d,p,v===a?'':v||(a?'A':''))};
+const setOff=(d,p,v)=>{const a=avOff(d,p);if(v)putWin(d,p,null);putOff(d,p,v===a?'':v||(a?'A':''))};
+/* w = [od, do]: może tylko część dnia. Godziny zastępują wolne, a wolne kasuje godziny */
+function putWin(d,p,w){const m=M(ym(d));if(w)((m.hw??={})[d]??={})[p]=w;else if(m.hw?.[d]){delete m.hw[d][p];if(!Object.keys(m.hw[d]).length)delete m.hw[d]}}
+const setWin=(d,p,w)=>{if(w&&off(d,p))setOff(d,p,'');putWin(d,p,w)};
 function put(d,l,p,v){const a=(M(ym(d)).sh[d]??={}),b=(a[l]??={});if(v)b[p]=v;else delete b[p]}
 function putDay(d,l,k,v){const a=((M(ym(d)).day[d]??={})[l]??={});if(v===null||v===''||v===false)delete a[k];else a[k]=v}
 function putOff(d,p,v){const a=(M(ym(d)).off[d]??={});if(v)a[p]=v;else delete a[p]}
