@@ -42,6 +42,8 @@ body.cook .hv{display:none!important}
 /* v3 */
 *,*::before,*::after,::details-content{box-sizing:border-box}
 label.b{display:inline-flex;align-items:center;background:var(--blue);color:#fff;border:1px solid var(--blue);border-radius:9px;padding:8px 13px;font-weight:700;cursor:pointer}label.b.s{background:var(--head);color:var(--ink);border-color:var(--line)}label.b:focus-within{outline:3px solid var(--blue);outline-offset:1px}
+/* odnośniki, które są przyciskami: E-mail, WhatsApp, SMS, gazetki */
+a.b{display:inline-flex;align-items:center;justify-content:center;background:var(--blue);color:#fff;border:1px solid var(--blue);border-radius:9px;padding:8px 13px;font-weight:700;text-decoration:none}a.b.s{background:var(--head);color:var(--ink);border-color:var(--line)}a.b.x{padding:4px 9px;font-size:12px}
 .pill.g{background:var(--head);color:var(--muted)}
 .sync.mid{background:#ffffff33}#sbWho{color:#c6d3e8;font-size:13px;font-weight:600}
 header .brand{max-width:60vw;overflow:hidden;text-overflow:ellipsis}
@@ -56,7 +58,7 @@ tr.zh td{background:var(--head);font-weight:700}tr.done td{background:var(--gree
 .algs{gap:4px 14px;margin-top:6px}details.card>summary{cursor:pointer}
 input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 button.b:disabled{opacity:.55}
-@media(pointer:coarse),(max-width:760px){input,select,textarea{font-size:16px}input:not([type=checkbox]),select,button.b,label.b{min-height:44px}button.b.x{min-height:44px;padding:8px 12px;font-size:14px}input[type=checkbox]{width:22px!important;height:22px}#subnav button{min-height:44px;font-size:15px}label.row{min-height:44px}details.rc>summary{padding:12px 13px}td input{padding:8px 10px}}
+@media(pointer:coarse),(max-width:760px){input,select,textarea{font-size:16px}input:not([type=checkbox]),select,button.b,label.b,a.b{min-height:44px}button.b.x,a.b.x{min-height:44px;padding:8px 12px;font-size:14px}input[type=checkbox]{width:22px!important;height:22px}#subnav button{min-height:44px;font-size:15px}label.row{min-height:44px}details.rc>summary{padding:12px 13px}td input{padding:8px 10px}}
 @media(max-width:760px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}main{margin-top:12px;padding:0 12px 24px}
  #navw{display:contents}#navw nav{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:9;display:flex;justify-content:space-between;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-bottom:0;overflow:visible}
