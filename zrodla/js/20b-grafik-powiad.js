@@ -1,12 +1,14 @@
 
 /* ---------- kto jeszcze nie wie: nowy grafik i zmiany po zatwierdzeniu ---------- */
 /* graf/powiad = grafik, który ekipa już zna: m = miesiące, z = osoba → dzień → [od, do, nazwa, lokal], t = osoba → kiedy wysłano jej ostatnią wiadomość */
-const pwE=()=>{const E=ekipa(),m0=ym(today()),z={};for(const p of E.p){const o=Object.fromEntries(Object.entries(p.z||{}).filter(([d])=>d>=m0));if(Object.keys(o).length)z[p.id]=o}return{m:E.closed.filter(m=>m>=m0),z,p:E.p}};
+const pwE=()=>{const E=ekipa(),m0=ym(today()),z={},mp={};for(const p of E.p){const o=Object.fromEntries(Object.entries(p.z||{}).filter(([d])=>d>=m0));if(Object.keys(o).length)z[p.id]=o;if(p.c)mp[p.id]=p.c.filter(m=>m>=m0)}const mul=Object.keys(mp).length>0;return{m:mul?[...new Set(Object.values(mp).flat())].sort():E.closed.filter(m=>m>=m0),z,p:E.p,...(mul?{mp}:{})}};
+/* mp: przy kilku grafikach każda osoba ma swoje zatwierdzone miesiące */
+const pwM=(E,id)=>E?.mp?.[id]||E?.m||[];
 /* miesiąc chwilowo otwarty ponownie zostaje w pamięci: po zatwierdzeniu liczą się tylko różnice */
-function pwSet(E=pwE(),to=[],ts=''){const b=X2.graf.powiad,m0=ym(today()),kp=(b?.m||[]).filter(m=>m>=m0&&!E.m.includes(m)),z=cl(E.z);for(const p in b?.z||{})for(const d in b.z[p])if(kp.includes(ym(d)))(z[p]??={})[d]=b.z[p][d];const at=new Date().toISOString(),old=new Date(Date.now()-7*864e5).toISOString(),o={v:1,at,m:[...E.m,...kp].sort(),z,t:Object.fromEntries([...Object.entries(b?.t||{}).filter(([,x])=>x>old),...to.map(p=>[p,ts||at])])};X2.graf.powiad=o;seen.powiad=o;grPut('powiad',o)}
+function pwSet(E=pwE(),to=[],ts=''){const b=X2.graf.powiad,m0=ym(today()),kpO=p=>pwM(b,p).filter(m=>m>=m0&&!pwM(E,p).includes(m)),kp=(b?.m||[]).filter(m=>m>=m0&&!E.m.includes(m)),z=cl(E.z);for(const p in b?.z||{}){const k=kpO(p);for(const d in b.z[p])if(k.includes(ym(d)))(z[p]??={})[d]=b.z[p][d]}const mp=E.mp?{mp:Object.fromEntries(E.p.map(p=>[p.id,[...new Set([...pwM(E,p.id),...kpO(p.id)])].sort()]))}:{};const at=new Date().toISOString(),old=new Date(Date.now()-7*864e5).toISOString(),o={v:1,at,m:[...E.m,...kp].sort(),...mp,z,t:Object.fromEntries([...Object.entries(b?.t||{}).filter(([,x])=>x>old),...to.map(p=>[p,ts||at])])};X2.graf.powiad=o;seen.powiad=o;grPut('powiad',o)}
 function pwInit(f){if(!shared)return;adopt();if(!X2.graf.powiad){const E=pwE();if(f||E.m.length)pwSet(E)}}
-function pwDiff(E=pwE()){const b=X2.graf.powiad;if(!shared||!b||!b.m)return[];const t=today(),me=mojId(),nw=PUS.key?E.m.filter(m=>!b.m.includes(m)):[],o=[];
-  for(const p of E.p){if(p.id===me)continue;const a=b.z?.[p.id]||{},c=E.z[p.id]||{},ch=[...new Set([...Object.keys(a),...Object.keys(c)])].filter(d=>d>=t&&E.m.includes(ym(d))&&b.m.includes(ym(d))&&!grEq(a[d],c[d])).sort().map(d=>({d,a:a[d],c:c[d]}));if(ch.length||nw.length)o.push({id:p.id,n:p.n,ch,nw,z:c})}
+function pwDiff(E=pwE()){const b=X2.graf.powiad;if(!shared||!b||!b.m)return[];const t=today(),me=mojId(),o=[];
+  for(const p of E.p){if(p.id===me)continue;const pm=pwM(E,p.id),bm=pwM(b,p.id),nw=PUS.key?pm.filter(m=>!bm.includes(m)):[],a=b.z?.[p.id]||{},c=E.z[p.id]||{},ch=[...new Set([...Object.keys(a),...Object.keys(c)])].filter(d=>d>=t&&pm.includes(ym(d))&&bm.includes(ym(d))&&!grEq(a[d],c[d])).sort().map(d=>({d,a:a[d],c:c[d]}));if(ch.length||nw.length)o.push({id:p.id,n:p.n,ch,nw,z:c})}
   return o}
 /* treść dla jednej osoby: nowy miesiąc i zmiany to osobne wiadomości */
 function pwMsg(x){const o=[],t=today(),r=' · '+rName();for(const m of x.nw){const D=Object.keys(x.z).filter(d=>ym(d)===m&&d>=t).sort();o.push({t:'Grafik na '+MN[m.slice(5)-1]+' gotowy'+r,b:D.length?'Masz '+pl(D.length,'zmianę','zmiany','zmian')+'. Pierwsza: '+grDay(D[0])+', '+avHr(x.z[D[0]])+'.':'W tym miesiącu nie masz żadnej zmiany.'})}
