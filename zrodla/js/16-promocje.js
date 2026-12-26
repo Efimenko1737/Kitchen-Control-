@@ -1,11 +1,11 @@
 /* ---------- promocje (blokniot ofert) ---------- */
 /* oferty z gazetek. Źródło: funkcja serwera „gazetki” (czyta gazetkowo.pl najwyżej raz na dobę, zapis wspólny w tabeli gazetki). Bez niej: plik gazetki.json obok strony.
    Oferta: [sklep, kategoria, nazwa, cena, jednostka, do, uwaga, od, dawna cena, strona gazetki] */
-let OFFERS=[],OFGO=0,OFX=new Map(),OFKS=[],OFN='',OFKA='',OFC=null;
-const ofCall=async b=>{const{data,error}=await SB.functions.invoke('gazetki',{body:b});if(error||!data||data.error)throw new Error(data&&data.error||error&&error.message||'brak');return data};
+let OFFERS=[],OFGO=0,OFX=new Map(),OFKS=[],OFN='',OFKA='',OFC=null,OFE='';
+const ofCall=async b=>{const{data,error}=await SB.functions.invoke('gazetki',{body:b});if(error||!data||data.error)throw Object.assign(new Error(data&&data.error||(error?'serwer nie odpowiada':'pusta odpowiedź')),{brak:error?.context?.status===404});return data};
 const ofSet=L=>{OFFERS=L.filter(o=>Array.isArray(o)&&o[2]&&+o[3]>0);OFC=null};
-async function ofLoad(){if(OFGO||!READY||role!=='manager'&&role!=='viewer')return;OFGO=1;
- try{if(shared&&SB&&SB.functions){const x=await ofCall({});if(Array.isArray(x.K)){OFKS=x.K;OFX=new Map(x.L.map(r=>[r.k,r]));ofAll(1);return ofFresh()}}}catch(_){}
+async function ofLoad(){if(OFGO||!READY||role!=='manager'&&role!=='viewer')return;OFGO=1;OFE='';
+ try{if(shared&&SB&&SB.functions){const x=await ofCall({});if(Array.isArray(x.K)){OFKS=x.K;OFX=new Map(x.L.map(r=>[r.k,r]));ofAll(1);return ofFresh()}}}catch(e){/* błąd ma być widać; po cichu tylko wtedy, gdy na serwerze nie ma tej funkcji */if(!e.brak){OFE=e.message;if(tab==='promo')render();return}}
  try{const r=await fetch('gazetki.json',{cache:'no-cache'});if(!r.ok)return;const x=await r.json();if(Array.isArray(x.o)){ofSet(x.o);if(OFFERS.length)render()}}catch(_){}}
 const ofAll=e=>{ofSet(OFKS.flatMap(k=>OFX.get(k)?.o||[]));if(tab==='promo'||e&&tab==='panel')render()};
 /* starsze niż 20 godzin: po kolei, kategoria za kategorią; do tego czasu widać poprzednie */
@@ -42,7 +42,7 @@ function ofRow(o,i){const c=ofCmp(o),t=today(),n=Math.round((new Date(o[5]+'T00:
  const z=/^[a-z]+\/[\w-]{8,60}(\?imageId=[\w-]{8,60})?$/.test(o[9]||'')?`<a target="_blank" rel="noopener noreferrer" href="https://www.gazetkowo.pl/gazetki-promocyjne/spozywcze/${esc(o[9])}">gazetka</a>`:'';
  const our=c?`<div class="ofc">u nas ${money(c.u.price)}/${esc(c.u.per)}${c.d!=null?`, tu ${c.sure?'':'≈ '}${money(c.per)}/${esc(c.u.per)} <b class="${c.d<0?'dn':'up'}">${c.d<0?'−':'+'}${Math.abs(c.d*100).toFixed(0)}%</b>${c.sure?'':` <span class="muted">(${esc(c.how)})</span>`}`:' <span class="muted">(sprawdź opakowanie w gazetce)</span>'}</div>`:'';
  return `<div class="ofr"><div><b>${esc(o[2])}</b><div class="muted">${esc(o[0])} · ${fut?o[7]===o[5]?`<b>tylko ${ofD(o[5])}</b>`:`<b>od ${ofD(o[7])}</b> do ${ofD(o[5])}`:n===0?'<span class="pill r">tylko dziś</span>':`do ${ofD(o[5])}`}${z?' · '+z:''}${o[6]?' · '+esc(o[6]):''}</div>${our}</div><div class="ofp"><b>${money(o[3])}</b>${o[8]>o[3]?`<s class="muted">${money(o[8])}</s>`:''}<span class="muted">${ofBr(o[0])?'brutto':'netto'}</span></div><button class="b s x" data-act="ofAdd" data-i="${i}" title="Dodaj do mojej listy ofert" aria-label="Dodaj do mojej listy: ${esc(o[2])}">+</button></div>`}
-function vOffers(){ofLoad();$('ofCard').classList.toggle('hide',!OFFERS.length&&!OFN);if(!OFFERS.length&&!OFN)return;const t=today();
+function vOffers(){ofLoad();$('ofCard').classList.toggle('hide',!OFFERS.length&&!OFN&&!OFE);$('ofErr').innerHTML=OFE?`<p class="up">Nie udało się pobrać ofert: ${esc(OFE)}.</p><button class="b" data-act="ofRe">Spróbuj ponownie</button>`:'';$('ofIn').classList.toggle('hide',!OFFERS.length);if(!OFFERS.length&&!OFN)return;const t=today();
  const A=OFFERS.map((o,i)=>({o,i})).filter(x=>x.o[5]>=t),el=$('ofStore'),fs=el.value,q0=norm($('ofQ').value),q=fold(q0),S=[...new Set(A.map(x=>x.o[0]))].sort((a,b)=>a.localeCompare(b,'pl'));
  el.innerHTML='<option value="">wszystkie sklepy</option>'+S.map(x=>`<option${x===fs?' selected':''}>${esc(x)}</option>`).join('');
  const B=A.filter(x=>!fs||x.o[0]===fs),LW=new Set(ofLow(t)),low=B.filter(x=>LW.has(x.o)).sort((a,b)=>ofCmp(a.o).d-ofCmp(b.o).d),K=[...new Set(B.map(x=>x.o[1]))];if(OFKA&&OFKA!=='-'&&!K.includes(OFKA))OFKA='';const cur=OFKA||(low.length?'-':K[0]||'');

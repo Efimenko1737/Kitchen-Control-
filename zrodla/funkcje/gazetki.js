@@ -18,12 +18,14 @@ async function rest(path, o) {
   if (!r.ok) throw new Error('baza: ' + r.status + ' ' + t.slice(0, 120));
   return t ? JSON.parse(t) : null;
 }
-// kto woła: tylko zalogowany właściciel, edytor albo podgląd
+// kto woła: tylko zalogowany właściciel, edytor albo podgląd. Rolę czytam jego własnym tokenem, tak jak robi to aplikacja: klucz serwera nie ma prawa do tabeli members
 async function caller(req) {
   const a = req.headers.get('authorization') || ''; if (!/^Bearer ./i.test(a)) return null;
   const r = await fetch(BASE + '/auth/v1/user', { headers: { apikey: KEY, authorization: a } }); if (!r.ok) return null;
   const u = await r.json(); if (!u || !/^[0-9a-f-]{36}$/i.test(u.id || '')) return null;
-  return (await rest('members?select=role&role=in.(owner,editor,viewer)&limit=1&user_id=eq.' + u.id)).length ? u.id : null;
+  const m = await fetch(BASE + '/rest/v1/members?select=role&role=in.(owner,editor,viewer)&limit=1&user_id=eq.' + u.id, { headers: { apikey: req.headers.get('apikey') || KEY, authorization: a } });
+  if (!m.ok) throw new Error('rola: ' + m.status);
+  return (await m.json()).length ? u.id : null;
 }
 // próba po instalacji, bez logowania: tylko z jednorazowym kodem, który wcześniej ręcznie wpisano do tabeli (wiersz „proba”)
 const proba = async (b) => typeof b.kod === 'string' && b.kod.length > 20 && ((await rest('gazetki?select=o&k=eq.proba'))[0] || { o: [] }).o[0] === b.kod;
