@@ -1,7 +1,7 @@
 const RECIPES=[],KEY='via_kc_v7';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=n=>(Number(n)||0).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';
+const MNF=new Intl.NumberFormat('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}),money=n=>MNF.format(Number(n)||0)+' zł';
 const r2=x=>Math.round((Number(x)||0)*100)/100;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(new Date());
@@ -12,7 +12,8 @@ let PV=0;class PMap extends Map{set(k,v){PV++;return super.set(k,v)}delete(k){PV
 let MCH={v:-1,m:new Map()},INR=0,RCC=new Map();
 const touch=()=>{PV++;GC=null;RCC=new Map()};
 /* ustawienia restauracji */
-const isVia=()=>SET.via??(/via|vitt/i.test((typeof SBR!=='undefined'&&SBR&&SBR.name)||'')||(recIdx('MEDITERRANIA')>=0&&recIdx('MORTADELLA FUNGHI')>=0));
+/* listy i domyślne ustawienia VIA Vittoria. Tylko pełna nazwa: „Trattoria Via Roma” albo restauracja z przeniesionymi recepturami to nie VIA */
+const isVia=()=>SET.via??(typeof SBR!=='undefined'&&SBR?/\bvia\s+vittoria\b/i.test(SBR.name||''):recIdx('MEDITERRANIA')>=0&&recIdx('MORTADELLA FUNGHI')>=0);
 const exclA=()=>SET.excl===SETD.excl&&!isVia()?'':String(SET.excl||'').trim();
 const exclRe=a=>{const L=exclA().split(/[,;]+/).map(norm).filter(Boolean),n=norm(a);return!!n&&L.some(x=>n.includes(x))};
 const slE=e=>e.s==='S'&&exclRe('Śliczna');

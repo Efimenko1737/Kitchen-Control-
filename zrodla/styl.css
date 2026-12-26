@@ -114,3 +114,14 @@ label.b.x{padding:5px 9px;font-size:12px;border-radius:8px}.tch{display:none!imp
 #oRest:empty{display:none}
 .zmd{flex:none;width:44px;min-height:44px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}.zmd i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}.zmr.dot .zmd i{background:var(--amber);border-color:var(--amber)}.zmr.dot .zmn b{color:var(--amber)}#zmDots{white-space:nowrap}
 @media(max-width:760px){.zmr{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 8px;align-items:center}.zmd{width:36px;grid-row:1/3;align-self:stretch}.zmn{display:contents}.zmn>b{grid-column:2/4}.zmn>div{grid-column:2;grid-row:2}.zmq{grid-column:3;grid-row:2}.zmn .pill{white-space:normal}.zmr{padding:8px 0;gap:2px 6px;grid-template-columns:32px minmax(0,1fr) auto}.zmd{width:32px}.zmn>div{font-size:13px;line-height:1.3}.zmq{gap:2px}.zmq input{width:50px;padding-left:4px;padding-right:4px}.zmq span{min-width:26px;padding-left:4px;font-size:14px}#zmBar:not(.more) .zmx{display:none}#zmBar{padding:10px 14px}#zmBar .row~.row{margin-top:8px}#zmBar.more input.zmx{margin:8px 0 0}}@media(min-width:761px){#zmMore{display:none}}
+.gsi.okd{opacity:.6}.gsi.avn{border-top:0;padding:2px 0}.gsi.avn:hover{background:none}.gsi.avn b{display:block;font-size:18px}
+.avw h3{margin:18px 0 6px;text-transform:capitalize}.avw h3:first-child{margin-top:0}.avw h3 .muted{text-transform:none;font-weight:400;font-size:13px}.avr{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;font:inherit}.avr.now{border-color:var(--blue);background:var(--soft,var(--head))}.avd{flex:none;width:44px;text-align:center}.avd b{display:block;font-size:22px;line-height:1.1}.avd small{font-size:13px}.avx b{display:block;font-size:18px}.avx small{font-size:13px}.avg{color:var(--muted);font-size:13px;padding:2px 12px 2px 68px}.avw .avl{margin:0 0 10px;padding:0 10px}
+.icol ol{margin:6px 0 0;padding-left:20px}.icol li{margin:4px 0}#brand[data-act]{cursor:pointer}
+.osb{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}.osb .row{flex-wrap:nowrap;margin:4px 0}.osb input{flex:1;min-width:0}
+/* rzeczy tylko dla VIA Vittoria: inna restauracja ich nie widzi */
+.novia [data-via]{display:none!important}
+.bn{font-size:10px;line-height:1.3;text-align:center;color:var(--muted);white-space:nowrap}
+/* pusta nowa restauracja: na panelu tylko pierwsze kroki */
+.pnE>.card:not(#pnStep):not(#pnMoj):not(#icoP),.pnE>.stats,.pnE>.g2,.pnE>details{display:none}#cpCard{scroll-margin-top:120px}
+#sbCard h3{margin:18px 0 8px}#sbTeam{margin-bottom:12px}
+@media(min-width:701px){#prRows td:nth-child(6),#prRows td:nth-child(7){white-space:nowrap}}

@@ -41,7 +41,7 @@ const VER=6;
 function up(s){for(const q of Object.values(s.locs)){q.out??={S:20,B0:20,B:21,O:1};q.yr??={'12-24':{c:1},'12-25':{c:1}};q.pre??=2;q.order??=Object.keys(q.team);
   for(const p in q.team){const t=q.team[p];if(t.sk)continue;t.sk={};const z=(q.pizza||[]).includes(p),b=(q.backup||[]).includes(p);if(z)t.sk.z=1;else if(b)t.sk.z=3;if((q.senior||[]).includes(p)){t.sk.g=1;t.sk.w=2}else if(!z)t.sk.w=1}
   if(!q.ty){q.ty=TY0();q.ty[0].e=['max',q.out.S];q.ty[1].e=['flex',q.out.B0,q.out.B];q.ty[2].e=['bef',q.out.O]}
-  if(!q.st){const has=(k,v)=>Object.values(q.team).some(t=>v?t.sk?.[k]===v:t.sk?.[k]);q.st=[{k:'z',n:'Pizza',need:has('z',1)?1:0,end:q.seniorEnd&&has('z',1)?1:0,x:0},{k:'g',n:'Palniki',need:has('g',1)?1:0,end:q.seniorEnd&&has('g',1)?1:0,x:1},{k:'w',n:'Wydawka',need:has('w',1)||!Object.keys(q.team).length?1:0,end:0,x:1}]}
+  if(!q.st){const has=(k,v)=>Object.values(q.team).some(t=>v?t.sk?.[k]===v:t.sk?.[k]);q.st=[{k:'z',n:'Pizza',need:has('z',1)?1:0,end:q.seniorEnd&&has('z',1)?1:0,x:0},{k:'g',n:'Palniki',need:has('g',1)?1:0,end:q.seniorEnd&&has('g',1)?1:0,x:1},{k:'w',n:'Wydawka',need:has('w',1)?1:0,end:0,x:1}]}
   q.ty=q.ty.filter(t=>/^[A-Z]$/.test(t.k)&&Array.isArray(t.e));if(!q.ty.length)q.ty=TY0();q.st=q.st.filter(t=>/^[a-z]$/.test(t.k));if(q.ru)q.ru=q.ru.filter(r=>/^[\w-]+$/.test(r.id)&&Array.isArray(r.p));
   if(!q.ru){const g=q.order.filter(p=>q.team[p]?.sk?.g===1);q.ru=g.length?[{id:'r1',t:'any',n:1,p:g,w:''}]:[]}norm(q)}
   s.set.dl??=25;s.set.ver=VER;return s}
@@ -127,7 +127,7 @@ function holi(l,a,b){const o=[];for(let d=a;d<=b;d=add(d,1)){const h=holiday(d);
 const hSeen=new Set,hOk=new Set,os=n=>pl(n,'osoba','osoby','osób');let hT;
 function holPop(){clearTimeout(hT);hT=setTimeout(()=>{if(tab!=='graf'||!S.locs[ui.l]?.order.length)return;const t=today(),a=ui.m+'-01',m={};for(const l of locN())for(const x of [...holi(l,t,add(t,30)),...holi(l,a>t?a:t,span(ui.m).pop())])m[x.k]=x;const all=Object.values(m).sort((x,y)=>x.d<y.d?-1:1);
   for(const x of all){if(x.ok)hOk.add(x.k);else if(hOk.delete(x.k)){hSeen.add(x.k);toast(dm(x.d)+' to święto ('+x.h+'): wpisano '+x.n+', a potrzeba '+x.z+'.')}}
-  const bad=all.filter(x=>!x.ok&&(x.d<add(t,8)||inM(ym(x.d)).filter(d=>Object.keys(sh(d,x.l)).length).length>18));if(ui.tab!=='grafik'||dlg.open||!bad.some(x=>!hSeen.has(x.k)))return;bad.forEach(x=>hSeen.add(x.k));holDlg(bad)},300)}
+  const fd=x=>inM(ym(x.d)).filter(d=>Object.keys(sh(d,x.l)).length).length,bad=all.filter(x=>!x.ok&&(x.d<add(t,8)&&fd(x)>0||fd(x)>18));if(ui.tab!=='grafik'||dlg.open||!bad.some(x=>!hSeen.has(x.k)))return;bad.forEach(x=>hSeen.add(x.k));holDlg(bad)},300)}
 function holDlg(b){open(()=>{dlg.innerHTML=`<div class="in">${head('Święto: brakuje ludzi','W dzień wolny od pracy na kuchni mają być '+os(Math.max(...b.map(x=>x.z)))+'.')}<ul class="ls">${b.map((x,i)=>`<li><span><b>${dl(x.d)}, ${DF[dow(x.d)].toLowerCase()}</b><small>${esc(x.h)}${locN().length>1?', '+esc(L(x.l).n):''}</small><small class="e">${x.n?'Wpisano '+x.n+' z '+x.z:'Nikt nie jest wpisany'}</small></span><button data-h="${i}">Pokaż dzień</button></li>`).join('')}</ul><div class="row"><button class="pri" id="hu">Ułóż grafik</button><button data-x>Rozumiem</button></div></div>`;
   const go=x=>{ui.l=x.l;ui.m=ym(x.d);ui.res=null;render()};dlg.onclick=e=>{const i=e.target.dataset?.h;if(i!=null){go(b[i]);dayDlg(b[i].d)}};$('#hu').onclick=()=>{go(b[0]);autoDlg()}})}
 
@@ -200,7 +200,7 @@ const ekipa=()=>{const t=today(),q=new Set(locN().flatMap(l=>L(l).order.filter(p
   /* z = zatwierdzone zmiany: dzień → [od, do, nazwa, lokal]; bez stawek i kosztów */
   const z=p=>{const o={};for(const m of mm)for(const d of inM(m))for(const l of locN()){const s=sh(d,l)[p];if(s)o[d]=[s.h,endOf(d,l,s),POS(s.p,l),...(one?[]:[L(l).n])]}return Object.keys(o).length?{z:o}:{}};
   return{p:[...q].filter(p=>!(P(p).do&&P(p).do<t)).map(id=>({id,n:nm(id),...z(id)})),closed:pub,dl:S.set.dl}};
-function adopt(){const g=X2.graf||{};if(dirty||Object.keys(g).every(k=>g[k]===seen[k])&&Object.keys(seen).every(k=>k in g))return;seen={...g};const u=g.ustawienia;if(!u){S=blank();return}const s={v:1,set:cl(u.set),people:cl(u.people),locs:cl(u.locs),months:{}};for(const k in g)if(k.startsWith('m-'))s.months[k.slice(2)]={sh:{},day:{},off:{},rev:{},...cl(g[k])};S=up(s)}
+function adopt(){const g=X2.graf||{};/* nowa restauracja: nazwa lokalu znana dopiero po zalogowaniu */if(!g.ustawienia&&!dirty&&S&&S.locs&&S.locs.r1&&S.locs.r1.n==='Kitchen Control')S.locs.r1.n=rName();if(dirty||Object.keys(g).every(k=>g[k]===seen[k])&&Object.keys(seen).every(k=>k in g))return;seen={...g};const u=g.ustawienia;if(!u){S=blank();return}const s={v:1,set:cl(u.set),people:cl(u.people),locs:cl(u.locs),months:{}};for(const k in g)if(k.startsWith('m-'))s.months[k.slice(2)]={sh:{},day:{},off:{},rev:{},...cl(g[k])};S=up(s)}
 function save(){dirty=true;clearTimeout(tm);tm=setTimeout(flush,450)}
 function flush(){clearTimeout(tm);if(!dirty)return;dirty=false;const o={...docs(),ekipa:ekipa()};for(const k in o){const n=cl(o[k]);if(same(n,X2.graf[k]))continue;X2.graf[k]=n;seen[k]=n;grPut(k,n)}}
 addEventListener('pagehide',flush);

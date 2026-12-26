@@ -14,7 +14,22 @@ const canW=()=>!(shared&&SBR&&SBR.role==='viewer');
 async function put(col,id,obj){if(!shared){lsSave();return'ok'}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs([[col+'/'+id,dbx.known(col+'/'+id)??null]]);return false}try{return await dbx.doc(col+'/'+id).set(clean(obj))}catch(e){if(col!=='log')toast(sbErr(e));return false}}
 async function drop(col,id){if(!shared){lsSave();return'ok'}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs([[col+'/'+id,dbx.known(col+'/'+id)??null]]);return false}try{return await dbx.doc(col+'/'+id).delete()}catch(e){toast(sbErr(e));return false}}
 const savedMsg=(r,ok)=>{if(r==='ok')toast(ok);else if(r==='queued')toast(ok+' — w telefonie, wyślę po powrocie internetu')};
-function applyDoc(path,d0){const s=path.indexOf('/'),c=path.slice(0,s),id=path.slice(s+1),d=d0?clone(d0):null;
+/* jeden uszkodzony zapis (np. z ręcznie zmienionej kopii) nie może zatrzymać programu: braki dostają wartości domyślne, dobre dane zostają bez zmian */
+const dayOk=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(Date.parse(d)),isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),nz=v=>{const n=typeof v==='string'?parseFloat(v.replace(',','.')):+v;return Number.isFinite(n)?n:0},st0=v=>v==null||typeof v==='object'?'':String(v),unOk=u=>/^[\p{L}\d .\/²³%-]{1,16}$/u.test(u);
+const FIXD={
+ products(d,id){d.id=id;for(const k of['name','sup','cat','unit','key'])if(typeof d[k]!=='string')d[k]=st0(d[k]);if(!d.name.trim()){d.name='(bez nazwy)';d.bad=true}if(!d.sup)d.sup='Inny';if(!d.cat)d.cat='Produkty spożywcze';if(!unOk(d.unit))d.unit='szt';for(const k of['price','stock','min'])if(typeof d[k]!=='number'||!(d[k]>=0))d[k]=Math.max(0,nz(d[k]));if(d.date&&!dayOk(d.date))d.date='';else if(d.date==null)d.date='';
+  const H=Array.isArray(d.h)?d.h:[];d.h=H.every(e=>isO(e)&&dayOk(e.d)&&typeof e.p==='number'&&e.p>=0&&typeof e.q==='number')?H:H.filter(e=>isO(e)&&dayOk(e.d)&&nz(e.p)>0).map(e=>({...e,p:nz(e.p),q:nz(e.q)}));return d},
+ recipes(d){if(d.name!=null&&typeof d.name!=='string')d.name=st0(d.name);if(typeof d.category!=='string'||!d.category)d.category='Inne';d.details=Array.isArray(d.details)?d.details.map(st0).filter(Boolean):[];if(d.lines!=null)d.lines=(Array.isArray(d.lines)?d.lines:[]).filter(isO).map(l=>typeof l.label==='string'&&typeof l.unit==='string'&&(unOk(l.unit)||!l.unit)?l:{...l,label:st0(l.label),unit:unOk(st0(l.unit))?l.unit:'g'});return d},
+ fc(d){if(d.extra!=null)d.extra=(Array.isArray(d.extra)?d.extra:[]).filter(isO);if(d.price!=null&&typeof d.price!=='number')d.price=nz(d.price);return d},
+ meta(d,id){if(id==='settings')for(const[k,v]of[['tgt',30],['tgtS',0],['vat',8]])if(d[k]!=null&&typeof d[k]!=='number')d[k]=nz(d[k])||v;return d},
+ graf(d){const w=o=>{for(const k in o){const v=o[k];if(v&&typeof v==='object')w(v);else if(typeof v==='string'&&k!=='n'&&k!=='note'&&/[<>"]/.test(v))o[k]=0}};w(d);return d},
+ /* zapisy kucharzy: liczby muszą być liczbami */
+ waste(d){d.qty=nz(d.qty);if(d.value!=null)d.value=nz(d.value);return d},
+ ord(d){d.items=(Array.isArray(d.items)?d.items:[]).filter(isO).map(x=>typeof x.q==='number'&&typeof x.name==='string'?x:{...x,name:st0(x.name),q:nz(x.q)});return d},
+ inv(d){if(!isO(d.counts))d.counts={};for(const k in d.counts)if(typeof d.counts[k]!=='number')d.counts[k]=nz(d.counts[k]);if(d.value!=null)d.value=nz(d.value);if(d.sales!=null)d.sales=nz(d.sales);return d},
+ prod(d){for(const k of['kg','loss'])if(typeof d[k]!=='number')d[k]=nz(d[k]);const f=x=>({...x,name:st0(x.name),yld:nz(x.yld),...(x.costKg!=null?{costKg:nz(x.costKg)}:{})});d.parts=(Array.isArray(d.parts)?d.parts:[]).filter(isO).map(x=>({...f(x),kg:nz(x.kg),coef:nz(x.coef)}));if(d.main!=null)d.main=isO(d.main)?f(d.main):null;return d},
+ invo(d){for(const k of['sup','no'])if(typeof d[k]!=='string')d[k]=st0(d[k]);if(!dayOk(d.date))d.date='';d.total=nz(d.total);d.lines=(Array.isArray(d.lines)?d.lines:[]).filter(isO).map(l=>typeof l.name==='string'&&typeof l.qty==='number'&&typeof l.price==='number'?l:{...l,name:st0(l.name),qty:nz(l.qty),price:nz(l.price)});return d}};
+function applyDoc(path,d0){const s=path.indexOf('/'),c=path.slice(0,s),id=path.slice(s+1);let d=isO(d0)?clone(d0):null;if(d&&FIXD[c])d=FIXD[c](d,id);
  if(c==='products'){if(d)P.set(id,d);else P.delete(id)}
  else if(c==='maps'){if(d){const{k,...v}=d;MAP[k]=v}else for(const k of Object.keys(MAP))if((k.replace(/ /g,'_')||'x')===id)delete MAP[k]}
  else if(c==='fc'){if(d)FC[id]=d;else delete FC[id]}
@@ -42,11 +57,11 @@ async function mapOk(lk,pid){await saveConfirmed(confirmMap([[lk,pid]]))}
 async function mapAll(i){const seen=new Set(),pairs=[];for(const x of recipeCost(i).lines.filter(x=>x.c.auto&&x.c.p&&!x.c.semi&&!x.c.dough&&!x.e)){const lk=norm(x.g.label);if(!lk||seen.has(lk))continue;seen.add(lk);pairs.push([lk,x.c.p.id])}if(!pairs.length)return;await saveConfirmed(confirmMap(pairs))}
 async function putMap(k,v){MAP[k]={...(MAP[k]||{}),...v};touch();render();return put('maps',k.replace(/ /g,'_')||'x',{k,...MAP[k]})}
 async function putFc(k,v){FC[k]={...(FC[k]||{}),...v};render();await put('fc',k,FC[k])}
-function syncUI(){const e=$('sync');if(!e)return;const s=SAVEST;let t,c='on';if(!shared){t='Tylko na tym urządzeniu';c='off'}else if(s.q&&s.offline){t='⏳ '+s.q+' '+plN(s.q,'zmiana czeka','zmiany czekają','zmian czeka')+' na internet';c='off'}else if(s.offline){t='Brak internetu';c='off'}else if(s.busy||s.q){t='Zapisuję…';c='mid'}else t='✓ Zapisano';e.textContent=t;e.className='sync '+c;e.title=shared?(s.rt?'Zmiany innych osób widać od razu':'Zmiany innych osób pobieram co 45 sekund'):''}
+function syncUI(){const e=$('sync');if(!e)return;const s=SAVEST;let t,c='on';if(!shared){t='Tylko na tym urządzeniu';c='off'}else if(s.q&&s.offline){t='⏳ '+s.q+' '+plN(s.q,'zmiana czeka','zmiany czekają','zmian czeka')+' na internet';c='off'}else if(s.offline){t='Brak internetu';c='off'}else if(s.busy||s.q){t='Zapisuję…';c='mid'}else t='✓ Zapisano';e.textContent=t;e.className='sync '+c;e.title=shared?(s.rt?'Zmiany innych osób widać od razu':'Zmiany innych osób pobieram co '+(role==='cook'||role==='supplier'?'2 minuty':'45 sekund')):''}
 async function initShared(){if(!(await sbStart()))return;syncUI();
  for(let n=0;;n++){ov('<h2>'+esc(SBR.name)+'</h2><p class="sbMsg muted">Wczytuję dane…</p>'+(n?'<p class="up">Nie udało się wczytać danych ('+esc(sbErr(LOADE))+'). Próbuję ponownie. Zapis jest wyłączony, dopóki wszystko się nie wczyta.</p><button class="b s" data-act="sbSwitch">Zmień restaurację</button>':''));try{await dbx.pull();break}catch(e){LOADE=e;await new Promise(r=>setTimeout(r,Math.min(15000,1500*(n+1))))}}
- dbx.overlay();draftsLoad();READY=true;ovEl().classList.add('hide');ovEl().innerHTML='';touch();if(isOwner)sbCard();if(SBR.role==='cook')setTab('start');render();dbx.live();dbx.flush();sbWatch();if(role==='manager')setTimeout(()=>{ngDue();bkAuto();abcPush();favOnce()},4000);
- if(!P.size&&role!=='supplier')toast(SBR.role==='cook'?'Baza jest pusta':'Baza jest pusta — wejdź w Dane i przywróć kopię albo wczytaj faktury')}
+ dbx.overlay();draftsLoad();READY=true;ovEl().classList.add('hide');ovEl().innerHTML='';touch();if(isOwner)sbCard();if(SBR.role==='cook')setTab(avKto()?'dost':'start');startTab();render();dbx.live();dbx.flush();sbWatch();if(role==='manager')setTimeout(()=>{ngDue();bkAuto();abcPush();favOnce();invClean()},4000);
+ if(!P.size&&role!=='supplier'&&!obOn())toast(SBR.role==='cook'?'Baza jest pusta':'Baza jest pusta — wejdź w Dane i przywróć kopię albo wczytaj faktury')}
 let LOADE=null;
 
 /* dostęp cofnięty albo zmieniona rola: otwarta strona ma przestać pokazywać dane, nie dopiero po odświeżeniu */

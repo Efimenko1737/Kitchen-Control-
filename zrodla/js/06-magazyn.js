@@ -79,7 +79,7 @@ function salesImport(f){if(!f)return;const r=new FileReader();r.onload=async()=>
 /* ---------- rozliczenie okresu ---------- */
 const isFood=p=>p.cat!=='Opakowania i chemia';
 function vRozl(){const L=invList();const fill=(id,def)=>{const el=$(id),c=el.value;el.innerHTML=L.map(v=>`<option value="${esc(v.id)}">${esc(v.d)} (${Object.keys(v.counts||{}).length} poz.)</option>`).join('');el.value=L.some(v=>v.id===c)?c:def};
- if(L.length<2){$('rzBox').innerHTML='<p class="muted">Potrzebne są co najmniej dwie zapisane inwentaryzacje (początek i koniec okresu). Zużycie = stan na początku + zakupy z faktur − stan na końcu.</p>';$('rzA').innerHTML='';$('rzB').innerHTML='';return}
+ $('rzA').closest('.card').classList.toggle('hide',L.length<2);if(L.length<2){$('rzBox').innerHTML='<p class="muted">Potrzebne są co najmniej dwie zapisane inwentaryzacje (początek i koniec okresu). Zużycie = stan na początku + zakupy z faktur − stan na końcu.</p>';$('rzA').innerHTML='';$('rzB').innerHTML='';return}
  fill('rzA',L[L.length-2].id);fill('rzB',L[L.length-1].id);const A=X2.inv[$('rzA').value],B=X2.inv[$('rzB').value];if(!A||!B||A.d>=B.d){$('rzBox').innerHTML='<p class="up">Inwentaryzacja początkowa musi być wcześniejsza niż końcowa.</p>';return}
  if(document.activeElement!==$('rzS'))$('rzS').value=B.sales??'';const its=itemList(),rows=[];let onlyOne=0,allBuy=0,covBuy=0,chem=0;const inP=e=>e.d>A.d&&e.d<=B.d;
  for(const it of its){const food=isFood(it.p0);let pq=0,pv=0;for(const p of it.L)for(const e of buys(p))if(inP(e)){pq+=e.q*packOf(p);pv+=e.q*e.p}let pvAll=0;for(const p of it.all)for(const e of buys(p))if(inP(e))pvAll+=e.q*e.p;if(food)allBuy+=pvAll;else chem+=pvAll;

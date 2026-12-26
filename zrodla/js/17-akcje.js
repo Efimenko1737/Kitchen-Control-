@@ -6,13 +6,13 @@ async function hEdit(id,i,fn){const p=P.get(id);if(!p)return;const h=[...(p.h||[
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#pf'))return;if(t.name==='cat')t.dataset.me='1';else if(t.name==='name'&&!editId&&t.value.trim()&&!ff('cat').dataset.me){const g=impGuessCat(t.value.trim());if([...ff('cat').options].some(o=>o.value===g))ff('cat').value=g}});
 function pClear(){editId=null;delete ff('cat').dataset.me;pHist();['name','price','min','key','y','pw','code'].forEach(n=>ff(n).value='');ff('date').value=today();$('pfT').textContent='Dodaj produkt / zaktualizuj cenę'}
 async function pSave(){const name=ff('name').value.trim(),price=parseFloat(ff('price').value);if(!name||!(price>=0)){toast('Podaj nazwę i cenę');return}
- const sup=ff('sup').value,date=ff('date').value||today();let p=editId?P.get(editId):[...P.values()].find(x=>x.sup===sup&&x.name.toLowerCase()===name.toLowerCase());
+ const sup=supPick(ff('sup').value),date=ff('date').value||today();let p=editId?P.get(editId):[...P.values()].find(x=>x.sup===sup&&x.name.toLowerCase()===name.toLowerCase());
  if(p){p={...p,h:[...(p.h||[])]};const chg=price!==p.price,newer=date>=(p.date||'');if(chg)p.h=hClean([...p.h,{d:date,p:price,q:0}]);if(chg&&!newer)toast('Cena z '+date+' zapisana w historii. Bieżąca cena zostaje, bo jest nowsza');Object.assign(p,{name,...(chg&&newer||!p.date?{price,date}:{}),sup,bad:false,...(editId?{cat:ff('cat').value,unit:ff('unit').value}:{})});if(ff('min').value!=='')p.min=+ff('min').value;{const nk=ff('key').value.trim();if(nk){if(norm(p.key)&&norm(nk)!==norm(p.key)&&offersOf(p).length===1)noteKey(p.key,nk);p.key=nk}}{const yv=parseFloat(ff('y').value);if(yv>0&&yv!==100)p.y=Math.min(300,Math.max(1,yv));else if(editId)delete p.y}{const w=parseFloat(ff('pw').value);if(w>0)p.pw=w;else if(editId)delete p.pw}}
  else{p={id:'p'+Date.now(),name,cat:ff('cat').value,sup,unit:ff('unit').value,price,stock:0,min:+ff('min').value||0,key:ff('key').value.trim(),date,bad:false,h:[{d:date,p:price,q:0}]};const yv=parseFloat(ff('y').value);if(yv>0&&yv!==100)p.y=Math.min(300,Math.max(1,yv));const w=parseFloat(ff('pw').value);if(w>0)p.pw=w}
- {const c=cdN(ff('code').value);if(c)p.code=c;else if(editId)delete p.code}
+ {const c=cdN(ff('code').value);if(c)p.code=c;else if(editId)delete p.code}if(ff('cat').dataset.me)p.ck=1;
  logA('Produkt „'+p.name+'” ('+p.sup+'): cena '+money(p.price)+'/'+p.unit);const ok=await putP(p);if(ok===false)return;pClear();savedMsg(ok,'Zapisano: '+p.name)}
 function ordersText(){const g={};for(const x of orderList().filter(x=>x.qty>0))(g[x.p.sup]=g[x.p.sup]||[]).push(`• ${x.p.name} — ${qf(x.qty)} ${x.p.unit}`);return Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0],'pl')).map(([k,a])=>k+':\n'+a.join('\n')).join('\n\n')}
-async function saveFile(name,data,type){try{if(dlc)await dlc.save({filename:name,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}}catch(e){toast('Zapis pliku anulowany')}}
+async function saveFile(name,data,type){try{if(dlc)await dlc.save({filename:name,data});else await dlBlob(name,new Blob([data],{type}))}catch(e){toast('Zapis pliku anulowany')}}
 const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act,id=t.dataset.id;
  if(a==='sbRole'){sbAct(a,t,t);return}
@@ -46,6 +46,9 @@ document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act,id=t.dat
  if(t.id==='ivDate'){INVD.d=t.value||today();invSave();render();return}
  if(a==='zone'){setItem(t.dataset.k,{zone:t.value});render();return}
  if(a==='osSet'){osSet(t.dataset.id,t.value);return}
+ if(a==='osNm'){t.blur();osAct(a,t);return}
+ if(a==='cpSrc'){CP.id=t.value;CP.docs=CP.plan=null;vCp();return}
+ if(a==='cpOpt'){CP.opt[t.dataset.k]=t.checked?1:0;CP.plan=CP.docs?cpPlan(CP.docs,CP.opt):null;vCp();return}
  if(a==='par'){const v=parseFloat(String(t.value).replace(',','.'));setItem(t.dataset.k,{par:v>0?v:0});ivCount({dataset:{k:t.dataset.k},value:INVD&&INVD.counts[t.dataset.k]!=null?String(INVD.counts[t.dataset.k]):''});return}
  if(t.dataset&&t.dataset.sl!=null){const B=X2.inv[$('rzB').value];if(B){const sold={...(B.sold||{})},v=parseFloat(t.value);{const r=RECIPES[recByKey(t.dataset.sl)];for(const x of (r&&r.alias)||[])delete sold[rkey({name:x})]}if(v>0)sold[t.dataset.sl]=v;else delete sold[t.dataset.sl];put2('inv',$('rzB').value,{...B,sold})}return}
  if(t.id==='slf'){salesImport(t.files[0]);return}
@@ -66,7 +69,7 @@ document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act,id=t.dat
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.classList&&t.classList.contains('cnt')){e.preventDefault();const L=[...document.querySelectorAll('#ivRows input.cnt')],i=L.indexOf(t);if(L[i+1]){L[i+1].focus();L[i+1].select()}else t.blur()}});
 document.addEventListener('input',e=>{if(e.target.id==='rcq'){render();return}if(e.target.id==='fq'){clearTimeout(window.__fqt);window.__fqt=setTimeout(render,250)}else if(['oq','prq','prOld','prStore','ofStore','ofCat','ofQ','ofU','mq','mcat','msort','mhide','kq','kused','kmulti','ivZone','ivAbc','ivq','ivBuy','rzA','rzB'].includes(e.target.id))render();const t=e.target;if(t.dataset&&t.dataset.pick){t.dataset.pid='';const box=t.parentElement.querySelector('.pr');const L=t.value.trim()?(t.dataset.pick==='fix'&&FIX?[...P.values()].filter(p=>p.sup===FIX.sup&&p.code&&p.code===t.value.trim()).concat(fzSort(t.value,[...P.values()].filter(p=>p.sup===FIX.sup),x=>x)).filter((p,i,A)=>A.indexOf(p)===i):fzSort(t.value,[...P.values()].filter(p=>!onlyS(p)),x=>x)).slice(0,8):[];if(t.dataset.pick==='fix'){box.innerHTML=L.map(p=>`<button type="button" class="b s x" data-act="fxAdd" data-pid="${esc(p.id)}">${esc(p.name)}${p.code?' · '+esc(p.code):''} · ${money(p.price)}/${esc(p.unit)}</button>`).join('')+(t.value.trim()?`<button type="button" class="b s x" data-act="fxAdd" data-nm="${esc(t.value.trim())}">➕ nowy produkt: ${esc(t.value.trim())}</button>`:'');return}const qt=toks(t.value);const RL=t.dataset.pick==='ed'&&qt.length?RECIPES.filter((x,j)=>!x.del&&(!EDIT||j!==EDIT.i)&&qt.every(w=>norm(x.name).includes(w))).slice(0,6):[];box.innerHTML=RL.map(x=>`<button type="button" class="b s x" data-act="pickRec" data-rn="${esc(x.name)}">🥣 półprodukt: ${esc(x.name)}</button>`).join('')+L.map(p=>`<button type="button" class="b s x" data-act="pickSel" data-pid="${esc(p.id)}">${esc(p.name)}${role==='cook'?'':' · '+esc(p.sup)+' · '+money(unitInfo(p).price)+'/'+esc(unitInfo(p).per)}</button>`).join('')||(t.value.trim()&&!RL.length?'<span class="muted">Brak podobnych produktów</span>':'')}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.id==='seaD'){SEAOP=d.open;return}if(d.classList?.contains('rc')&&d.dataset.k){d.open?openSet.add(d.dataset.k):openSet.delete(d.dataset.k);if(d.open&&d.closest('#fList')){const b=d.querySelector('.in');if(b&&!b.innerHTML){const x=dishRows().find(x=>x.k===d.dataset.k);if(x)b.innerHTML=fcBody(x)}}}},true);
-const ONCE=new Set(['ivSave','wsAdd','pdGo','impGo','edSave','pSave','ofAdd','prAdd','cardsGo','menuload','favsheet','minsheet','yieldsheet','fixdb','rOk','bk','exp']),LOCK=new Set();
+const ONCE=new Set(['ivSave','wsAdd','pdGo','impGo','edSave','pSave','ofAdd','prAdd','cardsGo','menuload','favsheet','minsheet','yieldsheet','fixdb','catFix','favAuto','rOk','bk','exp']),LOCK=new Set();
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act],[data-tab],[data-g]');if(!b)return;if(b.dataset.g)return goGroup(b.dataset.g);if(b.dataset.tab)return setTab(b.dataset.tab);const a=b.dataset.act,id=b.dataset.id;
  if(ONCE.has(a)){if(LOCK.has(a))return;LOCK.add(a);setTimeout(()=>LOCK.delete(a),900)}
  if(a&&a.startsWith('sb')){sbAct(a,b,b);return}
@@ -83,6 +86,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='menuload'){menuLoad()}
  else if(a==='favsheet'){favSheet()}
  else if(a==='osEd'){OSED=!OSED;render()}
+ else if(/^os(Mv|Rm|Add)$/.test(a))osAct(a,b);
+ else if(/^cp[A-Z]/.test(a)&&b.tagName==='BUTTON')cpAct(a);
+ else if(a==='obX')setSet('ob',1);
+ else if(a==='reload')location.reload();
+ else if(/^ico[A-Z]/.test(a))icoAct(a);
+ else if(/^moj[A-Z]/.test(a))mojAct(a,b);
+ else if(a==='favAuto')await favAuto();
  else if(a==='favTog'){const p=P.get(b.dataset.id);if(p)putP({...p,fav:!p.fav})}
  else if(a==='kindTog'){const i=+b.dataset.i,o=RECIPES[i];if(!o)return;const r={...o,kind:isSemi(o)?'dish':'semi'};RECIPES[i]=r;RP=null;touch();logA('Typ receptury '+r.name+': '+(r.kind==='semi'?'półprodukt':'danie'));render();saveRec(r)}
  else if(a==='rckal'){exportRecipe(+b.dataset.i,'kal')}
@@ -91,7 +101,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='recN'){REC.n=+b.dataset.v;render()}
  else if(a==='cardsGo')cardsGo();else if(a==='cardsNo'){CARDS=null;RCB=null;vCards()}
  else if(a==='unskip'){const lk=b.dataset.lk,g=(MAP[lk]||{}).g1;delete MAP[lk];touch();render();if(g){MAP[lk]={g1:g};put('maps',lk.replace(/ /g,'_')||'x',{k:lk,g1:g})}else drop('maps',lk.replace(/ /g,'_')||'x')}
- else if(a==='fixdb')fixDb();
+ else if(a==='fixdb')fixDb();else if(a==='catFix')await catFix();
  else if(a==='sdel'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Na pewno usunąć na stałe?';setTimeout(()=>{b.dataset.c='';b.textContent='Usuń na stałe'},5000);return}delSliczna()}
  else if(a==='bkres')bkLoad(b.dataset.d);
  else if(a==='invoRm'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Na pewno cofnąć?';setTimeout(()=>{b.dataset.c='';b.textContent='Cofnij'},4000);return}invoRemove(id)}

@@ -5,11 +5,13 @@ function grpMap(){if(!GC){GC=new Map();for(const q of P.values()){const k=norm(q
 function offersOf(p){const k=norm(p.key);return k?(grpMap().get(k)||[p]):[p]}
 /* cena średnia ważona z zakupów ostatnich 30 dni, przeliczona na opakowanie najnowszej oferty */
 function avgOffer(L,base){const s30=daysAgo(30);let v=0,b=0,n=0;for(const q of L){/* po umowie średnia liczy się tylko z nowych cen; dzień umowy to jeszcze stare zamówienie */const g=(q.h||[]).reduce((m,e)=>e.ng&&(!m||e.d>=m.d)?e:m,null),in30=e=>g&&g.d>=s30?e.d>g.d||e.d===g.d&&Math.abs(e.p-g.p)<.005:e.d>=s30;const u=unitInfo(q),f=u.price>0?q.price/u.price:0;if(!f)continue;for(const e of buys(q))if(in30(e)&&e.q>0&&e.p>0){v+=e.q*e.p;b+=e.q*f;n++}}const u=unitInfo(base),f=u.price>0?base.price/u.price:0;return n>1&&b>0&&f?{...base,price:v/b*f,avgN:n}:base}
+const lastD=q=>buys(q).reduce((m,e)=>e.q>0&&e.d>m?e.d:m,'')||q.date||'',latestOf=A=>A.reduce((a,b)=>lastD(b)>lastD(a)?b:a);
+/* główny dostawca: u kogo najwięcej wydane w 90 dni; bez zakupów oferta oznaczona przy przenoszeniu z innej restauracji (main), potem najnowsza */
+function mainOf(L){const since=daysAgo(90),sp={};for(const q of L)for(const e of buys(q))if(e.d>=since)sp[q.sup]=(sp[q.sup]||0)+e.q*e.p;const top=Object.entries(sp).sort((a,b)=>b[1]-a[1])[0];return top?latestOf(L.filter(q=>q.sup===top[0])):L.find(q=>q.main)||latestOf(L)}
 function effOffer(p,dim){const L=offersOf(p).filter(q=>!q.bad&&q.price>0&&!onlyS(q)&&unitInfo(q).dim===dim);if(!L.length)return p;const rule=(ITEMS[ikey(p)]||{}).rule||SET.rule||'main';if(L.length===1)return rule==='avg'?avgOffer(L,L[0]):onlyS(p)?L[0]:p;
- if(rule==='fixed')return p;const bd=q=>buys(q).reduce((m,e)=>e.q>0&&e.d>m?e.d:m,'')||q.date||'',latest=A=>A.reduce((a,b)=>bd(b)>bd(a)?b:a);
+ if(rule==='fixed')return p;
  if(rule==='min'){const fr=L.filter(q=>q.date&&gapDays(q.date,today())<=60);return(fr.length?fr:L).reduce((a,b)=>unitInfo(b).price<unitInfo(a).price?b:a)}
- if(rule==='last')return latest(L);if(rule==='avg')return avgOffer(L,latest(L));
- const since=daysAgo(90),sp={};for(const q of L)for(const e of buys(q))if(e.d>=since)sp[q.sup]=(sp[q.sup]||0)+e.q*e.p;const top=Object.entries(sp).sort((a,b)=>b[1]-a[1])[0];return top?latest(L.filter(q=>q.sup===top[0])):latest(L)}
+ if(rule==='last')return latestOf(L);if(rule==='avg')return avgOffer(L,latestOf(L));return mainOf(L)}
 const RULES={main:'główny dostawca',last:'ostatnia zakupiona',avg:'średnia z 30 dni',min:'najtańsza (60 dni)',fixed:'stały produkt'};
 async function setRule(k,v){ITEMS[k]={...(ITEMS[k]||{}),k,rule:v in RULES?v:'main'};logA('Reguła ceny „'+k+'”: '+(RULES[v]||v));render();await put('items',ikid(k),ITEMS[k])}
 function recLine(g,depth){const idx=recIdx(g.rec);if(idx<0)return{cost:null,why:'brak receptury „'+g.rec+'”'};const x=recUnit(idx,depth);if(x.cyc)return{cost:null,why:CYC,cyc:1,semi:true,rec:true};if(x.miss)return{cost:null,why:'brak ceny składników półproduktu',semi:true,rec:true};

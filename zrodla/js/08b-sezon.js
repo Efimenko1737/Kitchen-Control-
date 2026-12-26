@@ -21,7 +21,9 @@ const seaSet=k=>{const g=SEAG.find(x=>x[0]===k),o=(SET.sea||{})[k];return{k,n:g[
 function seaOf(p){if(!p)return null;const o=(ITEMS[ikey(p)]||{}).sea;if(o===0)return null;const k=o===1||!p.cat||p.cat===CATS[0]?seaKey(p.name):'',g=k?seaSet(k):null;return o===1?g?{...g,on:true}:{k:'',n:'sezonowe',on:true,a:0,b:0}:g&&g.on?g:null}
 const inSea=(g,d)=>{const m=+String(d).slice(5,7);return g.a>0&&(g.a<=g.b?m>=g.a&&m<=g.b:m>=g.a||m<=g.b)};
 /* cena z tej samej pory rok temu (±25 dni), przeliczona na opakowanie tego produktu */
-function seaYear(p,d){const t=new Date(d+'T00:00:00');t.setFullYear(t.getFullYear()-1);const y=ymd(t),u0=unitInfo(p),f0=u0.price>0?p.price/u0.price:1,L=[];for(const q of offersOf(p)){const u=unitInfo(q),f=u.price>0?q.price/u.price:0;if(!f||u.per!==u0.per)continue;for(const e of prices(q))if(Math.abs(gapDays(e.d,y))<=25)L.push(e.p/f*f0)}return L.length?L.sort((a,b)=>a-b)[L.length>>1]:null}
+/* granice liczę raz na datę i porównuję jako tekst: Date przy każdym zakupie spowalniał ekrany */
+const SEAY=new Map(),seaWin=d=>{let w=SEAY.get(d);if(!w){const f=n=>{const t=new Date(d+'T12:00:00');t.setFullYear(t.getFullYear()-1);t.setDate(t.getDate()+n);return ymd(t)};SEAY.set(d,w=[f(-25),f(25)])}return w};
+function seaYear(p,d){const[y0,y1]=seaWin(d),u0=unitInfo(p),f0=u0.price>0?p.price/u0.price:1,L=[];for(const q of offersOf(p)){const u=unitInfo(q),f=u.price>0?q.price/u.price:0;if(!f||u.per!==u0.per)continue;for(const e of q.h||[])if(e.d>=y0&&e.d<=y1&&e.p>0&&!(e.q<0)&&!slE(e))L.push(e.p/f*f0)}return L.length?L.sort((a,b)=>a-b)[L.length>>1]:null}
 /* zmiana z d0 na d1 to sezon, gdy choć jedna z dat jest poza sezonem produktu. Gdy znam cenę sprzed roku: sezon tylko wtedy, gdy nie jest drożej niż rok temu o ponad 10% */
 function seaCh(p,d0,d1,c){const g=seaOf(p);if(!g)return false;const y=seaYear(p,d1);if(y)return c<=y*1.1;return!(inSea(g,d0)&&inSea(g,d1))}
 const seaNow=p=>{const b=baseOf(p);return seaCh(p,b,p.date&&p.date>b?p.date:today(),p.price)};

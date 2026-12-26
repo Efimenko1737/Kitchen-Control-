@@ -1,5 +1,7 @@
 /* ---------- eksport receptury: PDF / PNG (bez zewnętrznych bibliotek) ---------- */
-function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+/* na iPhonie w programie otwartym z ikony pobieranie bywa zablokowane: wtedy systemowe „Udostępnij” (Zapisz w Plikach, Kalendarz) */
+async function dlBlob(name,blob){if(navigator.standalone===true)try{const f=new File([blob],name,{type:blob.type||'application/octet-stream'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 function pdfFromJpegs(jp,wpx,hpx){const enc=new TextEncoder(),parts=[],off=[];let len=0;const add=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};
  const n=jp.length;add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const obj=(id,body)=>{off[id]=len;add(id+' 0 obj\n');add(body);add('\nendobj\n')};
  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids ['+jp.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] /Count '+n+' >>');

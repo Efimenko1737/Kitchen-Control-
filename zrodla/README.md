@@ -20,8 +20,24 @@ Strona to jeden plik `index.html` w katalogu głównym (GitHub Pages). Nie edytu
 
 Podwyżki (`08b-sezon.js`): punkt odniesienia to `meta/base {d, at}` (data ręczna i chwila jej ustawienia). Umowa z `nego/` przesuwa go sama: każda dla swoich produktów, a od 20 pozycji dla całego dostawcy. Sezon: grupy w `SEAG`, zmiany użytkownika w `meta/settings.sea {grupa:[włączone, od, do]}`, wyjątek przy produkcie w `items/…{sea:1|0}`. Zmiana ceny poza sezonem ma `sea:true` w `events()`, `priceCost()` i `ngReal().seaB` i nie wchodzi do sum.
 
-Zamówienia (`10b-kolejnosc.js`): osiem działów `OSEC` w kolejności obchodu magazynu, dział z nazwy i kategorii `osDef`, zmiana ręczna w `items/…{os}`, dla kucharzy w `meta/abc.s`. Gdy restauracja ma gwiazdki (`products.fav`), na liście są tylko one.
+Zamówienia (`10b-kolejnosc.js`): osiem działów `OSEC` w kolejności obchodu magazynu, dział z nazwy i kategorii `osDef`, zmiana ręczna w `items/…{os}`, dla kucharzy w `meta/abc.s`. Własna kolejność, nazwy i dodatkowe działy restauracji: `meta/settings.osec = [[klucz, nazwa], …]` (dodatkowy klucz zaczyna się od `u`), czytaj przez `osL()`. Gdy restauracja ma gwiazdki (`products.fav`), na liście są tylko one.
 
 Grafik, ustawienia lokalu: `st` stanowiska `{k,n,need,end,x}`, `ty` rodzaje zmian `{k,n,c,e,f}` (`e`: `end`, `max,godz`, `flex,od,plan`, `bef,ile h`, `len,ile h`), `ru` zasady `{t:any|max|with,p,n,a,w,d,soft}`, `tpl` obsada dni pn–nd i święta.
+
+## Kilka restauracji
+
+Każda ma osobne dokumenty (`restaurant_id`), jedno konto może należeć do wielu. Karta przeglądarki pamięta swoją restaurację (`sbSes`), pamięć telefonu dzieli `dkey()`.
+
+Podłączenie nowej: „Zmień restaurację” → „Nowa restauracja” → nazwa → „Utwórz”. Panel pokazuje „Pierwsze kroki” (`07b-restauracje.js`, ukrycie w `meta/settings.ob`). „Przenieś z innej restauracji” dokłada produkty, ★, receptury i ustawienia z restauracji, w której to konto jest właścicielem albo edytorem. Nie przenosi faktur, sprzedaży, umów, ekipy i stawek, nie nadpisuje tego, co już jest. Produkt z polem `main` to oferta, z której tamta restauracja liczyła koszt; liczy się tylko do pierwszych zakupów.
+
+Nic w programie nie może zakładać VIA Vittoria: listy i teksty tylko dla niej idą przez `isVia()` albo atrybut `data-via`.
+
+## Mój grafik
+
+Kucharz: `14-dostepnosc.js` (dane z `avail_pull`), właściciel i edytor: `vMoj` w `14b-telefon.js` (dane z `graf/ekipa`, imię tylko w tym telefonie). Widać miesiące zatwierdzone. Zaproszenie z grafiku to link `#kod=…&o=osoba`: po wejściu program pyta „Jesteś …?”. Kody starsze niż 7 dni usuwa program właściciela (`invClean`). Ikona na telefonie: `manifest.webmanifest`, adresy `?t=grafik` i `?t=zam` (`startTab`).
+
+## Bezpieczeństwo
+
+`build.js` wpisuje do nagłówka CSP skrót jedynego skryptu, więc kod wstrzyknięty w dane się nie uruchomi. Nie używaj `onclick="…"` w HTML, tylko `data-act`. Każdy tekst z bazy przez `esc()`. Uszkodzone zapisy naprawia przy wczytaniu `FIXD` w `09-dane.js`.
 
 Prawdziwych cen, nazwisk ani kopii bazy nie wolno wrzucać do repozytorium: jest publiczne.
