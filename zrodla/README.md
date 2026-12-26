@@ -2,8 +2,9 @@
 
 Strona to jeden plik `index.html` w katalogu głównym (GitHub Pages). Nie edytuj go ręcznie, powstaje z plików w tym katalogu:
 
-    node zrodla/build.js          # składa index.html
+    node zrodla/build.js          # składa index.html i wersja.json
     python3 zrodla/testy/test.py  # testy na zmyślonych danych (Playwright)
+    node zrodla/testy/sql.mjs     # test dodatku do bazy (PGlite, opis w pliku), po każdej zmianie w sql/
 
 | Plik | Co zawiera |
 | --- | --- |
@@ -11,12 +12,15 @@ Strona to jeden plik `index.html` w katalogu głównym (GitHub Pages). Nie edytu
 | `grafik.html` | szablon grafiku (osobny shadow DOM, własne style) |
 | `js/01…99` | program; pliki łączą się w kolejności nazw, wszystko jest w jednym zakresie |
 | `../ocr/` | Tesseract (Apache 2.0) z polskim słownikiem, około 7 MB; pobiera się dopiero przy pierwszym zdjęciu |
+| `sql/baza.sql` | pełne urządzenie bazy bez danych, tylko do założenia nowego projektu Supabase albo odtworzenia po awarii; `testy/sql.mjs` sprawdza je razem z dodatkiem |
 | `sql/dodatek_v5.sql` | dodatek do bazy: grafik dla kucharzy, ochrona stawek i sprzedaży; aplikacja pokazuje go właścicielowi, dopóki nie zostanie uruchomiony |
-| `testy/` | udawana baza (`stub.js`) i testy |
+| `sql/dodatek_57.sql`, `funkcje/kitchen.js` | dwie części do jednorazowego wklejenia w Supabase: tabele i uprawnienia oraz funkcja serwera (Edge Function o nazwie `kitchen`). Dane → „Powiadomienia na telefon” prowadzi krok po kroku i sprawdza |
+| `../sw.js`, `../wersja.json` | pokazywanie powiadomień (bez pamięci podręcznej) i numer wersji dla programu otwartego z ikony |
+| `testy/` | udawana baza (`stub.js`), testy ekranów (`test.py`), funkcji serwera (`funkcja.js`, uruchamia je `test.py`) i bazy (`sql.mjs`) |
 
 ## Dane (tabela `docs`, klucz `ścieżka`)
 
-`products/` produkty z historią zakupów `h:[{d,p,q,f}]`, `recipes/`, `fc/` ceny w menu, `maps/` dopasowania nazw, `items/` reguły cen, `invo/` faktury, `imap/` pamięć importu (`pid:"-"` = pomijaj zawsze), `ord/` zamówienia, `nego/`, `tick/` umowy i sprawy z dostawcą, `inv/`, `waste/`, `prod/`, `graf/ustawienia`, `graf/m-RRRR-MM`, `graf/ekipa` (bez stawek, dla kucharzy), `avail/` dostępność, `sales/RRRR-MM` sprzedaż, `meta/settings` ustawienia.
+`products/` produkty z historią zakupów `h:[{d,p,q,f}]`, `recipes/`, `fc/` ceny w menu, `maps/` dopasowania nazw, `items/` reguły cen, `invo/` faktury, `imap/` pamięć importu (`pid:"-"` = pomijaj zawsze), `ord/` zamówienia, `nego/`, `tick/` umowy i sprawy z dostawcą, `inv/`, `waste/`, `prod/`, `graf/ustawienia`, `graf/m-RRRR-MM`, `graf/ekipa` (bez stawek, dla kucharzy), `graf/powiad` (co ekipa już wie), `avail/` dostępność, `sales/RRRR-MM` sprzedaż, `meta/settings` ustawienia.
 
 Podwyżki (`08b-sezon.js`): punkt odniesienia to `meta/base {d, at}` (data ręczna i chwila jej ustawienia). Umowa z `nego/` przesuwa go sama: każda dla swoich produktów, a od 20 pozycji dla całego dostawcy. Sezon: grupy w `SEAG`, zmiany użytkownika w `meta/settings.sea {grupa:[włączone, od, do]}`, wyjątek przy produkcie w `items/…{sea:1|0}`. Zmiana ceny poza sezonem ma `sea:true` w `events()`, `priceCost()` i `ngReal().seaB` i nie wchodzi do sum.
 
@@ -35,6 +39,14 @@ Nic w programie nie może zakładać VIA Vittoria: listy i teksty tylko dla niej
 ## Mój grafik
 
 Kucharz: `14-dostepnosc.js` (dane z `avail_pull`), właściciel i edytor: `vMoj` w `14b-telefon.js` (dane z `graf/ekipa`, imię tylko w tym telefonie). Widać miesiące zatwierdzone. Zaproszenie z grafiku to link `#kod=…&o=osoba`: po wejściu program pyta „Jesteś …?”. Kody starsze niż 7 dni usuwa program właściciela (`invClean`). Ikona na telefonie: `manifest.webmanifest`, adresy `?t=grafik` i `?t=zam` (`startTab`).
+
+## Powiadomienia i „było, jest”
+
+Zmiana w grafiku to inne godziny albo lokal (`grEq`), sama nazwa zmiany się nie liczy. Pracownik (`14c-powiad.js`): `gzDiff` porównuje aktualny grafik z tym, co ta osoba potwierdziła na tym urządzeniu („OK, wiem”); po obejrzeniu `grafik_ok` zapisuje czas. Szef (`20b-grafik-powiad.js`): `graf/powiad` pamięta ostatnio ogłoszony grafik (`m`, `z`) i czas wiadomości (`t`), `pwDiff` pokazuje, kto jeszcze nie wie. Zatwierdzenie miesiąca wysyła od razu, późniejsze zmiany po kliknięciu „Powiadom”. Bez dodatku w Supabase wszystko działa, tylko zamiast wiadomości jest tekst do skopiowania.
+
+Droga wiadomości: program → funkcja `kitchen` (`send`, `test`, `init`, `haslo`) → serwer Google albo Apple → `sw.js`. Funkcja działa przy wyłączonym „Verify JWT”, bo sama pyta serwer logowania, kto ją woła. Funkcja sama sprawdza osobę i rolę (`push_for`, `pass_ok`), klucze tworzą się w tabeli `push_keys` i nie wychodzą z serwera. Na iPhonie działa tylko z ikony (iOS 16.4+), dlatego manifest ma `standalone`; `id` manifestu musi zostać bez zmian. Po zmianie `funkcje/kitchen.js` albo `sql/dodatek_57.sql` właściciel musi wkleić je jeszcze raz, więc dbaj o zgodność ze starszą wersją.
+
+Błędy z telefonów (`18b-konto.js`, `erLog`) trafiają do tabeli `app_err`, widzi je właściciel w Dane. Kopia w folderze komputera: `08c-kopia.js`, tylko Chrome i Edge na komputerze.
 
 ## Bezpieczeństwo
 

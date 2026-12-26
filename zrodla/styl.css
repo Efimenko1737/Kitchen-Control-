@@ -125,3 +125,7 @@ label.b.x{padding:5px 9px;font-size:12px;border-radius:8px}.tch{display:none!imp
 .pnE>.card:not(#pnStep):not(#pnMoj):not(#icoP),.pnE>.stats,.pnE>.g2,.pnE>details{display:none}#cpCard{scroll-margin-top:120px}
 #sbCard h3{margin:18px 0 8px}#sbTeam{margin-bottom:12px}
 @media(min-width:701px){#prRows td:nth-child(6),#prRows td:nth-child(7){white-space:nowrap}}
+/* było → jest i powiadomienia */
+.gzc{border:2px solid var(--amber)}.gzr{display:flex;gap:14px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}.gzr>b{flex:none;min-width:76px}.gzr>span b{display:block;font-size:17px}.gzr small{font-size:13px}.gzc .b{margin-top:10px}.avr.zm{border-color:var(--amber)}.avx .avz,.avn .avz{display:block;color:var(--amber);font-weight:600}
+.puc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px}.puc span{flex:1 1 200px;color:var(--muted);font-size:14px}@media(max-width:760px){.puc span{flex-basis:100%}}.icol+.row{margin-top:12px}.pul{margin:6px 0 0;padding-left:20px}.pul li{margin:12px 0}.pul .row{margin-top:8px}
+#verB:not(.hide){display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:var(--amber2);color:var(--ink);padding:10px 14px;border-bottom:1px solid var(--line)}

@@ -32,7 +32,15 @@
   if(fn==='new_invite'){if(DB.role!=='owner')return{data:null,error:{message:'forbidden'}};const code=('abc'+(DB.invites.length+1)).padEnd(12,'0');DB.invites.push({code,role:a.p_role,restaurant_id:'r1',created_at:new Date().toISOString()});return{data:code,error:null}}
   if(fn==='avail_save'){DB.avail[DB.uid]={...a.p_data,t:new Date().toISOString()};DB.docs.set('avail/'+DB.uid,DB.avail[DB.uid]);return{data:DB.avail[DB.uid],error:null}}
   if(window.__rpc&&window.__rpc[fn])return window.__rpc[fn](a,DB);
+  /* powiadomienia: DB.push = {key, subs:[{e,u,p}], calls:[]}; bez DB.push serwer nie ma jeszcze dodatku */
+  if(DB.push&&/^(push_|grafik_ok|err_)/.test(fn)){const X=DB.push,S=X.subs||(X.subs=[]);if(fn==='push_key')return{data:X.key||null,error:null};
+   if(fn==='push_save'){X.subs=S.filter(x=>x.e!==a.p_endpoint);X.subs.push({e:a.p_endpoint,u:DB.uid,p:DB.role==='cook'?(DB.avail[DB.uid]||{}).p:a.p_person,k:a.p_p256dh,a:a.p_auth});return{data:null,error:null}}
+   if(fn==='push_del'){X.subs=S.filter(x=>x.e!==a.p_endpoint);return{data:null,error:null}}
+   if(fn==='push_who'){const o={};for(const x of S)if(x.p)(o[x.p]=o[x.p]||{n:0,s:null}).n++;for(const[p,t]of Object.entries(X.seen||{}))(o[p]=o[p]||{n:0,s:null}).s=t;return{data:o,error:null}}
+   if(fn==='grafik_ok'){X.ok=(X.ok||0)+1;return{data:null,error:null}}if(fn==='err_save'){(X.err=X.err||[]).unshift({t:new Date().toISOString(),x:a.p_txt});return{data:null,error:null}}if(fn==='err_list')return{data:X.err||[],error:null}}
   return{data:null,error:{code:'PGRST202',message:'Could not find the function public.'+fn}}};
  const ses=()=>DB.noSes?null:{user:{id:DB.uid,email:DB.email}},login=async({email})=>{if(/@zle/.test(email))return{data:{},error:{message:'Invalid login credentials'}};DB.noSes=false;DB.email=email;return{data:{session:ses()},error:null}};
- window.supabase={createClient(){return{from:Q,rpc,auth:{signInWithPassword:login,signUp:login,getSession:async()=>({data:{session:ses()}}),signOut:async()=>({}),onAuthStateChange(){},refreshSession:async()=>({})},channel(){const c={on(_a,_b,f){L.push(f);return c},subscribe(cb){setTimeout(()=>cb('SUBSCRIBED'),5);return c}};return c}}}};
+ const invoke=async(fn,{body:b})=>{const X=DB.push||{},er=(st,n)=>({data:null,error:{name:n||'FunctionsHttpError',message:'x',context:st?{status:st}:new TypeError('x')}});if(net()||!X.fn)return er(0,'FunctionsFetchError');if(X.fn!==1)return er(X.fn);(X.calls||(X.calls=[])).push(JSON.parse(JSON.stringify(b)));X.zam=((DB.docs.get('graf/ekipa')||{}).closed||[]).slice();
+  if(b.op==='init')return{data:{v:1,key:X.key=X.key||X.key0},error:null};if(b.op==='haslo')return{data:X.pass?{v:1,pass:X.pass}:{error:'baza: other restaurant'},error:null};const S=(X.subs||[]).filter(x=>b.op==='test'?x.e===b.endpoint:1),res=b.op==='test'?S.map(x=>['test',X.res||'ok']):b.items.flatMap(i=>S.filter(x=>x.p===i.p).map(()=>[i.p,X.res||'ok']));return{data:{v:1,res},error:null}};
+ window.supabase={createClient(){return{from:Q,rpc,functions:{invoke},auth:{signInWithPassword:login,signUp:login,getSession:async()=>({data:{session:ses()}}),signOut:async()=>({}),onAuthStateChange(){},refreshSession:async()=>({})},channel(){const c={on(_a,_b,f){L.push(f);return c},subscribe(cb){setTimeout(()=>cb('SUBSCRIBED'),5);return c}};return c}}}};
 })();

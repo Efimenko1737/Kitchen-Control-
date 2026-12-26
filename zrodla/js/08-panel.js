@@ -38,7 +38,11 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='5.6',NEWS=[
+const NEWV='5.7',NEWS=[
+ ['5.7','Powiadomienia o grafiku','Pracownik dostaje na telefon wiadomość o nowym grafiku i o zmianach w swoich dniach. Włącz raz: Dane.','data'],
+ ['5.7','Kto jeszcze nie wie o zmianie','Zmieniasz grafik po zatwierdzeniu? Program pokaże, kogo to dotyczy, powiadomi jednym przyciskiem i pokaże, kto już zajrzał.','graf'],
+ ['5.7','Codzienna kopia w folderze','Wybierz raz folder na komputerze, a kopia danych będzie zapisywać się sama. Dane → Kopia zapasowa.','data'],
+ ['5.7','Nowe hasło dla pracownika','Ktoś zapomniał hasła? Ustawisz mu nowe w Dane → Zespół (po włączeniu powiadomień).','data'],
  ['5.6','Mój grafik: same dni pracy','Lista Twoich zmian od dziś, bez szukania w tabeli. Kliknij dzień, żeby zobaczyć, z kim pracujesz.','moj'],
  ['5.6','Zaproszenia dla ekipy','Każdy dostaje własny link i widzi w telefonie swoje dni. Grafik → Dostępność.','graf'],
  ['5.6','Ikona na telefonie','Program otwiera się jednym kliknięciem z ekranu telefonu. Jak dodać: Dane, na górze.','data'],
@@ -72,12 +76,14 @@ function vPanel(){vNews();vStep();$('t-panel').classList.toggle('pnE',!P.size&&!
  {const I=dbIssues();if(I.n||I.mg.length||I.mix.length||I.cat.length)add('w',`Porządek w bazie: ${[I.dup.length?'dubli '+I.dup.length:'',I.price.length?'nieaktualnych cen '+I.price.length:'',I.mg.length?'pomylonych opakowań '+I.mg.length:'',I.mix.length?'różnych towarów pod jednym kluczem '+I.mix.length:'',I.cat.length?'złych kategorii '+I.cat.length:''].filter(Boolean).join(', ')||'drobne poprawki'}.`,['go','Dane','data-t="data"'])}
  {const L=zmList().filter(v=>v.st!=='done');if(L.length)add('w',`Zamówienia od kucharzy do złożenia: <b>${L.length}</b> (${[...new Set(L.map(zmWho))].slice(0,3).map(esc).join(', ')}).`,['go','Zamówienia','data-t="orders"'])}
  if(typeof GR!=='undefined'&&role==='manager')try{for(const[c,t]of GR.todo())add(c,esc(t),['go','Grafik','data-t="graf"'])}catch(_){}
+ if(ERL.length&&erNew())add('w','Program zgłosił błąd na czyimś telefonie. Opis można jednym kliknięciem skopiować i przesłać autorowi programu.',['go','Zobacz','data-t="data"']);
  for(const x of invGap())add('w',`${esc(x.k)}: ostatnia faktura z ${dP(x.d)}, ${x.n} dni temu. Zwykle co ${x.m} ${plN(x.m,'dzień','dni','dni')}. Wczytaj brakujące.`,['go','Faktury','data-t="invo"']);
  {const f=daysAgo(14),F=ordFav(),n=[...P.values()].filter(p=>(!F||p.fav)&&needOf(p)>0&&stockOf(p).d>=f).length;if(n)add('w',`<b>${n}</b> ${plN(n,'produkt','produkty','produktów')} poniżej minimum, stan liczony w ostatnich 14 dniach.`,['go','Zamówienia','data-t="orders"'])}
  if(role==='manager'&&+T.slice(8)<=12){const m=mAdd(T.slice(0,7),-1);if(!(salesN(m)>0)&&buyM(m).f>0)add('',`Wpisz sprzedaż kuchni za ${mName(m)}, a policzę food cost całego miesiąca.`,['go','Wynik miesiąca','data-t="wyn"'])}
  if(hi.length)add('r',`<b>${hi.length}</b> ${plN(hi.length,'danie ma','dania mają','dań ma')} food cost powyżej celu: ${hi.slice(0,4).map(x=>esc(x.r.name)+' ('+x.fc.toFixed(0)+'%)').join(', ')}${hi.length>4?'…':''}`,['fcGo','Co zrobić','data-k="hi"']);
  if(ups.filter(x=>x.pct>=5).length)add('r',`Koszt <b>${ups.filter(x=>x.pct>=5).length}</b> ${plN(ups.filter(x=>x.pct>=5).length,'dania','dań','dań')} wzrósł o 5% lub więcej od ${dP(BASE)}, bez sezonowych. Tabela niżej.`);
  {const iv=invList(),li=iv.length?iv[iv.length-1].d:null;if(li&&gapDays(li,T)>7&&gapDays(li,T)<60)add('w',`Ostatnia inwentaryzacja: <b>${esc(li)}</b> (${gapDays(li,T)} dni temu).`,['go','Inwentaryzacja','data-t="inv"']);const m0=T.slice(0,7),wv=Object.values(X2.waste).filter(x=>(x.d||'').startsWith(m0)).reduce((s,x)=>s+(x.value||0),0);if(wv>0)add('',`Straty w tym miesiącu: <b>${money(wv)}</b>.`,['go','Straty','data-t="waste"'])}
+ if(bfWait())add('w','Kopia danych w folderze czeka na jedno kliknięcie.',['bfNow','Zapisz kopię']);
  const bk=bkDate();if((P.size||RECIPES.length)&&(!bk||gapDays(bk,T)>14))add('w',bk?`Ostatnia kopia danych na dysku: <b>${dP(bk)}</b>, ponad dwa tygodnie temu.`:'Nie pobrano jeszcze kopii danych.',['bk','Pobierz kopię']);
  if(role==='manager'){const T2=fcTodo(),n=todoN(T2),c=fcCheck().length;if(n||c)add(n?'w':'',`Food cost: ${[n?`do uzupełnienia <b>${n}</b>`:'',c?`do sprawdzenia <b>${c}</b>`:''].filter(Boolean).join(', ')}. ${T2.no.length?plN(T2.no.length,'Jedna receptura nie ma',T2.no.length+' receptury nie mają',T2.no.length+' receptur nie ma')+' gramatur.':''}`,['fcGo','Pokaż',`data-k="${n?'todo':'chk'}"`])}
  if(nopr.length)add('w',`<b>${nopr.length}</b> ${plN(nopr.length,'danie ma','dania mają','dań ma')} policzony koszt, ale bez ceny w menu.`,['go','Karta menu','data-t="menu"']);
