@@ -85,7 +85,7 @@ const DPL=['poniedziałki','wtorki','środy','czwartki','piątki','soboty','nied
 const RZO='Liczbę osób na zmianie ustawisz niżej: „Obsada w tygodniu”.';
 /* jedna część zdania → lista czynności albo powód, czemu nie */
 function rzCl(T,cx){const{q,l}=cx,ids=q.order.filter(p=>q.team[p]),A=[],P1=[],S1=[],K1=[];
-  for(const t of T)t.j=t.n!=null?String(Math.round(t.n*100)/100):t.z;
+  for(const t of T){t.j=t.p?'@':t.n!=null?String(Math.round(t.n*100)/100):t.z;if(t.p){t.u=1;if(!P1.includes(t.p))P1.push(t.p)}}
   let J,off;const re=()=>{let p=0;off=T.map(t=>{const x=p;p+=t.j.length+1;return x});J=T.map(t=>t.j).join(' ')};re();
   const use=(a,b)=>{for(let k=0;k<T.length;k++)if(off[k]>=a&&off[k]<b)T[k].u=1},hit=k=>{const o=[...J.matchAll(RZD[k])];for(const m of o)use(m.index+m[1].length,m.index+m[0].length);return o.length>0};
   /* rodzaje zmian po nazwie z ustawień, np. „wychodzi pierwszy” */
@@ -107,7 +107,7 @@ function rzCl(T,cx){const{q,l}=cx,ids=q.order.filter(p=>q.team[p]),A=[],P1=[],S1
   T.forEach(t=>{if(/^(miedzy|между|між|po|после|przed|od|do|с|до)$/.test(t.z))t.u=1});
   const own=P1.length>0||S1.length>0;let ps=P1.slice(),st=S1.slice();if((F.ALL||F.KUCH)&&!own){const z=F.KUCH&&!F.ALL?q.st.find(s=>/^piz/.test(nk(s.n)))?.k:'';ps=ids.filter(p=>!z||skOf(q,p)[z]!==1)}const al=F.ALL||F.KUCH;if(F.ELSE&&!own)ps=ids.filter(p=>!cx.seen.has(p));if(!own&&!al&&!F.ELSE&&cx.sub){ps=cx.sub.p.slice();st=cx.sub.s.slice()}
   const who=()=>[...new Set([...ps,...st.flatMap(s=>ruP(q,{s}))])],sub={p:ps,s:st};if(own||al||F.ELSE){cx.sub=sub;for(const p of who())cx.seen.add(p)}
-  const ru=(o)=>A.push({k:'ru',r:{p:o.p||ps,...(o.s||!o.p&&st[0]?{s:o.s||st[0]}:{}),w:'',...o,...(w.length?{d:w}:{})}}),no=!ps.length&&!st.length,need=x=>no?(cx.err='Napisz, kogo to dotyczy: imię albo stanowisko.',true):false,each=f=>{for(const p of who())A.push(f(p))};
+  const ru=(o)=>A.push({k:'ru',r:{p:o.p||ps,...(o.s||!o.p&&st[0]?{s:o.s||st[0]}:{}),w:'',...o,...(w.length?{d:w}:{})}}),no=!ps.length&&!st.length,need=x=>no?(cx.err='Napisz, kogo to dotyczy: imię albo stanowisko.',true):!who().length?(cx.err='Nikt nie ma jeszcze głównego miejsca: '+st.map(s=>stl(q,s)).join(', ')+'. Zaznacz to w „Kto gdzie może pracować”.',true):false,each=f=>{for(const p of who())A.push(f(p))};
   const soft=F.USU||!F.ALW&&!F.ONLY&&!F.NEV,neg=F.NEG||F.CANT,rel=/(?:tylko|jedynie|wylacznie|только|лишь|лише|тільки)(?: (?:razem|w parze|вместе|в паре|разом))? (?:z|ze|с|со|з|із)(?: (?:kims|кем-то|кимось))?(?: (?:z|из|з))? @/.test(J),nrel=/(?:nie|не|ні)(?: (?!z |ze |с |со |з )\S+){0,2} (?:z|ze|с|со|з|із) @/.test(J)&&at.length>1;
   const EN=tyA(q).filter(t=>t.e[0]==='end').map(t=>t.k).join(''),beg=[...new Set(q.tpl.filter((t,i)=>t.length&&(!w.length||w.includes(i))).map(t=>Math.min(...t.map(s=>s.h))))].sort((a,b)=>a-b),lst=[...new Set(q.tpl.filter((t,i)=>t.length&&(!w.length||w.includes(i))).map(t=>Math.max(...t.map(s=>s.h))))].sort((a,b)=>a-b);
   const N=Q.find(x=>x.u==='o'),qd=Q.find(x=>x.u!=='o');
@@ -163,12 +163,14 @@ function rzCl(T,cx){const{q,l}=cx,ids=q.order.filter(p=>q.team[p]),A=[],P1=[],S1
   return A}
 
 /* czy ten kawałek po przecinku ma własną treść, czy to dalszy ciąg listy */
-const rzLst=(T,q,ids)=>T.every(t=>STOPN.has(t.z)||/^[,;-]$/.test(t.z)||DAYN.some(x=>x.test(t.z))||whoN(t.r,ids).length||statN(t.r,q));
+const rzLst=(T,q,ids)=>T.every(t=>t.p||STOPN.has(t.z)||/^[,;-]$/.test(t.z)||DAYN.some(x=>x.test(t.z))||whoN(t.r,ids).length||statN(t.r,q));
 function rzLine(src,l,sub){const q=L(l),ids=q.order.filter(p=>q.team[p]),T=rzTok(src),cx={q,l,sub:sub||null,seen:new Set,err:'',amb:null},C=[[]],PRE=/^(na|o|na|od|do|po|przed|miedzy|в|на|к|с|до|от|после|между|о|w|we|у|з|від|nie|не|tylko|только|zwykle|обычно)$/;
-  T.forEach((t,k)=>{const c=C[C.length-1];if(/^(,|;|a|ale|natomiast|zas|а|но|зато|проте|але)$/.test(t.z)&&!(t.z==='a'&&T.slice(Math.max(0,k-3),k).some(x=>/^(miedzy|между|між)$/.test(x.z))))C.push([]);
+  /* imię z dużej litery ma pierwszeństwo przed słownikiem: Max to osoba, „max 5 dni” to limit; „Alę” to nie „ale” */
+  T.forEach((t,k)=>{if(!/^\p{Lu}/u.test(t.r)||t.n!=null||T[k+1]?.n!=null&&zk(t.r) in{max:1,maks:1})return;const n=nk(t.r),w=ids.filter(p=>nm(p).split(/\s+/).some(x=>nk(x).length>1&&formN(n,nk(x))<9));if(w.length===1)t.p=w[0]});
+  T.forEach((t,k)=>{const c=C[C.length-1];if(!t.p&&/^(,|;|a|ale|natomiast|zas|а|но|зато|проте|але)$/.test(t.r.toLowerCase())&&!(t.z==='a'&&T.slice(Math.max(0,k-3),k).some(x=>/^(miedzy|между|між)$/.test(x.z))))C.push([]);
     else if(/^(i|oraz|и|та|і)$/.test(t.z)&&c.length&&T[k+1]&&(/^(przychodz|zaczyn|koncz|zamyka|otwiera|pracuj|приход|начина|заканчива|закрыва|открыва|работа|уход)/.test(T[k+1].z)||/^(nie|не)$/.test(T[k+1].z)&&T[k+2]&&!/^(z|ze|с|со|razem|вместе)$/.test(T[k+2].z))&&!rzLst(c,q,ids))C.push([]);else c.push(t)});
   /* samo imię, sam dzień albo goła liczba należą do sąsiedniej części */
-  const M=[],nam=t=>!STOPN.has(t.z)&&t.n==null&&(whoN(t.r,ids).length>0||!!statN(t.r,q)),num=c=>c.every(t=>t.n!=null||t.dm||STOPN.has(t.z)&&!PRE.test(t.z)||MONN.some(x=>x.test(t.z))||nam(t));
+  const M=[],nam=t=>!!t.p||!STOPN.has(t.z)&&t.n==null&&(whoN(t.r,ids).length>0||!!statN(t.r,q)),num=c=>c.every(t=>t.n!=null||t.dm||STOPN.has(t.z)&&!PRE.test(t.z)||MONN.some(x=>x.test(t.z))||nam(t));
   for(const c of C.filter(c=>c.length)){const lst=rzLst(c,q,ids),bare=c[0].n!=null&&!c[0].hm||!!c[0].dm,p=M[M.length-1],own=c.some(nam),but=/^(oprocz|procz|poza|кроме|окрім|крім)$/.test(c[0].z)||/^(za|за|z)$/.test(c[0].z)&&/^(исключением|wyjatkiem)$/.test(c[1]?.z||'');
     if(p&&(but||p.open===1||lst||p.open===2&&bare&&!own||bare&&!own&&num(c))){p.t.push({r:',',z:','},...c);if(!lst)p.open=0}else M.push({t:c,open:lst?1:num(c)?2:0})}
   const acts=[];for(const m of M){cx.err='';const a=rzCl(m.t,cx);acts.push(...a);if(cx.err&&!a.length)break;if(cx.amb)break}
@@ -206,9 +208,9 @@ function rzWarn(a){const q=L(ui.l);if(a.k==='ru'&&a.r.t==='hr'){const J=[0,1,2,3
   if(a.k==='tm'&&a.f==='from'&&!rzH(q).some(h=>h>=a.v))return'W obsadzie nie ma zmiany od '+fH(a.v)+' albo później.';return''}
 /* zapis: nowa zasada godzin zastępuje dawną o tych samych osobach i dniach */
 function rzOne(a){const q=L(ui.l),y=typeof a.p==='string'?S.people[a.p]:null,t=typeof a.p==='string'?q.team[a.p]:null;
-  if(a.k==='ru'){const r=cl(a.r);if(r.t==='hr'){for(const e of q.ru)if(e.t==='hr'&&rzSame(e,r)){if(r.h?.length)delete e.h;if(r.x?.length)delete e.x}const e=q.ru.find(e=>e.t==='hr'&&rzSame(e,r)&&!e.soft===!r.soft&&(e.h?.length||e.x?.length));if(e){if(r.h)e.h=r.h;if(r.x)e.x=r.x;return}q.ru=q.ru.filter(e=>e.t!=='hr'||e.h?.length||e.x?.length||!rzSame(e,r))}else if(q.ru.some(e=>e.t===r.t&&(e.a||'')===(r.a||'')&&(e.w||'')===r.w&&(e.n||1)===(r.n||1)&&rzSame(e,r)))return;r.id='r'+Date.now().toString(36)+(rzOne.n=(rzOne.n||0)+1);q.ru.push(r)}
+  if(a.k==='ru'){const r=cl(a.r);q.ru=q.ru.filter(e=>ruOk({...e,p:ruP(q,e)}));if(r.t==='hr'){for(const e of q.ru)if(e.t==='hr'&&rzSame(e,r)){if(r.h?.length)delete e.h;if(r.x?.length)delete e.x}const e=q.ru.find(e=>e.t==='hr'&&rzSame(e,r)&&!e.soft===!r.soft&&(e.h?.length||e.x?.length));if(e){if(r.h)e.h=r.h;if(r.x)e.x=r.x;return}q.ru=q.ru.filter(e=>e.t!=='hr'||e.h?.length||e.x?.length||!rzSame(e,r))}else if(q.ru.some(e=>e.t===r.t&&(e.a||'')===(r.a||'')&&(e.w||'')===r.w&&(e.n||1)===(r.n||1)&&rzSame(e,r)))return;r.id='r'+Date.now().toString(36)+(rzOne.n=(rzOne.n||0)+1);q.ru.push(r)}
   else if(a.k==='nd'){const n=a.only?[0,1,2,3,4,5,6].filter(j=>!a.only.includes(j)):[...new Set([...(y.nd||[]),...a.add])].sort();if(n.length)y.nd=n;else delete y.nd}
-  else if(a.k==='wd')for(const j of a.d)if(j<7)(y.wd??={})[j]=a.v;
+  else if(a.k==='wd'){for(const j of a.d)if(j<7)(y.wd??={})[j]=a.v}
   else if(a.k==='lim')y[a.f]=a.v;else if(a.k==='rng'){if(a.lo==null&&a.hi==null){t.goal=Math.min(31,a.g);if(t.use)delete t.use}else rngSet(a.p,t,a,a.m)}
   else if(a.k==='tm')t[a.f]=a.v;else if(a.k==='use')t.use=a.v;else if(a.k==='ry')y.ry=a.v;else if(a.k==='emp')y[a.f]=a.v;
   else if(a.k==='off')for(const d of a.d)setOff(d,a.p,a.v);else if(a.k==='pos')t.pos=rzPos(a);

@@ -30,6 +30,10 @@ Grafik, ustawienia lokalu: `st` stanowiska `{k,n,need,end,x}`, `ty` rodzaje zmia
 
 Zmiana w grafiku `{p,h,e,a,q,k}`: rodzaj, przyjście, planowane i prawdziwe wyjście, niepotwierdzona, `k:1` = wpisana ręcznie albo zostawiona (kropka). `day[dzień][lokal].k` = cały dzień zostaje tak, jak jest (kłódka). Automat (`runAuto`) nie rusza ani jednych, ani drugich, a okno „Ułóż grafik” pozwala układać tylko dni od dziś. Przed każdym układaniem `wrAdd` zapisuje poprzedni stan do `graf/wersje` (osiem ostatnich), `wrDlg` przywraca wybrane dni z nich albo z kopii dziennej.
 
+Zasady ekipy `locs[lokal].ru`: `{id,t,p,s,w,d,n,a,soft,h,x}`. `t`: any | max | with | hr (godziny przyjścia: `h` = zwykle, `x` = tylko wyjątkowo, godzina albo `[od,do]`); `p` = osoby, `s` = stanowisko (wszyscy, którzy mają tam główne miejsce); `d` = dni 0–6, 7 = święto; `soft` = jeśli się da. Osoba: `mn`/`cap` = najmniej/najwięcej zmian (`'*'` każdy miesiąc albo `RRRR-MM`), `sr` = dni z rzędu, `nd` z 7 = święta, `al` = inne imiona. Zdania rozumie `21b-grafik-zdania.js` (`rzParse` → lista czynności, `rzTxt` = jak zrozumiał, `rzOne` = zapis): słowniki `RZD`, `VARN` (zdrobnienia), `SYNN` (stanowiska). Czego nie rozumie, to mówi; nowe zdania dopisuj do `ZDANIA` w testach.
+
+Automat ma trzy tryby: tylko wolne miejsca, od nowa i `keep` = popraw to, co łamie zasady (każda wymiana kosztuje `KC`, więc zmienia się jak najmniej). Kilka grafików: `locs` to kuchnia, drugi lokal albo `kind:'sala'` (kelnerzy, `nw:1` = poza wynikiem miesiąca). Grafiki ze wspólnymi ludźmi (`linkL`) układają się razem. Miesiąc zatwierdza się osobno: `pl` = lokal → data, `pubOf`, `pubSet`; w `graf/ekipa` osoba ma wtedy `c` = swoje zatwierdzone miesiące.
+
 ## Kilka restauracji
 
 Każda ma osobne dokumenty (`restaurant_id`), jedno konto może należeć do wielu. Karta przeglądarki pamięta swoją restaurację (`sbSes`), pamięć telefonu dzieli `dkey()`.

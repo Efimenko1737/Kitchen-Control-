@@ -102,7 +102,7 @@ const srOf=p=>P(p).sr||S.set.streak,capOf=(p,m)=>{const c=P(p).cap;return c?.[m]
 /* ile zmian w miesiącu chce ta osoba: „18”, „22-24”, „do 12”, „od 10” */
 const rngT=(p,g)=>{const a=P(p).mn?.['*'],b=P(p).cap?.['*'];return a!=null&&b!=null?(a===b?String(a):a+'-'+b):b!=null?'do '+b:a!=null?'od '+a:g==null?'':String(g)};
 const rngP=x=>{const m=/^\s*(do|od|max|min)?\s*(\d{1,2})\s*(?:(?:-|–|do)\s*(\d{1,2}))?\s*$/i.exec(x||'');if(!m)return null;const a=+m[2],b=m[3]!=null?+m[3]:null,w=(m[1]||'').toLowerCase();if(a>31||b!=null&&(b>31||b<a))return null;return b!=null?{lo:a,hi:b,g:Math.round((a+b)/2)}:w==='do'||w==='max'?{hi:a,g:a}:w?{lo:a,g:a}:{g:a}};
-const rngSet=(p,t,r,m='*')=>{const y=S.people[p],one=(f,v)=>{const c=y[f]??={};if(v==null)delete c[m];else c[m]=v;if(!Object.keys(c).length)delete y[f]};one('mn',r.lo);one('cap',r.hi);if(m==='*'&&t&&!t.use)t.goal=r.g};
+const rngSet=(p,t,r,m='*')=>{const y=S.people[p],one=(f,v)=>{const c=y[f]??={};if(v==null)delete c[m];else c[m]=v;if(!Object.keys(c).length)delete y[f]};/* nowe życzenie na stałe zastępuje dawne limity na bieżący i następne miesiące */if(m==='*'&&(r.lo!=null||r.hi!=null))for(const f of['mn','cap'])for(const k in y[f]||{})if(k!=='*'&&k>=ym(today()))delete y[f][k];one('mn',r.lo);one('cap',r.hi);if(m==='*'&&t&&!t.use)t.goal=r.g};
 const streak=(p,d)=>{let n=0;while(works(p,d)&&n<40){n++;d=add(d,-1)}return n};
 const restBefore=(p,d,h)=>{const w=works(p,add(d,-1));return w?24+h-w.end:99};
 const names=a=>(a||[]).map(nm).join(' lub ');
@@ -205,7 +205,7 @@ function auto(ls,from,to,fresh,sd,keep){
   const pc=n=>{const w=wrk[n],z=lim[n],fc=FA.map(()=>0);let c=0,run=0,cnt=0,we=0,hh=z.h0,wc=0,cw=-1;for(let i=1;i<nX;i++){const a=w[i];if(z.wk&&wi[i]!==cw){if(cw>=w0&&wc>z.wk)c+=120*(wc-z.wk);cw=wi[i];wc=0}
       if(a){wc++;run++;if(run>z.sr)c+=90;const b=w[i-1];if(b){const r=24+a.h-b.e;if(r<S.set.rest)c+=80+8*(S.set.rest-r)}else if(!w[i+1])c+=1.2;if(i>=i0&&i<=i1){cnt++;if(wk[i])we++;if(a.y>=0){const g=fi[a.y][a.p];if(g!==undefined)fc[g]++}if(z.mh&&inMo[i])hh+=a.e-a.h}}else{if(run&&w[i+1])c+=.7;run=0;if(z.ry&&i>=i0&&i<=i1&&z.ry[i])c+=3}}
     if(z.wk&&cw<=w1&&wc>z.wk)c+=120*(wc-z.wk);if(z.mh&&hh>z.mh)c+=20+12*(hh-z.mh);if(z.we){let f=0;for(const i of sat)if(!w[i]&&!w[i+1])f++;if(f<z.we)c+=70*(z.we-f)}
-    c+=bal*1.6*(cnt-goal[n])**2;if(cap[n]!=null&&cnt>cap[n])c+=90*(cnt-cap[n])**2;if(lb[n]&&cnt<lb[n]-.5)c+=25*(lb[n]-cnt)**2;if(main[n]){c+=bal*.5*(we-goal[n]*nW/tot)**2;for(let g=0;g<fc.length;g++){const x=FA[g];if(x.c[n])c+=bal*.25*(fc[g]-x.c[n]*x.n/x.s)**2}}return c};
+    c+=bal*1.6*(cnt-goal[n])**2;if(cap[n]!=null&&cnt>cap[n])c+=90*(cnt-cap[n])**2;if(lb[n]&&cnt<lb[n]-.5)c+=60*(lb[n]-cnt)**2;if(main[n]){c+=bal*.5*(we-goal[n]*nW/tot)**2;for(let g=0;g<fc.length;g++){const x=FA[g];if(x.c[n])c+=bal*.25*(fc[g]-x.c[n]*x.n/x.s)**2}}return c};
   const setW=(k,n)=>{const o=slots[k];if(o.who>=0)wrk[o.who][o.i]=null;o.who=n;if(n>=0)wrk[n][o.i]={h:o.h,e:o.e,p:o.p,y:o.y}};
   const key=o=>o.y*nX+o.i,at=X.map((_,i)=>bd.flatMap(b=>b[i]));let best=null,bc=1e18;
   for(let go=0;go<3;go++){
