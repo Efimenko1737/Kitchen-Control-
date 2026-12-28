@@ -45,13 +45,16 @@
 | 17-akcje | все клики (`data-act`) и поля |
 | 18-baza | Supabase, роли, SQL-дополнение |
 | 18b-konto | новый пароль сотруднику `pwAct`, ошибки с телефонов `erLog` |
-| 19–22 grafik | движок `auto`, экраны, бригада и правила, события; обмен смен `swapC`, новый график `nlDlg`, часы прихода `hrOf`/`hrCost`, утверждение `pubOf`/`pubSet`; обсада весь день `covS`/`covC`/`covD`, причины пустых мест `whyNot`/`whyR`, редкие настройки человека `moreP`; правила владельца 2.0 описаны в `zrodla/README.md`, тест `wytyczne` |
+| 19–22 grafik | движок `auto`, экраны, бригада и правила, события; обмен смен `swapC`, новый график `nlDlg`, часы прихода `hrOf`/`hrCost`, утверждение `pubOf`/`pubSet`; обсада весь день `covS`/`covC`/`covD`, причины пустых мест `whyNot`/`whyR`, редкие настройки человека `moreP`; правила владельца 2.0 описаны в `zrodla/README.md`, тесты `wytyczne` и `odbior` (номера проверок из документа владельца) |
 | 21b-grafik-zdania | правила обычными словами: `rzParse`, словари `RZD`, `VARN`, `SYNN`, запись `rzOne`, поле `rzBox`; новое предложение сначала добавь в `ZDANIA` в тестах |
 | 21c-grafik-notatka | заметка владельца целиком: `rzParse` (места, строки), `rzNote` (часы, выходные, завтраки, дни перед праздником), `rzStn` (станции в неделю и в выходные), тест `notatka` |
 | 21d-grafik-dyspo | дыспо из WhatsApp: `dyRead` (кто), `dyBody` (дни, часы, «в другие дни не может»), `dyTok` (слова → знаки, словарь `DYK`), запись `dySave`, что не сходится `dyBad`; новое сообщение сначала добавь в `DYS` в тестах |
 | 20b-grafik-powiad | кто ещё не знает об изменениях `pwDiff`, отправка `pwSend`, кто посмотрел `pwSn` |
 | 20d-grafik-razem | obie kuchnie albo obie sale w jednej tabeli: dane `razT`, obrazek `razP`, Excel `razX`, który grafik z którym `razL` |
-| 20c-grafik-wersje | прежние версии графика `wrAdd`, `wrDlg`; ручные смены с `k:1` и дни с `day.k` автомат не трогает |
+| 20c-grafik-wersje | прежние версии графика `wrAdd`, `wrDlg`; ручные смены с `k:1` и дни с `day.k` автомат не трогает; история «кто и когда менял» `dzAdd`, `dzH` |
+| 20e-grafik-raport | вкладка Raport: места по шаблону `plM`, `pusteL`, оценка `ocena`, до расчёта `raPrzed`, после `raPo`, доказанный минимум пустых мест `dowod`, короткий отдых `krotko`, Excel `raX`; расчёт на копии `probuj` |
+| 20f-grafik-zastepstwo | «Ktoś nie przyjdzie»: окно `zaDlg`, поиск `zaLicz`, кто может и почему нет `zaKto`, запись `zaPut` только после подтверждения |
+| 20g-grafik-warianty | варианты A/B/C: `warDlg`, `warLicz`, показатели `miary` |
 
 Разметка `strona.html`, стили `styl.css`, график `grafik.html` (отдельный shadow DOM). Структура данных: `zrodla/README.md`.
 

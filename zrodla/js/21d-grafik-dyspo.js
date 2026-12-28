@@ -27,8 +27,8 @@ function dyTok(raw,m,o){const n=inM(m).length,mo=+m.slice(5),okH=v=>v>=5&&v<=24,
   /* słowa */
   s=s.replace(/<[^>]*>|([,;:!?()"„”'*/+])/g,(a,q,i)=>!q||q===':'&&/\d:\d/.test(s.slice(i-1,i+2))?a:' '+q+' ');for(const k in DYK)s=s.replace(DYK[k],'$1<'+k+'>');
   s=s.replace(/([ -])([\p{L}']+)(?= |-|$)/gu,(a,q,w)=>{const j=DAYN.slice(0,7).findIndex(r=>r.test(w));return j<0?a:q+'<T'+j+'>'}).replace(/<S>/g,'<T5,6>').replace(/<Y>/g,'<T0,1,2,3,4>').replace(/(?:(?:od|z|с|від) )?<T(\d)> ?(?:-|do|до|по) ?<T(\d)>/g,(a,x,y)=>+x<+y?'<T'+Array.from({length:y-x+1},(_,i)=>+x+i).join(',')+'>':a);
-  /* przedziały dni; „od 18 do 29” to dni, gdy wcześniej w tym zdaniu nie ma daty ani dnia tygodnia */
-  s=s.replace(/<L> ?(?:-|do|до|по) ?<M(\d+)>/g,(a,y)=>R(1,+y)).replace(/<M(\d+)> ?(?:-|do|до|по) ?<P>/g,(a,x)=>R(+x,n)).replace(/ (?:od|z|с|со|від) <M(\d+)> (?:do|по|до) <M(\d+)>/g,(a,x,y)=>+x<+y?' '+R(+x,+y):a).replace(/ (?:od|z|с|від) (\d{1,2}) (?:do|по|до) (?:<M(\d+)>|(\d{1,2})(?![\d:.]))/g,(a,x,q,y,i)=>{const e=+(q||y),b=s.slice(0,i).trim(),hrs=(/<[DMTC]|\d/.test(b)?!/<U>/.test(s)&&!/ (?:i|oraz|и|та|і)$/.test(b)&&!(/,$/.test(b)&&/<[WX]>/.test(s)):/^ :/.test(s.slice(i+a.length)));return +x<e&&e<=n&&(q||e>24||+x<5||!hrs)?' '+R(+x,e):okH(+x)&&okH(e)&&+x<e?' <H'+x+','+e+'>':a});
+  /* przedziały dni; „od 18 do 29” to dni, gdy wcześniej w tym zdaniu nie ma daty ani dnia tygodnia. pH = gdzie skończyły się godziny: „od 10 do 14 i od 18 do 22” to dwa odcinki */
+  let pH=-1;  s=s.replace(/<L> ?(?:-|do|до|по) ?<M(\d+)>/g,(a,y)=>R(1,+y)).replace(/<M(\d+)> ?(?:-|do|до|по) ?<P>/g,(a,x)=>R(+x,n)).replace(/ (?:od|z|с|со|від) <M(\d+)> (?:do|по|до) <M(\d+)>/g,(a,x,y)=>+x<+y?' '+R(+x,+y):a).replace(/ (?:od|z|с|від) (\d{1,2}) (?:do|по|до) (?:<M(\d+)>|(\d{1,2})(?![\d:.]))/g,(a,x,q,y,i)=>{const e=+(q||y),b=s.slice(0,i).trim(),hrs=pH>=0&&/^ ?(?:i|oraz|и|та|і|,)$/.test(s.slice(pH,i))?okH(+x)&&okH(e)&&!q:(/<[DMTC]|\d/.test(b)?!/<U>/.test(s)&&!/ (?:i|oraz|и|та|і)$/.test(b)&&!(/,$/.test(b)&&/<[WX]>/.test(s)):/^ :/.test(s.slice(i+a.length)));return +x<e&&e<=n&&(q||e>24||+x<5||!hrs)?' '+R(+x,e):okH(+x)&&okH(e)&&+x<e?(pH=i+a.length,' <H'+x+','+e+'>'):a});
   s=s.replace(/(?:<M(\d+)>|([^\d.:,>])(\d{1,2})) ?- ?(?:<M(\d+)>|(\d{1,2})(?![\d:]))/g,(a,x,b='',x1,y,y1,i)=>{const p=+(x||x1),q=+(y||y1);return !x&&!y&&okH(p)&&okH(q)&&p<q&&/<[TC][\d,]*> ?:? ?$/.test(s.slice(0,i+1))?b+'<H'+p+','+q+'>':p>=1&&q<=n&&p<q?b+R(p,q):a});
   /* „od 14”, „o 15”, „na 14”, „po 16”, „do 18”, „godz. 14”; „od 4” i „od 17.01” to dzień */
   s=s.replace(/ (od|po|do|с|со|до|від|після|после) <M(\d+)>/g,(a,k,d)=>k==='do'||k==='до'?' <B'+d+'>':(k==='po'||k==='после'||k==='після')&&+d<n?' <A'+(+d+1)+'>':' <A'+d+'>');
@@ -46,10 +46,11 @@ function dyBody(b,m,def){const n=inM(m).length,A=Array.from({length:n},(_,i)=>i+
   for(const[raw,T,o]of Q){
     const C=[];let c,sep=',',last='';const nw=q=>{c={d:[],h:null,p:'',q};C.push(c)};nw(true);
     T.forEach((t,i)=>{const nx=T.slice(i+1).find(y=>y.k!==','&&y.k!=='&');if(t.k===','||t.k==='&'){sep=t.k;return}
+      /* „rano do 12”: pora z godziną obok jest jasna */if(t.k==='Q'&&(nx?.k==='H'||last==='H'))return;
       if(t.k==='K'){if(c.d.length||c.p||c.h||c.r)nw(true);c.k=true;last='K';sep=' ';return}
       if(t.k==='|'){if(nx?.k!=='H'&&(c.d.length||c.p||c.h||c.r))nw(true);return}
       if('DABT'.includes(t.k)){if(c.k||c.d.length&&(c.h&&!c.hf||c.post||t.k==='T'&&last!=='T'&&c.d.some(y=>y.k==='T')))nw(false);c.d.push({...t,s:c.d.length?sep:','})}
-      else if(t.k==='H'){if(c.h&&sep==='&'&&last==='H')return;if(c.h&&c.h[1]==null&&t.v[0]==null)c.h=[c.h[0],t.v[1]];else{if(c.h)nw(false);c.h=t.v;c.hf=!c.d.length;c.inv=last==='X'||last==='W'}}
+      else if(t.k==='H'){/* dwa odcinki jednego dnia: „10-14 i 18-22”, „do 12 i od 18” */if(c.h&&last==='H'&&(sep==='&'||sep===',')&&c.h.length<3&&c.h[1]!=null&&t.v[0]!=null&&t.v[0]>=c.h[1]){c.h=[...c.h,...t.v];return}if(c.h&&sep==='&'&&last==='H')return;if(c.h&&c.h[1]==null&&t.v[0]==null)c.h=[c.h[0],t.v[1]];else{if(c.h)nw(false);c.h=t.v;c.hf=!c.d.length;c.inv=last==='X'||last==='W'}}
       else if('UWXFG'.includes(t.k)){const k=t.k==='G'?'F':t.k;if(t.k==='G')c.g=true;if(c.p&&c.p!==k&&(c.d.length||c.h))nw(false);c.p=k;if(c.d.length)c.post=true}
       else if(t.k==='R'){if(c.d.length||c.h)nw(false);c.r=true}
       else if(t.k==='E'){const k=c.p||hdr||pol;nw(false);c.p=neg(k)?'F':'W'}

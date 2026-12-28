@@ -94,8 +94,9 @@ let av={};const avIx=()=>{av={};for(const[u,x]of Object.entries(X2.avail||{}))if
 const mOff=(d,p)=>Mr(ym(d)).off?.[d]?.[p]||'',avOff=(d,p)=>{const x=av[p],v=x?.d?.[d];if(!v||v==='H')return'';const s=x.st?.[d];return s==='N'?'':s==='P'?'P':v};
 const off=(d,p)=>{const m=mOff(d,p);return m==='A'?'':m||avOff(d,p)};
 /* godziny: najpierw to, co wpisał szef na ten dzień (hw), potem kucharz, na końcu stałe godziny w dniu tygodnia */
-const winM=(d,p)=>Mr(ym(d)).hw?.[d]?.[p]||null,winA=(d,p)=>{const x=av[p];return x?.d?.[d]==='H'&&x.st?.[d]!=='N'&&!mOff(d,p)?x.h?.[d]||null:null},win=(d,p)=>winM(d,p)||winA(d,p)||P(p).wd?.[dow(d)]||null,winT=w=>w?(w[0]!=null?'od '+fh(w[0]):'')+(w[0]!=null&&w[1]!=null?' ':'')+(w[1]!=null?'do '+fh(w[1]):''):'';
-const fits=(p,d,h,e)=>{const w=win(d,p);return!w||(w[0]==null||h>=w[0])&&(w[1]==null||e<=w[1])};
+const winM=(d,p)=>Mr(ym(d)).hw?.[d]?.[p]||null,winA=(d,p)=>{const x=av[p];return x?.d?.[d]==='H'&&x.st?.[d]!=='N'&&!mOff(d,p)?x.h?.[d]||null:null},win=(d,p)=>winM(d,p)||winA(d,p)||P(p).wd?.[dow(d)]||null,/* godziny jednego dnia mogą mieć przerwę: [od, do, od, do] to dwa odcinki, a [18, 12] (od późniejsze niż do) znaczy: do 12 i znowu od 18. Zmiana musi się zmieścić w jednym odcinku */
+segW=w=>!w?[]:w.length>2?[[w[0],w[1]],[w[2],w[3]??null]]:w[0]!=null&&w[1]!=null&&w[0]>w[1]?[[null,w[1]],[w[0],null]]:[[w[0],w[1]]],winT=w=>segW(w).map(([a,b])=>(a!=null?'od '+fh(a):'')+(a!=null&&b!=null?' ':'')+(b!=null?'do '+fh(b):'')).join(' i ');
+const inW=([a,b],h,e)=>(a==null||h>=a)&&(b==null||e<=b),fits=(p,d,h,e)=>{const w=win(d,p);return!w||segW(w).some(x=>inW(x,h,e))},/* najwcześniejsza godzina nie przed h, o której ta osoba może przyjść */winH=(d,p,h)=>{const g=segW(win(d,p));if(!g.length||g.some(x=>inW(x,h,h+.01)))return h;const a=g.map(x=>x[0]).filter(x=>x!=null&&x>h);return a.length?Math.min(...a):h};
 const setOff=(d,p,v)=>{const a=avOff(d,p);if(v)putWin(d,p,null);putOff(d,p,v===a?'':v||(a?'A':''))};
 /* w = [od, do]: może tylko część dnia. Godziny zastępują wolne, a wolne kasuje godziny */
 function putWin(d,p,w){const m=M(ym(d));if(w)((m.hw??={})[d]??={})[p]=w;else if(m.hw?.[d]){delete m.hw[d][p];if(!Object.keys(m.hw[d]).length)delete m.hw[d]}}
@@ -183,7 +184,7 @@ function monthly(l,m){const o=[],q=L(l),D=inM(m),last=D[D.length-1],pel=D.every(
   {let n=0,ok=0;const z={};for(const d of D){const s=sh(d,l)[p],g=s&&!s.k&&hrOf(q,p,dip(d,p));if(!g||!g.h.length||!tplOf(d,l).some(z=>hIn(g.h,z.h)))continue;n++;const c=hrCost(g,s.h);if(c<3)ok++;else if(c<75)z[s.h]=(z[s.h]||0)+1}if(Object.keys(z).length)o.push({v:'w',x:nm(p)+': w swoich godzinach '+ok+' z '+pl(n,'zmiany','zmian','zmian')+', inaczej: '+Object.keys(z).sort((a,b)=>a-b).map(h=>fH(+h)+' ('+z[h]+')').join(', ')+'.',p,d:last})}}return o}
 works.any=(p,m)=>inM(m).some(d=>works(p,d));
 function checks(l,m){if(!any(l,m))return [];const A=span(m).flatMap(d=>ym(d)!==m&&!Object.keys(sh(d,l)).length?[]:check(d,l).map(x=>({...x,d}))),G={};for(const x of A)if(x.g)(G[x.g]??=[]).push(x.d);
-  const Z=Object.entries(G).filter(([,D])=>D.length>2);return A.filter(x=>!x.g||G[x.g].length<3).concat(Z.map(([g,D])=>({v:'w',x:g+', '+pl(D.length,'dzień','dni','dni')+': '+D.map(d=>+d.slice(8)).join(', ')+'.',d:D[0]})),monthly(l,m))}
+  const Z=Object.entries(G).filter(([,D])=>D.length>2);return A.filter(x=>!x.g||G[x.g].length<3).concat(Z.map(([g,D])=>({v:'w',g,x:g+', '+pl(D.length,'dzień','dni','dni')+': '+D.map(d=>+d.slice(8)).join(', ')+'.',d:D[0]})),monthly(l,m))}
 
 /* ---------- święta: w dni ustawowo wolne od pracy obsada z szablonu „Święto” (4 osoby) i powiadomienie, gdy kogoś brakuje ---------- */
 function holi(l,a,b){const o=[];for(let d=a;d<=b;d=add(d,1)){const h=holiday(d);if(h){const c=!!day(d,l).c,n=Object.keys(sh(d,l)).length,z=tplOf(d,l).length;o.push({k:d+l,d,l,h:h+(!c&&day(d,l).o!=null?', od '+fH(day(d,l).o)+(L(l).yr?.[d.slice(5)]?.z!=null||Mr(ym(d)).day?.[d]?.[l]?.z!=null?' do '+fH(closeOf(d,l)):''):''),n,z,c,ok:c||n>=z})}}return o}
@@ -197,8 +198,8 @@ function holDlg(b){open(()=>{dlg.innerHTML=`<div class="in">${head('Święto: br
 /* ---------- automat: losowy start i stopniowe poprawianie (symulowane wyżarzanie). ls = lokale układane razem.
    keep = popraw tylko to, co łamie zasady: dzień zachowuje swoje zmiany i godziny, wymieniają się ludzie, każda wymiana kosztuje KC ---------- */
 const KC=4;
-/* limit wpisany osobie („najwyżej”) jest twardy: nad = o ile za dużo, u = ile kosztuje jednostka. Drożej niż puste miejsce bez stanowiska i zasady, więc automat woli zostawić puste */
-const HARD=(nad,u)=>nad>.01?1e4+u*nad:0;
+/* limit wpisany osobie („najwyżej”) jest twardy: nad = o ile za dużo, u = ile kosztuje jednostka. NIE = czego nie wolno: drożej niż cały dzień bez stanowiska, zasady „zawsze ktoś” i kilku ludzi razem (około 14 tys.), więc automat zawsze woli zostawić puste */
+const NIE=4e4,HARD=(nad,u)=>nad>.01?NIE+4*u*nad:0;
 /* team[osoba].use: '' stały, 'F' może też tutaj, 'L' tylko w ostateczności. Cel = łączna liczba zmian, liczony z lokali, gdzie ktoś jest stały. */
 const goalOf=p=>{const T=Object.values(S.locs).map(q=>q.team[p]).filter(t=>t&&!t.use);return T.length&&T.every(t=>t.goal==null)?null:T.reduce((a,t)=>a+(t.goal||0),0)}, cntAll=(p,m)=>inM(m).filter(d=>works(p,d)).length;
 /* rytm pracy: ry = {n: dni pracy, f: dni wolnych, d: pierwszy dzień pracy}; null = bez rytmu */
@@ -214,14 +215,17 @@ const compL=ls=>{const o=[],T=l=>L(l).order.filter(p=>L(l).team[p]&&L(l).team[p]
 const EMPTY=1500,EMG=300,EMC=120;
 const bits=m=>{let n=0;for(;m;m&=m-1)n++;return n};
 /* md = wariant: A mniej awaryjnych, B godziny, C życzenia; w każdym te same granice i ta sama obsada */
-function auto(ls,from,to,fresh,sd,keep,md){
+/* Z = zastępstwo: {need: miejsca po nieobecnej osobie {id,d,l,p,h,e,s}, dni: dni, w których wolno coś przestawić}. Wypełnia tylko te miejsca, a każda cudza zmiana kosztuje KZ, więc przestawia ludzi dopiero wtedy, gdy inaczej zostałoby puste miejsce albo ktoś awaryjnie */
+const KZ=100;
+/* ini = wynik innego układania {put}, od którego się zaczyna: zostaje jego obsada, a poprawia się reszta */
+function auto(ls,from,to,fresh,sd,keep,md,Z,ini){
   const Q=ls.map(L),R=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(sd*7919+17);
-  const kE=md==='A'?2.5:1,kH=md==='B'?2.5:1,kP=md==='C'?2.5:1,rst=+S.set.rest||0;
+  const kE=md==='A'?2.5:1,kH=md==='B'?2.5:1,kP=md==='C'?2.5:1,/* w wariantach nic nie może być ważniejsze od obsady */pusty=EMPTY*(md?3:1),rst=+S.set.rest||0;
   const X=[];for(let d=add(from,-9);d<=add(to,9);d=add(d,1))X.push(d);
   const nX=X.length,i0=9,i1=nX-10,nd=i1-i0+1,DI=X.map(djx),mo=ym(from),ppl=[...new Set(Q.flatMap(q=>q.order.filter(p=>q.team[p])))].slice(0,31),ix=Object.fromEntries(ppl.map((p,n)=>[p,n]));
   const wrk=ppl.map(()=>Array(nX).fill(null)),ex=ppl.map(()=>X.map(()=>[])),wk=X.map(isWk),slots=[],fix=Q.map(()=>X.map(()=>[])),bd=Q.map(()=>X.map(()=>[])),was=Q.map(()=>X.map(()=>[])),bal=keep?.2:1,clo=ls.map(l=>X.map(d=>closeOf(d,l))),lok=ls.map(lokOf);
-  /* zasady: 2000 = musi być ktoś, 1e4 = nie wolno, 60 = lepiej, żeby */
-  const RU=new Map(Q.map(q=>[q,ruAll(q)])),HR=Q.map(q=>q.ru.some(r=>r.t==='hr')?ppl.map(p=>Array.from({length:8},(_,j)=>hrOf(q,p,j))):null),rw=r=>r.soft?60*kP:r.t==='any'?2000:1e4;
+  /* zasady: 2000 = musi być ktoś, NIE = nie wolno, 60 = lepiej, żeby */
+  const RU=new Map(Q.map(q=>[q,ruAll(q)])),HR=Q.map(q=>q.ru.some(r=>r.t==='hr')?ppl.map(p=>Array.from({length:8},(_,j)=>hrOf(q,p,j))):null),rw=r=>r.soft?60*kP:r.t==='any'?2000:NIE;
   const rc=(q,ids,j,w)=>{let c=0;for(const r of RU.get(q))if((r.w||'')===w&&ruOk(r)&&(!r.d?.length||r.d.includes(nj(j))))c+=ruBad(r,ids)*rw(r);return c};
   const memo2=f=>Q.map(q=>{const M=Array.from({length:9},()=>new Map);return(m,j)=>{let v=M[j].get(m);if(v===undefined)M[j].set(m,v=f(q,ppl.filter((_,n)=>m>>>n&1),j));return v}}),
     stC=memo2((q,ids,j)=>{const r=staff(q,ids,needS(q,nj(j)),j);let c=r.c*kE+1500*r.miss.length+rc(q,ids,j,'');for(const p of ids)if(!r.at[p]&&!q.st.some(s=>s.x&&skOf(q,p,j)[s.k]))c+=14;return c}),
@@ -231,24 +235,24 @@ function auto(ls,from,to,fresh,sd,keep,md){
   /* stanowiska obsadzone przez cały czas i nadzór nad pomocą */
   const CV=Q.map((q,y)=>X.map((d,i)=>i<i0||i>i1?[]:covS(d,ls[y]))),NS=Q.map(nadS),OS=Q.map(q=>new Set(q.st.filter(s=>s.oso).map(s=>s.k))),SV=Q.map(q=>Array.from({length:9},(_,j)=>ppl.map(p=>skOf(q,p,j)))),HP=Q.map(q=>Array.from({length:9},(_,j)=>ppl.map(p=>!!q.team[p]&&onlyH(q,p,j))));
   X.forEach((d,i)=>{for(const x in S.locs){const y=ls.indexOf(x);for(const [p,s] of Object.entries(sh(d,x))){if(tyOf(L(x),s.p).man){if(ix[p]!=null)ex[ix[p]][i].push({h:s.h,e:realEnd(d,x,s),lok:lokOf(x)});continue}
-    if(y>=0&&i>=i0&&i<=i1&&fresh&&!s.k&&!day(d,x).k){if(keep)was[y][i].push({p,s});continue}const o={h:s.h,e:realEnd(d,x,s),p:s.p,y};if(ix[p]!=null)wrk[ix[p]][i]=o;if(y>=0)fix[y][i].push({pi:ix[p]??-1,st:tyS(L(x),s.p),...o})}}});
+    if(y>=0&&i>=i0&&i<=i1&&fresh&&!s.k&&!day(d,x).k&&(!Z||Z.dni.has(d))){if(keep)was[y][i].push({p,s});continue}const o={h:s.h,e:realEnd(d,x,s),p:s.p,y};if(ix[p]!=null)wrk[ix[p]][i]=o;if(y>=0)fix[y][i].push({pi:ix[p]??-1,st:tyS(L(x),s.p),...o})}}});
   const rm=(n,i,o)=>!wrk[n][i]&&ex[n][i].every(x=>x.lok===lok[o.y]&&(x.e<=o.h||x.h>=o.e));
-  Q.forEach((q,y)=>{const isG=k=>tyOf(q,k).e[0]==='end';for(let i=i0;i<=i1;i++){const d=X[i],l=ls[y];if(day(d,l).c||day(d,l).k)continue;const left=tplOf(d,l).map(s=>({...s}));
+  Q.forEach((q,y)=>{const isG=k=>tyOf(q,k).e[0]==='end';for(let i=i0;i<=i1;i++){const d=X[i],l=ls[y];if(day(d,l).c||day(d,l).k&&!Z)continue;const left=tplOf(d,l).map(s=>({...s}));
     for(const f of fix[y][i]){let j=-1,b=99;left.forEach((s,n)=>{if(s.p===f.p&&Math.abs(s.h-f.h)<b){b=Math.abs(s.h-f.h);j=n}});if(j<0){j=left.map(s=>isG(s.p)).lastIndexOf(true);if(j<0)j=left.length-1}if(j>=0){if(left[j].s)f.st=left[j].s;left.splice(j,1)}}
-    const add1=(s,w)=>{const o={i,y,d,l,p:s.p,h:s.h,s:s.s,x:s.x,e:w?realEnd(d,l,w.s):exitH(q,s.p,s.h,clo[y][i]),who:-1};if(w){o.old=w.p;o.was=ix[w.p]??-2;if(w.s.e!=null)o.ce=w.s.e}
+    const add1=(s,w)=>{const o={i,y,d,l,p:s.p,h:s.h,s:s.s,x:s.x,e:w?realEnd(d,l,w.s):s.e??exitH(q,s.p,s.h,clo[y][i]),who:-1};if(s.id!=null)o.id=s.id;if(!w&&s.e!=null)o.ce=s.e;if(w){o.old=w.p;o.was=ix[w.p]??-2;if(w.s.e!=null)o.ce=w.s.e}
       const TT=HR[y]?tplOf(d,l):null,c=ppl.map((p,n)=>{const t=q.team[p];if(!t)return 0;const j=dip(d,p);let c=0;if(s.s){const v=skOf(q,p,j)[s.s];c+=v>0&&v<4?v===3?EMG*kE:SKC[v]:asHelp(q,p,s.s,j)?6:0}if(t.pe?.includes(s.p))c+=EMG*kE;else if(t.pp&&!t.pp.includes(s.p))c+=8*kP;
         if(TT){const g=HR[y][n][j],x=hrCost(g,s.h);if(!(x<75&&g&&!g.m&&g.h.length&&!TT.some(z=>hIn(g.h,z.h))))c+=x<1e4?x*kP:x}return c});if(c.some(Boolean))o.sk=c;if(s.s&&helpS(q,s.s).length)o.hp=ppl.map(p=>!!q.team[p]&&asHelp(q,p,s.s,dip(d,p)));
       o.can=ppl.map((_,n)=>n).filter(n=>{const p=ppl[n],t=q.team[p];return t&&t.use!=='M'&&(t.use||t.goal==null||t.goal>0||rhy(p,d)||n===o.was)&&!whyNot(p,d,l,o)&&rm(n,i,o)});bd[y][i].push(slots.length);slots.push(o)};
     /* wpisane zmiany (keep): najpierw te, które dokładnie pasują do szablonu dnia, potem ten sam rodzaj o innej godzinie, na końcu reszta. Gdy miejsc o tej samej godzinie jest kilka, wygrywa to, które ta osoba umie */
     {const W=was[y][i].slice();for(const g of[.01,99])for(const w of W){if(w.t)continue;let j=-1,b=g+2;left.forEach((s,n)=>{const h=Math.abs(s.h-w.s.h),c=h+(s.s&&!canS(q,w.p,s.s,dip(d,w.p))?1:0);if(s.p===w.s.p&&h<=g&&c<b){b=c;j=n}});if(j>=0)w.t=left.splice(j,1)[0]}
       for(const w of W){const s=w.t||(left.length?{...left.pop(),s:''}:{});add1({p:w.s.p,h:w.s.h,s:s.s,x:s.x},w)}}
-    for(const s of left)add1(s)}});
+    for(const s of Z?Z.need.filter(z=>z.d===d&&z.l===l):left)add1(s)}});
   /* „zawsze ktoś z”: obowiązkowe każdego dnia, w którym ktoś z tej listy może przyjść (gdy nikt nie może, jest tylko uwaga) */
   const AN=Q.map((q,y)=>X.map((d,i)=>i<i0||i>i1?[]:RU.get(q).filter(r=>r.t==='any'&&!r.soft&&!r.w&&ruOk(r)&&(!r.d?.length||r.d.includes(nj(DI[i])))).map(r=>{let m=0;for(const p of r.p){const n=ix[p];if(n!=null&&(fix[y][i].some(f=>f.pi===n)||bd[y][i].some(k=>slots[k].can.includes(n))))m|=1<<n}return{m,n:Math.min(r.n||1,bits(m))}}).filter(x=>x.n)));
   const ask=ppl.map(p=>X.map(d=>off(d,p)==='P')),fx=ppl.map((_,n)=>{let c=0;for(let i=i0;i<=i1;i++)if(wrk[n][i]||ex[n][i].length)c++;return c}),avgH=slots.reduce((a,o)=>a+o.e-o.h,0)/(slots.length||1)||10;
   /* limity osoby: zmiany w tygodniu, godziny i wolne weekendy w miesiącu, rytm */
   const wi=X.map(d=>Math.round((ts(wkOf(d))-ts(wkOf(X[0])))/6048e5)),w0=wi[i0],w1=wi[i1],mon=X.map((d,i)=>i).filter(i=>dow(X[i])===0&&wi[i]>=w0&&wi[i]<=w1&&i+6<nX),inMo=X.map((d,i)=>i>=i0&&i<=i1&&ym(d)===mo),sat=X.map((d,i)=>i).filter(i=>i>=i0&&i<i1&&dow(X[i])===5&&inMo[i]&&inMo[i+1]),wdy=X.map(d=>djx(d)<5),dw=X.map(dow);
-  const lim=ppl.map(p=>{const x=P(p);let h0=0;for(const d of inM(mo))if(d<from||d>to)h0+=dayH(p,d);return{wk:+x.wk||0,wr:x.wr!=null?+x.wr:null,wp:x.wp!=null?+x.wp:null,pf:x.pf?.length?x.pf:null,sr:srOf(p),own:!!x.sr,mh:+x.mh||0,mx:mxH(x),ml:+x.ml||0,hs:!!x.hs,hx:!!x.ml,h0,we:x.we?Math.min(sat.length,Math.max(0,x.we-freeWe(p,mo,from))):0,wx:!!x.wx,rp:x.rp?.length&&!x.ry?x.rp:null,up:x.t==='up'&&rst>0,ry:x.ry?X.map(d=>rhy(p,d)===true&&canDo(p,d)):null}});
+  const lim=ppl.map(p=>{const x=P(p);let h0=0;for(const d of inM(mo))if(d<from||d>to)h0+=dayH(p,d);return{wk:+x.wk||0,wr:x.wr!=null?+x.wr:null,wp:x.wp!=null?+x.wp:null,pf:x.pf?.length?x.pf:null,sr:srOf(p),own:!!x.sr,mh:+x.mh||0,mx:mxH(x),ml:+x.ml||0,hs:!!x.hs,hx:!!x.ml,h0,we:x.we?Math.min(sat.length,Math.max(0,x.we-freeWe(p,mo,from))):0,wx:!!x.wx,all:x.bz==='d',rp:x.rp?.length&&!x.ry?x.rp:null,up:x.t==='up'&&rst>0,ry:x.ry?X.map(d=>rhy(p,d)===true&&canDo(p,d)):null}});
   /* cel: proporcjonalnie do celów z zespołu, pomniejszony o dni, gdy ktoś nie może; limity są nie do przekroczenia, resztę biorą pozostali. Kto nie jest tu stały, ma cel równy temu, co już ma wpisane. */
   const D0=inM(mo).filter(d=>d<from||d>to),out=ppl.map(p=>D0.filter(d=>works(p,d)).length),cap=ppl.map((p,n)=>{const c=capOf(p,mo);return c==null?null:Math.max(0,c-out[n])}),
     /* najwyżej zmian w jednym grafiku i podział zmian między grafiki */capL=ppl.map(p=>{const a=Q.map((q,y)=>{const c=q.team[p]?.cap;return c==null?null:Math.max(0,c-D0.filter(d=>sh(d,ls[y])[p]).length)});return a.some(c=>c!=null)?a:null}),shr=ppl.map(p=>{const s=P(p).pr;return s&&ls.filter(l=>s[l]!=null).length>1?ls.map(l=>s[l]!=null?s[l]/100:null):null}),shO=ppl.map((p,n)=>shr[n]?ls.map(l=>D0.filter(d=>sh(d,l)[p]).length):null);
@@ -272,28 +276,28 @@ function auto(ls,from,to,fresh,sd,keep,md){
   /* rodzaje zmian dzielone po równo (np. wcześniejsze wyjście albo zamykanie) */
   const FA=[],fi=Q.map((q,y)=>Object.fromEntries(q.ty.filter(t=>t.f).map(t=>{const c=ppl.map((p,n)=>q.team[p]&&!q.team[p].use&&q.team[p].pos.includes(t.k)?goal[n]:0);FA.push({c,s:c.reduce((a,b)=>a+b,0)||1,n:[...slots,...fl].filter(o=>o.y===y&&o.p===t.k).length});return[t.k,FA.length-1]})));
   const dc=k=>{const y=k/nX|0,i=k%nX,B=bd[y][i],j=DI[i];if(!B.length)return 0;let c=0,m=0,mx=0,en=0,bg=0,mh=99;const z=clo[y][i],V=[],see=(n,e,h,x,st,hp)=>{const b=1<<n;if(x)mx|=b;else m|=b;if(e>=z&&!x)en|=b;if(h<mh){mh=h;bg=b}else if(h===mh)bg|=b;V.push({n,h,e,st,hp})};
-    for(const f of fix[y][i])if(f.pi>=0)see(f.pi,f.e,f.h,0,f.st,HP[y][j][f.pi]&&!OS[y].has(f.st));for(const x of B){const o=slots[x];if(o.who<0)c+=EMPTY;else{see(o.who,o.e,o.h,o.x,o.s,o.hp?o.hp[o.who]:0);if(o.was>=0&&o.who!==o.was)c+=KC;if(ask[o.who][i])c+=160*kP;const u=use[y][o.who];if(u)c+=u==='L'?EMG*kE:fee;if(o.sk)c+=o.sk[o.who]}}
+    for(const f of fix[y][i])if(f.pi>=0)see(f.pi,f.e,f.h,0,f.st,HP[y][j][f.pi]&&!OS[y].has(f.st));for(const x of B){const o=slots[x];if(o.who<0)c+=pusty;else{see(o.who,o.e,o.h,o.x,o.s,o.hp?o.hp[o.who]:0);if(o.was>=0&&o.who!==o.was)c+=Z?KZ:KC;if(ask[o.who][i])c+=160*kP;const u=use[y][o.who];if(u)c+=u==='L'?EMG*kE:fee;if(o.sk)c+=o.sk[o.who]}}
     for(const a of AN[y][i]){const n=bits(a.m&(m|mx));if(n<a.n)c+=5000*(a.n-n)}
-    if(CV[y][i].length||V.some(v=>v.hp)){const g=covC(CV[y][i],V,z,SV[y][j],NS[y],OS[y]);c+=250*g.h+1400*g.gp+15*g.cb+EMC*kE*g.em+(g.bez>.01?1e4+1000*g.bez:0)}
+    if(CV[y][i].length||V.some(v=>v.hp)){const g=covC(CV[y][i],V,z,SV[y][j],NS[y],OS[y]);c+=250*g.h+1400*g.gp+15*g.cb+EMC*kE*g.em+(g.bez>.01?NIE+1000*g.bez:0)}
     return c+stC[y](m,j)+(mx?exC[y](m|mx,j)-exC[y](m,j):0)+enC[y](en,j)+(hasB[y]?bgC[y](bg,j):0)};
   /* równy rytm (zawsze tańszy niż użycie awaryjne i puste miejsce): kto pracuje dużo, nie ma po kilku dniach prawie bez przerwy nagle pięciu wolnych. cA = może tego dnia, kn = dzień, o którym coś wiadomo, gM = ile wolnych z rzędu jest w porządku (gdy pracuje mniej, przerwy są dłuższe) */
   const cA=ppl.map(p=>X.map(d=>canDo(p,d))),kn=ppl.map(p=>X.map((d,i)=>i>=i0&&i<=i1||Object.entries(S.locs).some(([l,q])=>q.team[p]&&Object.keys(sh(d,l)).length>0))),gM=ppl.map((_,n)=>{const r=A[n]?goal[n]/A[n]:0;const f=lim[n].rp;return main[n]&&goal[n]>=3&&!lim[n].ry?f?Math.max(...f.map(z=>z[1])):Math.max(2,Math.ceil((1-r)/r+1-1e-6)):0}),/* ulubiony rytm: o ile dni praca u i przerwa g różnią się od najbliższego z podanych; przerwa na własną prośbę się nie liczy */rpC=(f,u,g)=>{let b=99;for(const z of f)b=Math.min(b,Math.abs(u-z[0])+(g==null?0:Math.abs(g-z[1])));return 18*Math.min(b,4)},/* g dni wolnych z rzędu, z tego v z wyboru automatu, reszta na prośbę: liczy się tylko to, co dołożył automat */gC=(g,v,m)=>12*Math.min(v,g-m,3)**2;
   const pc=n=>{const w=wrk[n],x=ex[n],z=lim[n],gm=gM[n],fc=FA.map(()=>0),cy=capL[n]||shr[n]?ls.map(()=>0):null;let c=0,run=0,cnt=0,we=0,gp=0,vo=0,wr0=0,hh=z.h0+exH[n],wc=0,wd=0,pf=0,cw=-1;
-    const wkE=()=>{if(cw<w0||cw>w1)return;if(z.wk)c+=HARD(wc-z.wk,1e4);if(z.wr!=null)c+=HARD(wd-z.wr,1e4);if(z.wp!=null&&wd>z.wp)c+=40*kP*(wd-z.wp);if(z.pf&&pf>=z.pf.length)c+=30*kP},ruE=i=>{/* bez limitu w profilu: tylko przy równych wariantach krótsza seria */if(!z.own&&run>6)c+=Math.min(110,4*(run-6)*(run-5));if(run>z.sr)c+=z.own?srX(ppl[n],run,X[i])?EMG*kE*(run-z.sr):1e4*(run-z.sr):140*(run-z.sr)};
+    const wkE=()=>{if(cw<w0||cw>w1)return;if(z.wk)c+=HARD(wc-z.wk,1e4);if(z.wr!=null)c+=HARD(wd-z.wr,1e4);if(z.wp!=null&&wd>z.wp)c+=40*kP*(wd-z.wp);if(z.pf&&pf>=z.pf.length)c+=30*kP},ruE=i=>{/* bez limitu w profilu: tylko przy równych wariantach krótsza seria */if(!z.own&&run>6)c+=Math.min(110,4*(run-6)*(run-5));if(run>z.sr)c+=z.own?srX(ppl[n],run,X[i])?EMG*kE*(run-z.sr):NIE*(run-z.sr):140*(run-z.sr)};
     for(let i=1;i<nX;i++){const a=w[i],on=a||x[i].length;if(wi[i]!==cw){wkE();cw=wi[i];wc=wd=pf=0}
       if(gm){if(on){if(gp>gm&&vo)c+=bal*gC(gp,vo,gm);if(z.rp&&gp&&wr0&&i>i0)c+=bal*kP*rpC(z.rp,wr0,vo===gp?gp:null);if(gp){wr0=0;gp=vo=0}wr0++}else if(kn[n][i]){gp++;if(cA[n][i])vo++}else gp=vo=wr0=0}
       if(on){wc++;run++;if(wdy[i])wd++;if(z.pf&&z.pf.includes(dw[i]))pf++;const b=w[i-1];if(b||x[i-1].length){if(rst&&a&&b){const r=24+a.h-b.e;if(r<rst)c+=80+8*(rst-r)}}else if(!w[i+1])c+=1.2;if(i>=i0&&i<=i1){cnt++;if(wk[i])we++;if(a){if(a.y>=0){const g=fi[a.y][a.p];if(g!==undefined)fc[g]++;if(cy&&inMo[i])cy[a.y]++}if((z.mx||z.ml)&&inMo[i])hh+=a.e-a.h}}}
       else{if(run){ruE(i-1);if(w[i+1])c+=.7}run=0;if(z.ry&&i>=i0&&i<=i1&&z.ry[i])c+=3}}
     if(run)ruE(nX-1);wkE();if(gm){if(gp>gm&&vo)c+=bal*gC(gp,vo,gm);/* narastająco: ile zmian ma do tego dnia, a ile wypada z jego dostępności */let u=0,v=0;for(let i=i0;i<=i1;i++){if(w[i]||x[i].length)u++;if(cA[n][i])v++;const D=Math.abs(u-cnt*v/A[n])-.9;if(D>0)c+=bal*12*D*D}}if(z.mx)c+=HARD(hh-z.mx,1250);if(z.ml&&z.mh&&!z.hs&&hh>z.mh+.01&&z.mx>z.mh)c+=kH*(4+3*(hh-z.mh));if(z.ml&&main[n]){const v=hl[n]-hh;c+=z.hs?v>.01?300+60*v:0:kH*hc(v,8)}/* umowa o pracę: w każdym tygodniu 35 h odpoczynku bez przerwy */if(z.up)for(const i of mon){let l=0,x=0;for(let j=0;j<7;j++){const a=w[i+j];if(a){x=Math.max(x,j*24+a.h-l);l=j*24+a.e}}if(Math.max(x,168-l)<35)c+=60}if(z.we||z.wx){let f=0,m=0;for(const i of sat){const k=(w[i]||x[i].length?0:1)+(w[i+1]||x[i+1].length?0:1);m+=k;if(k>1)f++}if(f<z.we)c+=100*kP*(z.we-f);else c+=15*(f-z.we);if(z.wx)c+=25*Math.max(0,m-2*z.we)}
     if(cy){if(capL[n])capL[n].forEach((v,y)=>{if(v!=null)c+=HARD(cy[y]-v,1e4)});if(shr[n]){const t=cy.map((v,y)=>v+shO[n][y]),s=t.reduce((a,b)=>a+b,0);shr[n].forEach((f,y)=>{if(f!=null)c+=.6*kP*(t[y]-f*s)**2})}}
-    c+=kH*bal*1.6*(z.hx&&main[n]?(hh-hg[n])/avgH:cnt-goal[n])**2;if(cap[n]!=null)c+=HARD(cnt-cap[n],1e4);if(lb[n]&&cnt<lb[n]-.5&&(mnS[n]||!z.hx))c+=60*(lb[n]-cnt)**2;if(main[n]){if(!S.set.nwe)c+=bal*.5*(we-goal[n]*nW/tot)**2;for(let g=0;g<fc.length;g++){const x=FA[g];if(x.c[n])c+=bal*.25*(fc[g]-x.c[n]*x.n/x.s)**2}}return c};
+    c+=kH*bal*1.6*(z.hx&&main[n]?(hh-hg[n])/avgH:cnt-goal[n])**2;if(cap[n]!=null)c+=HARD(cnt-cap[n],1e4);/* „wszystkie możliwe zmiany”: każdy niewykorzystany dzień takiej osoby kosztuje więcej niż równy rytm innych */if(z.all&&cnt<goal[n]-.5)c+=80*bal*(goal[n]-cnt);if(lb[n]&&cnt<lb[n]-.5&&(mnS[n]||!z.hx))c+=60*(lb[n]-cnt)**2;if(main[n]){if(!S.set.nwe)c+=bal*.5*(we-goal[n]*nW/tot)**2;for(let g=0;g<fc.length;g++){const x=FA[g];if(x.c[n])c+=bal*.25*(fc[g]-x.c[n]*x.n/x.s)**2}}return c};
   const setW=(k,n)=>{const o=slots[k];if(o.who>=0)wrk[o.who][o.i]=null;o.who=n;if(n>=0)wrk[n][o.i]={h:o.h,e:o.e,p:o.p,y:o.y}};
   const key=o=>o.y*nX+o.i,at=X.map((_,i)=>bd.flatMap(b=>b[i]));let best=null,bc=1e18;
   /* na początku wolno pogorszyć nawet o puste miejsce, żeby przełożyć trudne dni, na końcu liczą się już drobiazgi */
-  const T0=keep?60:3000,T1=.25,GO=2;
+  const T0=Z?1200:ini?400:keep?60:3000,T1=.25,GO=2;
   for(let go=0;go<GO;go++){
-    slots.forEach((_,k)=>setW(k,-1));if(keep)slots.forEach((o,k)=>{if(o.was>=0&&o.can.includes(o.was)&&!wrk[o.was][o.i])setW(k,o.was)});slots.forEach((o,k)=>{if(o.who>=0)return;const f=o.can.filter(n=>!wrk[n][o.i]);if(f.length)setW(k,f[R()*f.length|0])});
-    const D=Array.from({length:ls.length*nX},(_,k)=>dc(k)),W=ppl.map((_,n)=>pc(n));let C=D.concat(W).reduce((a,b)=>a+b,0);const IT=slots.length*5000;
+    slots.forEach((_,k)=>setW(k,-1));if(keep)slots.forEach((o,k)=>{if(o.was>=0&&o.can.includes(o.was)&&!wrk[o.was][o.i])setW(k,o.was)});else if(ini){const J=ini.put.slice();slots.forEach((o,k)=>{const j=J.findIndex(x=>x&&x.d===o.d&&x.l===o.l&&x.s.p===o.p&&x.s.h===o.h&&(x.k||'')===(o.s||'')&&o.can.includes(ix[x.p])&&!wrk[ix[x.p]][o.i]);if(j>=0){setW(k,ix[J[j].p]);J[j]=null}})}slots.forEach((o,k)=>{if(o.who>=0||ini)return;const f=o.can.filter(n=>!wrk[n][o.i]);if(f.length)setW(k,f[R()*f.length|0])});
+    const D=Array.from({length:ls.length*nX},(_,k)=>dc(k)),W=ppl.map((_,n)=>pc(n));let C=D.concat(W).reduce((a,b)=>a+b,0);const IT=Math.max(slots.length*5000,Z?40000:0);
     for(let it=0;it<IT;it++){const T=T0*Math.pow(T1/T0,it/IT),k=R()*slots.length|0,o=slots[k],old=o.who;let ch=[],n;
       if(R()<.62){n=o.can.length?o.can[R()*o.can.length|0]:-1;if(n===old||n<0)continue;const b=at[o.i].find(x=>x!==k&&slots[x].who===n);
         if(b!=null){if(old>=0&&!slots[b].can.includes(old))continue;ch=[[k,old],[b,n]];setW(b,-1);setW(k,n);setW(b,old)}else if(wrk[n][o.i])continue;else{ch=[[k,old]];setW(k,n)}}
@@ -307,9 +311,11 @@ function auto(ls,from,to,fresh,sd,keep,md){
   /* popraw: gdy nikt inny nie może wziąć zmiany, zostaje u tej samej osoby, chyba że przekracza jej „najwyżej” albo łamie zakaz */
   if(keep){slots.forEach((_,k)=>setW(k,-1));slots.forEach((_,k)=>{if(best[k]>=0)setW(k,best[k])});slots.forEach((o,k)=>{const n=o.was;if(best[k]>=0||!(n>=0))return;/* przeniesiony tego dnia na inne miejsce */if(slots.some((z,j)=>z.i===o.i&&best[j]===n)){o.gone=1;return}if(!o.can.includes(n)||wrk[n][o.i])return;const a=pc(n)+dc(key(o));setW(k,n);if(pc(n)+dc(key(o))-a>9e3){setW(k,-1);o.gone=1}})}
   const nw=slots.map((s,k)=>({s,n:best[k]})).filter(x=>!keep||x.s.old===undefined||ppl[x.n]!==x.s.old);
-  return {put:nw.map(({s,n})=>({d:s.d,l:s.l,p:ppl[n],s:{p:s.p,h:s.h,...(s.ce!=null?{e:s.ce}:{})}})).filter(x=>x.p),del:nw.filter(x=>x.s.old!==undefined&&(x.n>=0||x.s.gone)).map(({s})=>({d:s.d,l:s.l,p:s.old})),empty:slots.filter((s,k)=>best[k]<0),cost:bc}}
+  return {put:nw.map(({s,n})=>({d:s.d,l:s.l,p:ppl[n],...(s.s?{k:s.s}:{}),...(s.id!=null?{id:s.id}:{}),s:{p:s.p,h:s.h,...(s.ce!=null?{e:s.ce}:{})}})).filter(x=>x.p),del:nw.filter(x=>x.s.old!==undefined&&(x.n>=0||x.s.gone)).map(({s})=>({d:s.d,l:s.l,p:s.old})),empty:slots.filter((s,k)=>best[k]<0),cost:bc}}
+/* usuwa wszystko, co automat może ułożyć od nowa: bez ręcznych, zablokowanych dni i zmian wpisywanych tylko ręcznie */
+const zwolnij=(g,from,to)=>{for(const l of g)for(let d=from;d<=to;d=add(d,1))for(const [p,s] of Object.entries(sh(d,l)))if(!s.k&&!day(d,l).k&&!tyOf(L(l),s.p).man)put(d,l,p,null)},/* gotowy wynik układania od nowa */wstaw=(ls,from,to,r)=>{zwolnij(ls,from,to);for(const x of r.put)put(x.d,x.l,x.p,x.s);return r};
 /* dzień zostawiony tak, jak jest: automat nic w nim nie zmienia i nikogo nie dodaje */
-function runAuto(ls,from,to,fresh,sd,keep,md){const o={put:[],del:[],empty:[],cost:0};for(const g of compL([].concat(ls))){const r=auto(g,from,to,fresh,sd,keep,md);if(keep)for(const x of r.del)put(x.d,x.l,x.p,null);else if(fresh)for(const l of g)for(let d=from;d<=to;d=add(d,1))for(const [p,s] of Object.entries(sh(d,l)))if(!s.k&&!day(d,l).k&&!tyOf(L(l),s.p).man)put(d,l,p,null);for(const x of r.put)put(x.d,x.l,x.p,x.s);for(const f of['put','del','empty'])o[f].push(...r[f]);o.cost+=r.cost}return o}
+function runAuto(ls,from,to,fresh,sd,keep,md,Z,ini){const o={put:[],del:[],empty:[],cost:0};for(const g of compL([].concat(ls))){if(Z&&!Z.need.some(z=>g.includes(z.l)))continue;const r=auto(g,from,to,fresh,sd,keep,md,Z,ini);if(keep)for(const x of r.del)put(x.d,x.l,x.p,null);else if(fresh)zwolnij(g,from,to);for(const x of r.put)put(x.d,x.l,x.p,x.s);for(const f of['put','del','empty'])o[f].push(...r[f]);o.cost+=r.cost}return o}
 
 /* ---------- zapis: dokumenty graf/ustawienia, graf/m-RRRR-MM i graf/ekipa (tylko imiona, dla kucharzy) ---------- */
 let seen={},dirty=false,tm=0,noSql=false,noZ=false;
@@ -325,11 +331,11 @@ const ekipa=()=>{const t=today(),A=locN(),q=new Set(A.flatMap(l=>L(l).order.filt
   return{p:[...q].filter(p=>!(P(p).do&&P(p).do<t)).map(id=>({id,n:nm(id),...z(id),...c(id)})),closed:pub,dl:S.set.dl}};
 function adopt(){const g=X2.graf||{};/* nowa restauracja: nazwa lokalu znana dopiero po zalogowaniu */if(!g.ustawienia&&!dirty&&S&&S.locs&&S.locs.r1&&S.locs.r1.n==='Kitchen Control')S.locs.r1.n=rName();if(dirty||Object.keys(g).every(k=>g[k]===seen[k])&&Object.keys(seen).every(k=>k in g))return;seen={...g};const u=g.ustawienia;if(!u){S=blank();return}const s={v:1,set:cl(u.set),people:cl(u.people),locs:cl(u.locs),months:{}};for(const k in g)if(k.startsWith('m-'))s.months[k.slice(2)]={sh:{},day:{},off:{},rev:{},...cl(g[k])};S=up(s)}
 function save(){dirty=true;clearTimeout(tm);tm=setTimeout(flush,450)}
-function flush(){clearTimeout(tm);if(!dirty)return;dirty=false;const o={...docs(),ekipa:ekipa()};for(const k in o){const n=cl(o[k]);if(same(n,X2.graf[k]))continue;X2.graf[k]=n;seen[k]=n;grPut(k,n)}}
+function flush(){clearTimeout(tm);if(!dirty)return;dirty=false;const o={...docs(),ekipa:ekipa()};for(const k in o){const n=cl(o[k]);if(same(n,X2.graf[k]))continue;if(k.startsWith('m-'))dzAdd(k.slice(2),X2.graf[k],n);X2.graf[k]=n;seen[k]=n;grPut(k,n)}dzW=''}
 addEventListener('pagehide',flush);
 const same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;const k=Object.keys(a),j=Object.keys(b);return k.length===j.length&&k.every(x=>same(a[x],b[x]))};
-function mutate(fn,quiet){const b=JSON.stringify(S);fn();if(JSON.stringify(S)===b)return true;undo.push(b);if(undo.length>60)undo.shift();redo=[];save();if(quiet)memo={};else render();return true}
-function back(a,b){if(!a.length)return;b.push(JSON.stringify(S));S=JSON.parse(a.pop());if(!S.locs[ui.l])ui.l=Object.keys(S.locs)[0];ui.res=null;save();render()}
+function mutate(fn,quiet){const b=JSON.stringify(S);fn();if(JSON.stringify(S)===b){dzW='';return true}undo.push(b);if(undo.length>60)undo.shift();redo=[];save();if(quiet)memo={};else render();return true}
+function back(a,b){if(!a.length)return;b.push(JSON.stringify(S));S=JSON.parse(a.pop());dzW=dzW||'cofnięcie';if(!S.locs[ui.l])ui.l=Object.keys(S.locs)[0];ui.res=null;save();render()}
 let tt;function toast(x,ms){const t=$('#toast');t.textContent=x;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||3200)}
 
 
