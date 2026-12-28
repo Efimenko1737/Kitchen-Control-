@@ -1,7 +1,7 @@
 
 /* ---------- notatka szefa: tekst pisany na szybko, kilka rzeczy w jednym zdaniu, bez przecinków ----------
    Najpierw wyjmuję z niego gotowe fakty (godziny w miesiącu, weekendy, stanowiska w tygodniu i w weekend, śniadania, dzień przed świętem),
-   a to, co zostanie, czyta zwykłe czytanie zdań (21b). Nazwa grafiku w osobnej linii przełącza miejsce. Weekend = pt–nd i święta, tak jak w obsadzie. */
+   a to, co zostanie, czyta zwykłe czytanie zdań (21b). Nazwa grafiku w osobnej linii przełącza miejsce. Weekend = sobota, niedziela i święta; piątek ma osobną obsadę. */
 const inL=(l,f)=>{const o=ui.l;if(l&&S.locs[l])ui.l=l;try{return f()}finally{ui.l=o}};
 const WEW='(?:weekend\\S*|week(?:i|u|ie|ow|y)?|wekend\\S*|likend\\S*|викенд\\S*|уикенд\\S*|вікенд\\S*)',WEX='(?:(?:w|we|na|в|во|на|у) )?(?:kazdy )?'+WEW+'|(?:в|на|у|по) (?:выходны(?:е|х|м)|вихідні|вихідних)',
   WDX='(?:w|we) (?:tygodniu|ciagu tygodnia)|(?:w )?dni (?:powszednie|robocze)|(?:в|на|по|у) (?:неделе|будни|будням|буднях|будние(?: дни)?|рабочие(?: дни)?|будні|тижні)|среди недели',
