@@ -38,7 +38,8 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='6.2',NEWS=[
+const NEWV='6.3',NEWS=[
+ ['6.3','Raport: krótkie wejścia awaryjne','Kolumna „Awaryjnie” liczy też dni, w które ktoś zastępował tylko przez część dnia, na przykład na pizzy do przyjścia pizzera.','graf'],
  ['6.2','Ktoś nie przyjdzie','Grafik → „Ktoś nie przyjdzie” albo link przy osobie w oknie dnia. Program pokaże, kto może wejść, kto nie i dlaczego, oraz co się zmieni w godzinach. W grafiku nic się nie zmieni, dopóki nie zatwierdzisz.','graf'],
  ['6.2','Raport i ocena grafiku','Nowa zakładka Raport. Przed układaniem: czy starczy ludzi i których zabraknie. Po ułożeniu: puste miejsca z powodami, godziny i cele, stanowiska. Wszystko także w Excelu.','graf'],
  ['6.2','Trzy warianty do wyboru','„Ułóż od nowa” → „Policz trzy warianty”: lepsza obsada, godziny albo życzenia ludzi. Porównujesz w tabeli i wybierasz jeden.','graf'],
