@@ -50,6 +50,7 @@
 | 21c-grafik-notatka | заметка владельца целиком: `rzParse` (места, строки), `rzNote` (часы, выходные, завтраки, дни перед праздником), `rzStn` (станции в неделю и в выходные), тест `notatka` |
 | 21d-grafik-dyspo | дыспо из WhatsApp: `dyRead` (кто), `dyBody` (дни, часы, «в другие дни не может»), `dyTok` (слова → знаки, словарь `DYK`), запись `dySave`, что не сходится `dyBad`; новое сообщение сначала добавь в `DYS` в тестах |
 | 20b-grafik-powiad | кто ещё не знает об изменениях `pwDiff`, отправка `pwSend`, кто посмотрел `pwSn` |
+| 20d-grafik-razem | obie kuchnie albo obie sale w jednej tabeli: dane `razT`, obrazek `razP`, Excel `razX`, który grafik z którym `razL` |
 | 20c-grafik-wersje | прежние версии графика `wrAdd`, `wrDlg`; ручные смены с `k:1` и дни с `day.k` автомат не трогает |
 
 Разметка `strona.html`, стили `styl.css`, график `grafik.html` (отдельный shadow DOM). Структура данных: `zrodla/README.md`.

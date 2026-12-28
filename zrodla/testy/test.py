@@ -139,6 +139,26 @@ def limity(pw):
     a.ev("""b=>{const S=GR.S=GR.up(JSON.parse(b)),P=S.people,c=x=>JSON.parse(JSON.stringify(x));S.locs.r2={...c(S.locs.r1),n:'Druga',ru:[],order:['ula','ala'],team:{ula:{sk:{g:1},pos:'SG',from:0,goal:16},ala:{sk:{z:1},pos:'SG',from:0,goal:0,use:'F'}},tpl:Array.from({length:8},()=>[{p:'S',h:9},{p:'G',h:14}])};P.ula={n:'Ula',t:'',r:[]};S.locs.r1.st[0].need=0;const d='2027-01-20',m=S.months['2027-01']={sh:{},day:{},off:{},rev:{}};m.off[d]={olek:'W',max:'W',ida:'W'};m.sh[d]={r1:{ala:{p:'S',h:9},ewa:{p:'G',h:12},jan:{p:'G',h:14}},r2:{ula:{p:'G',h:14}}};GR.render()}""",base)
     a.ev("()=>GR.doAuto(['r1','r2'],'2027-01-20','2027-01-20',true,1,false,true)");x=a.ev("()=>['r1','r2'].map(l=>Object.keys(GR.sh('2027-01-20',l)).sort())");t('„Popraw” nie zostawia nikogo w dwóch miejscach tego samego dnia',x==[['ewa','jan'],['ala','ula']],x)
     a.ev("()=>{GR.ui.tab='ustawienia';GR.render()}");p.wait_for_timeout(100);t('ustawienia mówią, że „najwyżej” to granica','automat nigdy nie przekracza' in L.locator('#v-ustawienia').inner_text());t('bez błędów',not a.err,a.err);a.br.close()
+def razem(pw):
+    print('Dwie kuchnie albo dwie sale w jednej tabeli')
+    import base64,io,openpyxl
+    D=dane();U=D['graf/ustawienia'];cp=lambda x:json.loads(json.dumps(x));T=lambda use=None:{'sk':{},'pos':'SG','from':0,'goal':16,**({'use':use} if use else {})}
+    for i in('ula','iga','leo'): U['people'][i]={'n':i.capitalize(),'t':'','r':[]}
+    U['people']['iga']['do']='2027-01-20';R=U['locs']['r1'];U['locs']['r2']={**cp(R),'n':'Druga','ru':[],'st':[],'order':['ula','ala','iga'],'team':{'ula':T(),'ala':T('F'),'iga':T()}};U['locs']['s1']={**cp(R),'n':'Sala','kind':'sala','ru':[],'st':[],'order':['leo'],'team':{'leo':T()}}
+    S=lambda h,**k:{'p':'G','h':h,**k};D['graf/m-2027-01']={'sh':{'2027-01-04':{'r1':{'ala':S(12),'ewa':S(8.75)},'r2':{'ula':S(14)},'s1':{'leo':S(10)}},'2027-01-05':{'r1':{'ewa':S(14,q=1)},'r2':{'ala':S(11),'ula':S(13.5)}},'2027-01-09':{'r1':{'jan':S(12)}}},'day':{},'off':{'2027-01-04':{'jan':'W','olek':'P'},'2027-01-05':{'olek':'U','ida':'A'}},'rev':{}}
+    a=App(pw,D,date='2027-01-03T10:00:00',vp=(390,844),mobile=True);p=a.pg;L=p.locator('#grHost');k=lambda s,w=250:(a.ev("s=>document.getElementById('grHost').shadowRoot.querySelector(s).click()",s),p.wait_for_timeout(w))
+    a.ev("()=>{setTab('graf');GR.ui.m='2027-01';GR.ui.l='r1';GR.render()}");t('razem idą tylko grafiki tego samego rodzaju',a.ev("()=>[GR.razL('r1','2027-01'),GR.razL('s1','2027-01'),GR.razL('r1','2027-02')]")==[['r1','r2'],[],[]])
+    x=a.ev("()=>{const T=GR.razT('2027-01',['r1','r2']),r=d=>Object.fromEntries(T.C.map((p,i)=>[p,[T.rows[d-1].c[i].t,T.rows[d-1].c[i].f]]));return{C:T.C,s:T.sum,a:r(4),b:r(5),c:r(21),w:T.rows.map(r=>r.w+(r.f?'*':'')).slice(0,7),leg:T.leg.map(x=>x.t)}}");G,J,R_,Y='#4ea72e','#92d050','#ff0000','#d0d0d0'
+    t('każdy raz, najpierw drugi lokal, potem pierwszy',x['C']==['ula','iga','ala','olek','ewa','jan','ida','max'],x['C']);t('godziny i kolor lokalu, rano szare',[x['a'][i] for i in('ala','ewa','ula')]==[['12',G],['8:45',Y],['14',J]] and [x['b'][i] for i in('ala','ewa','ula')]==[['11',J],['14?',G],['13:30',J]],[x['a'],x['b']])
+    t('wolne to 0, a kto nie może, ma X',[x['a'][i] for i in('jan','olek','max')]==[['X',R_],['X',R_],['0',R_]] and x['b']['olek'][0]=='X' and x['b']['ida'][0]=='0',[x['a'],x['b']]);t('po ostatnim dniu pracy pole jest puste',x['c']['iga']==['',''] and x['a']['iga']==['0',R_]);t('ilość zmian z obu miejsc, weekend i święto na żółto',x['s']==[2,0,2,0,2,1,0,0] and x['w']==['PIA*','SOB*','NIE*','PON','WTO','SRO*','CZW'],[x['s'],x['w']])
+    B="async()=>{const b=await GR.razX('2027-01',['r1','r2']);return await new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)})}";W=openpyxl.load_workbook(io.BytesIO(base64.b64decode(a.ev(B)))).active;v=lambda c:W[c].value;kol=lambda c:W[c].fill.fgColor.rgb
+    t('Excel: imiona, dni, godziny jako liczby',[v(c) for c in('C1','E1','A5','B5','C5','E5','G5','G6','F5','H5')]==['Ula','Ala',4,'PON',14,12,'8:45','14?','X','X'],[v(c) for c in('C1','E1','A5','B5','C5','E5','G5','G6','F5','H5')]);t('Excel: kolory jak w tabeli szefa',[kol(c) for c in('C5','E5','G5','F5','A3','A33')]==['FF92D050','FF4EA72E','FFD0D0D0','FFFF0000','FFFFFF00','FFFFC000'],[kol(c) for c in('C5','E5','G5','F5','A3','A33')]);t('Excel: ILOŚĆ liczy się sama',v('A33')=='ILOŚĆ' and v('C33')=='=COUNTA(C2:C32)-COUNTIF(C2:C32,0)-COUNTIF(C2:C32,"X")',(v('A33'),v('C33')))
+    k('#eksport',700)
+    t('okno wysyłania: od razu razem',L.locator('#xj input[value="1"]').is_checked() and 'Test, Druga' in L.locator('#xj').inner_text() and L.locator('#px img').count()==1,L.locator('#dlg').inner_text()[:300])
+    with p.expect_download() as d: k('#xp',0)
+    n1=d.value.suggested_filename;L.locator('#xj input[value=""]').check();p.wait_for_timeout(500)
+    with p.expect_download() as d: k('#xp',0)
+    n2=d.value.suggested_filename;t('nazwy plików: razem i osobno',[n1,n2]==['Grafik kuchnia razem Styczeń 2027.png','Grafik Test Styczeń 2027.png'],[n1,n2]);t('mieści się w telefonie, bez błędów',a.ev('document.documentElement.scrollWidth')<=390 and not a.err,a.err);a.br.close()
 def sync(pw):
     print('Synchronizacja')
     D=dane();D['ord/o1']={'d':'2027-01-05','ts':'2027-01-05T08:00:00Z','by':'k@example.com','st':'new','items':[{'pid':'p1','name':'Ser testowy','sup':'Dostawca A','unit':'kg','q':3}],'note':''};a=App(pw,D);p=a.pg;PULL="()=>{window.__DB.log=[];return dbx.pull()}";SEL="()=>window.__DB.log.filter(x=>x[0]==='sel').map(x=>x[1])"
@@ -414,5 +434,5 @@ def restauracje(pw):
     t('uszkodzony zapis nie zatrzymuje programu',not a.err and not a.ev("()=>!!document.querySelector('.crash')") and a.ev('P.size')==7,a.err);a.ev("()=>{const d=document.createElement('div');d.innerHTML='<img src=x onerror=\"window.__xss=1\">';document.body.append(d)}");p.wait_for_timeout(200);t('obcy kod wstrzyknięty w dane się nie uruchamia',not a.ev('()=>window.__xss'));a.br.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for f in(faktury,sezon,zamowienia,kropki,telefon,zdjecia,przepisy,foodcost,grafik,limity,kontrola,zasady,notatka,dyspo,zamiana,grafiki,gazetki,swoj,powiadomienia,konto,kopia,zaproszenie,restauracje,kategorie,sync,role): f(pw)
+        for f in(faktury,sezon,zamowienia,kropki,telefon,zdjecia,przepisy,foodcost,grafik,limity,kontrola,zasady,notatka,dyspo,zamiana,grafiki,razem,gazetki,swoj,powiadomienia,konto,kopia,zaproszenie,restauracje,kategorie,sync,role): f(pw)
     print(f'\nRazem: {OK[0]} dobrze, {OK[1]} źle');sys.exit(1 if OK[1] else 0)

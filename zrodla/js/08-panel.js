@@ -38,7 +38,8 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='5.11',NEWS=[
+const NEWV='5.12',NEWS=[
+ ['5.12','Dwie kuchnie albo dwie sale w jednej tabeli','Grafik → „Wyślij lub pobierz”: obrazek i Excel z ludźmi z obu miejsc. Kolor mówi, gdzie ktoś pracuje, 0 to wolne, X nie może, na dole ilość zmian.','graf'],
  ['5.11','Najwyżej 120 godzin znaczy najwyżej 120','Godzin i zmian w miesiącu, wpisanych przy osobie jako „najwyżej”, automat już nie przekracza. Gdy nie ma kogo dać, miejsce zostaje czerwone, a obok jest powód: „limit godzin”.','graf'],
  ['5.10','Produkty z gazetek znowu na liście','Selgros, Makro, Lidl, Kaufland i inne: warzywa, mięso, ryby, nabiał i reszta kuchni. Program sam odświeża je raz na dobę i na górze pokazuje, co jest tańsze niż u nas. Zakupy → Promocje.','promo'],
  ['5.9','Dostępność wpisana za kogoś też się liczy','Wpisujesz ją sam albo wklejasz z WhatsAppa: ta osoba nie jest już na liście „jeszcze nie oddał(a)”. Kto może zawsze, ma jeden przycisk. Grafik → Dostępność.','graf'],
