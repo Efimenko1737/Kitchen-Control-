@@ -167,11 +167,15 @@ function holDlg(b){open(()=>{dlg.innerHTML=`<div class="in">${head('Święto: br
 /* ---------- automat: losowy start i stopniowe poprawianie (symulowane wyżarzanie). ls = lokale układane razem.
    keep = popraw tylko to, co łamie zasady: dzień zachowuje swoje zmiany i godziny, wymieniają się ludzie, każda wymiana kosztuje KC ---------- */
 const KC=4;
+/* limit wpisany osobie („najwyżej”) jest twardy: nad = o ile za dużo, u = ile kosztuje jednostka. Drożej niż puste miejsce bez stanowiska i zasady, więc automat woli zostawić puste */
+const HARD=(nad,u)=>nad>.01?1e4+u*nad:0;
 /* team[osoba].use: '' stały, 'F' może też tutaj, 'L' tylko w ostateczności. Cel = łączna liczba zmian, liczony z lokali, gdzie ktoś jest stały. */
 const goalOf=p=>Object.values(S.locs).reduce((a,q)=>a+(q.team[p]&&!q.team[p].use?q.team[p].goal:0),0), cntAll=(p,m)=>inM(m).filter(d=>works(p,d)).length;
 /* rytm pracy: ry = {n: dni pracy, f: dni wolnych, d: pierwszy dzień pracy}; null = bez rytmu */
 const rhy=(p,d)=>{const r=P(p).ry;if(!r||!r.d||!(r.n>0)||!(r.f>0))return null;const c=r.n+r.f,k=Math.round((ts(d)-ts(r.d))/864e5)%c;return(k<0?k+c:k)<r.n};
 const blocked=(p,d)=>{const a=P(p).nd;return!!a&&(a.includes(dow(d))||a.includes(7)&&!!holiday(d))}, active=(p,d)=>!(P(p).od&&d<P(p).od)&&!(P(p).do&&d>P(p).do),canDo=(p,d)=>!'WU'.includes(off(d,p)||'-')&&!blocked(p,d)&&active(p,d)&&rhy(p,d)!==false;
+/* czy z tą zmianą (e = jej godziny) ktoś przekroczy swoje „najwyżej” w miesiącu: godziny albo liczbę zmian */
+const overH=(p,d,e)=>{const x=P(p).mh,h=x?monthH(p,ym(d))+e:0;return x&&h>x+.01?h:0},overN=(p,d)=>{const c=capOf(p,ym(d));return c!=null&&cntAll(p,ym(d))>=c};
 /* czemu ktoś nie może wziąć tej zmiany; '' = może */
 function whyNot(p,d,l,s){const t=L(l).team[p],e=s.e??exitH(L(l),s.p,s.h,closeOf(d,l)),f=off(d,p);return!active(p,d)?'nie pracuje w tym dniu':f==='W'||f==='U'?OFF[f][1]:blocked(p,d)?'zwykle nie może w '+DW[dow(d)]:rhy(p,d)===false?'wolne wg rytmu pracy':!t?'nie jest w zespole':!t.pos.includes(s.p)?'nie ma zmiany „'+POS(s.p,l)+'”':s.h<(t.from||0)?'zaczyna od '+fh(t.from):t.to&&e>t.to?'kończy do '+fh(t.to):hrCost(hrOf(L(l),p,dix(d)),s.h)>=1e4?hrWhy(hrOf(L(l),p,dix(d)),s.h):!fits(p,d,s.h,e)?'może tylko '+winT(win(d,p)):s.s&&!umi(L(l),p,s.s,dix(d))?'nie umie: '+stl(L(l),s.s):''}
 function auto(ls,from,to,fresh,sd,keep){
@@ -212,7 +216,8 @@ function auto(ls,from,to,fresh,sd,keep){
   if(lim.some((z,n)=>z.ml&&main[n])&&inD){
     const F=ppl.map((_,n)=>n).filter(n=>main[n]),av=ppl.map((_,n)=>{const c=[0,0],h=[0,0];for(const o of slots)if(o.can.includes(n)){const g=o.sk&&o.sk[n]>4?0:1;c[g]++;h[g]+=o.e-o.h}return c[1]?h[1]/c[1]:c[0]?h[0]/c[0]:avgH}),
       Z=F.map(n=>{const p=ppl[n],z=lim[n],v=av[n],mn=minOf(p,mo),cp=capOf(p,mo),w=Math.min(goalOf(p),.72*inM(mo).filter(d=>canDo(p,d)).length)*v,lo=z.ml||(mn?mn*v:.8*w),hi=Math.min(z.mh||999,cp!=null&&!z.ml?cp*v:999,z.ml?z.mh||1.15*z.ml:mn?1.15*mn*v:1.2*w);
-        let c=0;for(let i=i0;i<=i1;i++)if(inMo[i]&&!wrk[n][i]&&canDo(p,X[i]))c++;const top=hb[n]+c*(z.ry?1:z.sr/(z.sr+1))*v/hq;/* bz: o = oddaje zmiany, gdy komuś brakuje godzin, d = tyle, na ile pozwala dostępność */const bz=P(p).bz;return z.ry?{f:top}:bz==='o'?{lo:0,hi:w,a:hb[n],b:Math.max(hb[n],top)}:bz==='d'&&!z.ml&&!z.mh?{lo:.8*w,hi:Math.max(.8*w,top),a:hb[n],b:Math.max(hb[n],top)}:{lo:Math.min(lo,hi),hi:Math.max(lo,hi),a:hb[n],b:Math.max(hb[n],top)}}),
+        let c=0;for(let i=i0;i<=i1;i++)if(inMo[i]&&!wrk[n][i]&&canDo(p,X[i]))c++;const top=hb[n]+c*(z.ry?1:z.sr/(z.sr+1))*v/hq;/* bz: o = oddaje zmiany, gdy komuś brakuje godzin, d = tyle, na ile pozwala dostępność */const bz=P(p).bz,mx=Math.max(hb[n],Math.min(z.mh||1e9,cp!=null?hb[n]+Math.max(0,cap[n]-fx[n])*v:1e9)),o=z.ry?{f:top}:bz==='o'?{lo:0,hi:w,a:hb[n],b:Math.max(hb[n],top)}:bz==='d'&&!z.ml&&!z.mh?{lo:.8*w,hi:Math.max(.8*w,top),a:hb[n],b:Math.max(hb[n],top)}:{lo:Math.min(lo,hi),hi:Math.max(lo,hi),a:hb[n],b:Math.max(hb[n],top)};
+        /* cel nigdy nie jest większy niż „najwyżej” */for(const k of['f','hi','lo','b'])if(o[k]!=null)o[k]=Math.min(o[k],mx);return o}),
       at=t=>Z.map(z=>z.f??Math.min(z.b,Math.max(z.a,t<1?z.lo*t:t<2?z.lo+(t-1)*(z.hi-z.lo):z.hi*(t-1)))),need=F.reduce((a,n)=>a+hb[n],0)+slots.reduce((a,o)=>a+(inMo[o.i]?o.e-o.h:0),0)/hq;
     let a=0,b=5;for(let k=0;k<40;k++){const t=(a+b)/2;if(at(t).reduce((x,y)=>x+y,0)<need)a=t;else b=t}
     at(a).forEach((x,k)=>{const n=F[k];hg[n]=hb[n]+(x-hb[n])*hq;goal[n]=fx[n]+(hg[n]-hb[n])/av[n]})}
@@ -225,8 +230,8 @@ function auto(ls,from,to,fresh,sd,keep){
     return c+stC[y](m,j)+(mx?exC[y](m|mx,j)-exC[y](m,j):0)+enC[y](en,j)+(hasB[y]?bgC[y](bg,j):0)};
   const pc=n=>{const w=wrk[n],z=lim[n],fc=FA.map(()=>0);let c=0,run=0,cnt=0,we=0,hh=z.h0,wc=0,cw=-1;for(let i=1;i<nX;i++){const a=w[i];if(z.wk&&wi[i]!==cw){if(cw>=w0&&wc>z.wk)c+=120*(wc-z.wk);cw=wi[i];wc=0}
       if(a){wc++;run++;if(run>z.sr)c+=140;/* limit dni z rzędu jest ważniejszy niż życzenia „jeśli się da” (60) */const b=w[i-1];if(b){const r=24+a.h-b.e;if(r<S.set.rest)c+=80+8*(S.set.rest-r)}else if(!w[i+1])c+=1.2;if(i>=i0&&i<=i1){cnt++;if(wk[i])we++;if(a.y>=0){const g=fi[a.y][a.p];if(g!==undefined)fc[g]++}if((z.mh||z.ml)&&inMo[i])hh+=a.e-a.h}}else{if(run&&w[i+1])c+=.7;run=0;if(z.ry&&i>=i0&&i<=i1&&z.ry[i])c+=3}}
-    if(z.wk&&cw<=w1&&wc>z.wk)c+=120*(wc-z.wk);if(z.mh)c+=hc(hh-z.mh,12);if(z.ml&&main[n])c+=hc(hl[n]-hh,8);/* umowa o pracę: w każdym tygodniu 35 h odpoczynku bez przerwy */if(z.up)for(const i of mon){let l=0,x=0;for(let j=0;j<7;j++){const a=w[i+j];if(a){x=Math.max(x,j*24+a.h-l);l=j*24+a.e}}if(Math.max(x,168-l)<35)c+=60}if(z.we||z.wx){let f=0,m=0;for(const i of sat){const k=(w[i]?0:1)+(w[i+1]?0:1);m+=k;if(k>1)f++}if(f<z.we)c+=70*(z.we-f);if(z.wx)c+=25*Math.max(0,m-2*z.we)}
-    c+=bal*1.6*(z.hx&&main[n]?(hh-hg[n])/avgH:cnt-goal[n])**2;if(cap[n]!=null&&cnt>cap[n])c+=90*(cnt-cap[n])**2;if(lb[n]&&cnt<lb[n]-.5)c+=60*(lb[n]-cnt)**2;if(main[n]){c+=bal*.5*(we-goal[n]*nW/tot)**2;for(let g=0;g<fc.length;g++){const x=FA[g];if(x.c[n])c+=bal*.25*(fc[g]-x.c[n]*x.n/x.s)**2}}return c};
+    if(z.wk&&cw<=w1&&wc>z.wk)c+=120*(wc-z.wk);if(z.mh)c+=HARD(hh-z.mh,1250);if(z.ml&&main[n])c+=hc(hl[n]-hh,8);/* umowa o pracę: w każdym tygodniu 35 h odpoczynku bez przerwy */if(z.up)for(const i of mon){let l=0,x=0;for(let j=0;j<7;j++){const a=w[i+j];if(a){x=Math.max(x,j*24+a.h-l);l=j*24+a.e}}if(Math.max(x,168-l)<35)c+=60}if(z.we||z.wx){let f=0,m=0;for(const i of sat){const k=(w[i]?0:1)+(w[i+1]?0:1);m+=k;if(k>1)f++}if(f<z.we)c+=70*(z.we-f);if(z.wx)c+=25*Math.max(0,m-2*z.we)}
+    c+=bal*1.6*(z.hx&&main[n]?(hh-hg[n])/avgH:cnt-goal[n])**2;if(cap[n]!=null)c+=HARD(cnt-cap[n],1e4);if(lb[n]&&cnt<lb[n]-.5)c+=60*(lb[n]-cnt)**2;if(main[n]){c+=bal*.5*(we-goal[n]*nW/tot)**2;for(let g=0;g<fc.length;g++){const x=FA[g];if(x.c[n])c+=bal*.25*(fc[g]-x.c[n]*x.n/x.s)**2}}return c};
   const setW=(k,n)=>{const o=slots[k];if(o.who>=0)wrk[o.who][o.i]=null;o.who=n;if(n>=0)wrk[n][o.i]={h:o.h,e:o.e,p:o.p,y:o.y}};
   const key=o=>o.y*nX+o.i,at=X.map((_,i)=>bd.flatMap(b=>b[i]));let best=null,bc=1e18;
   for(let go=0;go<3;go++){
@@ -242,8 +247,10 @@ function auto(ls,from,to,fresh,sd,keep){
       if(dlt<=0||R()<Math.exp(-dlt/T)){C+=dlt;ks.forEach((i,j)=>D[i]=nk[j]);ps.forEach((p,j)=>W[p]=np[j]);if(C<bc-1e-9){bc=C;best=slots.map(s=>s.who)}}
       else{ch.forEach(c=>setW(c[0],-1));ch.forEach(c=>setW(c[0],c[1]))}}
     if(best===null){bc=C;best=slots.map(s=>s.who)}}
+  /* popraw: gdy nikt inny nie może wziąć zmiany, zostaje u tej samej osoby, chyba że przekracza jej „najwyżej” */
+  if(keep){slots.forEach((_,k)=>setW(k,-1));slots.forEach((_,k)=>{if(best[k]>=0)setW(k,best[k])});slots.forEach((o,k)=>{const n=o.was;if(best[k]>=0||!(n>=0))return;/* przeniesiony tego dnia na inne miejsce */if(slots.some((z,j)=>z.i===o.i&&best[j]===n)){o.gone=1;return}if(!o.can.includes(n)||wrk[n][o.i])return;let h=lim[n].h0,c=0;for(let i=i0;i<=i1;i++){const a=wrk[n][i];if(a){c++;if(inMo[i])h+=a.e-a.h}}if(lim[n].mh&&h+o.e-o.h>lim[n].mh+.01||cap[n]!=null&&c>=cap[n])o.gone=1;else setW(k,n)})}
   const nw=slots.map((s,k)=>({s,n:best[k]})).filter(x=>!keep||x.s.old===undefined||ppl[x.n]!==x.s.old);
-  return {put:nw.map(({s,n})=>({d:s.d,l:s.l,p:ppl[n],s:{p:s.p,h:s.h,...(s.ce!=null?{e:s.ce}:{})}})).filter(x=>x.p),del:nw.filter(x=>x.s.old!==undefined&&x.n>=0).map(({s})=>({d:s.d,l:s.l,p:s.old})),empty:slots.filter((s,k)=>best[k]<0),cost:bc}}
+  return {put:nw.map(({s,n})=>({d:s.d,l:s.l,p:ppl[n],s:{p:s.p,h:s.h,...(s.ce!=null?{e:s.ce}:{})}})).filter(x=>x.p),del:nw.filter(x=>x.s.old!==undefined&&(x.n>=0||x.s.gone)).map(({s})=>({d:s.d,l:s.l,p:s.old})),empty:slots.filter((s,k)=>best[k]<0),cost:bc}}
 /* dzień zostawiony tak, jak jest: automat nic w nim nie zmienia i nikogo nie dodaje */
 function runAuto(ls,from,to,fresh,sd,keep){ls=[].concat(ls);const r=auto(ls,from,to,fresh,sd,keep);if(keep)for(const x of r.del)put(x.d,x.l,x.p,null);else if(fresh)for(const l of ls)for(let d=from;d<=to;d=add(d,1))for(const [p,s] of Object.entries(sh(d,l)))if(!s.k&&!day(d,l).k)put(d,l,p,null);for(const x of r.put)put(x.d,x.l,x.p,x.s);return r}
 
