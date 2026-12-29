@@ -63,6 +63,7 @@ button.b:disabled{opacity:.55}
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}main{margin-top:12px;padding:0 12px 24px}
  #navw{display:contents}#navw nav{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:9;display:flex;justify-content:space-between;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-bottom:0;overflow:visible}
  #navw nav button{flex:1 1 0;min-width:0;padding:0 2px;min-height:54px;font-size:12.5px;letter-spacing:-.1px}
+ #navw nav:has([data-g=bar]:not(.hide)) button{font-size:11.5px;letter-spacing:-.3px;padding:0}
  #subnav{position:sticky;top:0;z-index:5}#toast{bottom:calc(80px + env(safe-area-inset-bottom,0px));width:max-content;max-width:92vw}
  header{padding-top:10px;padding-bottom:10px;gap:8px}#sbWho{display:none}.stat{font-size:21px}.card{padding:13px}
  .tw:has(>table.ct){border:0;overflow:visible}table.ct{min-width:0;display:block}table.ct thead{display:none}table.ct tbody{display:grid;gap:10px}
@@ -120,6 +121,9 @@ label.b.x{padding:5px 9px;font-size:12px;border-radius:8px}.tch{display:none!imp
 .osb{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}.osb .row{flex-wrap:nowrap;margin:4px 0}.osb input{flex:1;min-width:0}
 /* rzeczy tylko dla VIA Vittoria: inna restauracja ich nie widzi */
 .novia [data-via]{display:none!important}
+body.solo #navw,body.solo #subnav{display:none!important}body.solo{padding-bottom:0}
+.nbd{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--blue);color:#fff;font-size:11px;line-height:18px}
+.accb{display:grid;gap:4px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--head)}.accb .b{justify-self:start;margin-top:6px}
 .bn{font-size:10px;line-height:1.3;text-align:center;color:var(--muted);white-space:nowrap}
 /* pusta nowa restauracja: na panelu tylko pierwsze kroki */
 .pnE>.card:not(#pnStep):not(#pnMoj):not(#icoP),.pnE>.stats,.pnE>.g2,.pnE>details{display:none}#cpCard{scroll-margin-top:120px}

@@ -13,15 +13,17 @@ let MCH={v:-1,m:new Map()},INR=0,RCC=new Map();
 const touch=()=>{PV++;GC=null;RCC=new Map()};
 /* ustawienia restauracji */
 /* listy i domyślne ustawienia VIA Vittoria. Tylko pełna nazwa: „Trattoria Via Roma” albo restauracja z przeniesionymi recepturami to nie VIA */
-const isVia=()=>SET.via??(typeof SBR!=='undefined'&&SBR?/\bvia\s+vittoria\b/i.test(SBR.name||''):recIdx('MEDITERRANIA')>=0&&recIdx('MORTADELLA FUNGHI')>=0);
-const exclA=()=>SET.excl===SETD.excl&&!isVia()?'':String(SET.excl||'').trim();
+/* viaR = ta restauracja, isVia = jej kuchnia (w barze gotowych list VIA nie ma) */
+const viaR=()=>kset().via??(typeof SBR!=='undefined'&&SBR?/\bvia\s+vittoria\b/i.test(SBR.name||''):recIdx('MEDITERRANIA')>=0&&recIdx('MORTADELLA FUNGHI')>=0);
+const isVia=()=>!DEP&&viaR();
+const exclA=()=>{const S=kset();return S.excl===SETD.excl&&!viaR()?'':String(S.excl||'').trim()};
 const exclRe=a=>{const L=exclA().split(/[,;]+/).map(norm).filter(Boolean),n=norm(a);return!!n&&L.some(x=>n.includes(x))};
 const slE=e=>e.s==='S'&&exclRe('Śliczna');
 const onlyS=p=>(p.h||[]).length>0&&p.h.every(slE);
 const buys=p=>(p.h||[]).filter(e=>e.q&&!slE(e));
 const prices=p=>(p.h||[]).filter(e=>e.p>0&&!(e.q<0)&&!slE(e));
 const lastBuy=p=>prices(p).reduce((a,b)=>!a||b.d>a.d||(b.d===a.d&&(b.q||0)>=(a.q||0)&&b.q>0)?b:a,null);
-let P=new PMap(),MAP={},FC={},role='manager',dbx=null,shared=false,tab='panel',openSet=new Set(),isOwner=false,editId=null,dlc=null;
+let P=new PMap(),MAP={},FC={},role='manager',dbx=null,shared=false,tab='panel',DEP=''/* otwarty dział: '' = kuchnia, 'bar' */,openSet=new Set(),isOwner=false,editId=null,dlc=null;
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)};
 /* ---------- wyszukiwanie z tolerancją literówek ---------- */
 const fold=s=>norm(String(s||'').replace(/ó/g,'u').replace(/Ó/g,'U')).replace(/rz/g,'z').replace(/ch/g,'h').replace(/y/g,'i').replace(/v/g,'w').replace(/x/g,'ks').replace(/ph/g,'f').replace(/qu/g,'kw').replace(/(.)\1+/g,'$1');
@@ -98,9 +100,9 @@ function recipeCost(i){if(INR&&RCC.has(i))return RCC.get(i);let lines;STK.push(i
 function skipLines(i){const r=RECIPES[i];if(!r||Array.isArray(r.lines)||r.name==='100% BIGA')return[];const L=(r.details||[]).map(x=>String(x).trim()),e=L.findIndex(x=>/^(sposób )?przygotowani[ea]/i.test(x)),got=new Set(rparsed()[i].map(g=>norm(g.label))),ex=(FC[rkey(r)]?.extra||[]).flatMap(x=>toks(x.label||(P.get(x.pid)||{}).name||''));
  return(e>0?L.slice(0,e):L).filter(l=>{const m=l.match(/^(.+?)\s*[—–]\s*\d/);if(!m||/^(porcja|pakowanie|grubość|na \d)/i.test(l)||/szczypt|ziaren|do smaku/i.test(l))return false;if(got.has(norm(m[1])))return false;const t=toks(m[1])[0];return!(t&&ex.some(x=>stem(t,x)))})}
 /* ---------- magazyn danych: dokumenty (faktury, inwentaryzacje, straty, produkcja) ---------- */
-const X20=()=>({inv:{},waste:{},prod:{},invo:{},imap:{},log:{},nego:{},tick:{},graf:{},avail:{},ord:{},sales:{}});let X2=X20();
+const X20=()=>({inv:{},waste:{},prod:{},invo:{},imap:{},log:{},nego:{},tick:{},graf:{},avail:{},ord:{},sales:{},box:{}});let X2=X20();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function logA(a){if(role==='cook'||role==='supplier')return;try{const who=typeof SBR!=='undefined'&&SBR&&SBR.email?SBR.email:'lokalnie',id='l'+uid(),o={t:new Date().toISOString(),u:who,a:String(a).slice(0,300)};X2.log[id]=o;put('log',id,o)}catch(_){}}
+function logA(a){if(role==='cook'||role==='supplier')return;try{const who=typeof SBR!=='undefined'&&SBR&&SBR.email?SBR.email:'lokalnie',id='l'+uid(),o={t:new Date().toISOString(),u:who,a:((DEP?'Bar: ':'')+a).slice(0,300)};X2.log[id]=o;put('log',id,o)}catch(_){}}
 async function put2(col,id,o){X2[col][id]=o;render();return put(col,id,o)}
 async function del2(col,id){delete X2[col][id];render();return drop(col,id)}
-async function bulkWrite(jobs,label){if(!jobs.length)return 0;if(!shared){lsSave();touch();render();return 0}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs(jobs.map(([c,id])=>[c+'/'+id,dbx.known(c+'/'+id)??null]));return jobs.length}const big=jobs.length>40;touch();if(big)RB=true;else render();let r;try{r=await dbx.bulk(jobs.map(([c,id,o])=>[c+'/'+id,o?'set':'del',o?clean(o):null]),(d,t)=>{if(t>50)toast((label||'Zapisuję')+'… '+d+'/'+t)})}finally{RB=false;touch();render()}if(r.queued)toast('Brak internetu: zmiany czekają w telefonie i wyślą się same');return r.fail}
+async function bulkWrite(jobs,label){if(!jobs.length)return 0;if(!shared){lsSave();touch();render();return 0}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs(jobs.map(([c,id])=>[c+'/'+id,dknown(c,id)??null]));return jobs.length}const big=jobs.length>40;touch();if(big)RB=true;else render();let r;try{r=await dbx.bulk(jobs.map(([c,id,o])=>[dpath(c,id),o?'set':'del',o?clean(o):null]),(d,t)=>{if(t>50)toast((label||'Zapisuję')+'… '+d+'/'+t)})}finally{RB=false;touch();render()}if(r.queued)toast('Brak internetu: zmiany czekają w telefonie i wyślą się same');return r.fail}

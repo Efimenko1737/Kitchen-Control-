@@ -38,7 +38,11 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='6.3',NEWS=[
+const NEWV='6.4',NEWS=[
+ ['6.4','Bar osobno od kuchni','Własne produkty, faktury, receptury, zamówienia i inwentaryzacja. Włącz w Dane → „Bar i restauracje”.','data'],
+ ['6.4','Każdy widzi tylko swoje','Pracownik widzi grafik, a receptury, ciasto, zamówienia albo bar tylko, gdy to zaznaczysz. Dane → Zespół.','data'],
+ ['6.4','Faktury dwóch restauracji naraz','Wczytujesz jedną paczkę, a program rozkłada ją według adresu dostawy, między restauracje i na bar.','data'],
+ ['6.4','Ciasto w telefonie pizzera','Wpisuje, ile kulek potrzebuje, i od razu widzi, ile czego odważyć.','dough'],
  ['6.3','Raport: krótkie wejścia awaryjne','Kolumna „Awaryjnie” liczy też dni, w które ktoś zastępował tylko przez część dnia, na przykład na pizzy do przyjścia pizzera.','graf'],
  ['6.2','Ktoś nie przyjdzie','Grafik → „Ktoś nie przyjdzie” albo link przy osobie w oknie dnia. Program pokaże, kto może wejść, kto nie i dlaczego, oraz co się zmieni w godzinach. W grafiku nic się nie zmieni, dopóki nie zatwierdzisz.','graf'],
  ['6.2','Raport i ocena grafiku','Nowa zakładka Raport. Przed układaniem: czy starczy ludzi i których zabraknie. Po ułożeniu: puste miejsca z powodami, godziny i cele, stanowiska. Wszystko także w Excelu.','graf'],
@@ -96,6 +100,7 @@ function vPanel(){vNews();vStep();$('t-panel').classList.toggle('pnE',!P.size&&!
  const al=[],add=(c,t,btn,tt)=>al.push(`<div class="al"><span class="pill ${c}">${c==='r'?'ważne':c==='w'?'do zrobienia':'info'}</span><div class="tx">${t}</div>${btn?`<button class="b s x" data-act="${btn[0]}" ${btn[2]||''}>${btn[1]}</button>`:''}</div>`);
  {const B=tkBad('').filter(x=>x.st!=='done'),x=B.reduce((a,v)=>a+v.x,0),m=tkOpen('').filter(tkMine).length;if(x>0)add('r',`Faktury powyżej ustalonych cen: <b>${money(x)}</b> netto do odzyskania.`,['go','Negocjacje','data-t="neg"']);if(m)add('w',`Przedstawiciel czeka na Twoją decyzję: <b>${m}</b> ${plN(m,'sprawa','sprawy','spraw')}.`,['go','Negocjacje','data-t="neg"'])}
  {const I=dbIssues();if(I.n||I.mg.length||I.mix.length||I.cat.length)add('w',`Porządek w bazie: ${[I.dup.length?'dubli '+I.dup.length:'',I.price.length?'nieaktualnych cen '+I.price.length:'',I.mg.length?'pomylonych opakowań '+I.mg.length:'',I.mix.length?'różnych towarów pod jednym kluczem '+I.mix.length:'',I.cat.length?'złych kategorii '+I.cat.length:''].filter(Boolean).join(', ')||'drobne poprawki'}.`,['go','Dane','data-t="data"'])}
+ {const n=boxL().length;if(n)add('w',`Z innej restauracji czekają faktury: <b>${n}</b>.`,['go','Faktury','data-t="k.invo"'])}
  {const L=zmList().filter(v=>v.st!=='done');if(L.length)add('w',`Zamówienia od kucharzy do złożenia: <b>${L.length}</b> (${[...new Set(L.map(zmWho))].slice(0,3).map(esc).join(', ')}).`,['go','Zamówienia','data-t="orders"'])}
  if(typeof GR!=='undefined'&&role==='manager')try{for(const[c,t]of GR.todo())add(c,esc(t),['go','Grafik','data-t="graf"'])}catch(_){}
  if(ERL.length&&erNew())add('w','Program zgłosił błąd na czyimś telefonie. Opis można jednym kliknięciem skopiować i przesłać autorowi programu.',['go','Zobacz','data-t="data"']);

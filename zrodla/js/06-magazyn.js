@@ -1,6 +1,6 @@
 /* ---------- magazyn: pozycje, strefy, ABC ---------- */
 const ZONES=['Chłodnia','Mroźnia','Warzywa','Magazyn suchy','Chemia i opakowania','Inne'];
-function defZone(p){const n=String(p.name),c=p.cat||'';if(/mroż|mroz|iqf/i.test(n))return'Mroźnia';if(/Mięso|Nabiał/.test(c))return'Chłodnia';if(/Ryby/.test(c))return/śwież|swiez/i.test(n)?'Chłodnia':'Mroźnia';if(/Warzywa/.test(c))return'Warzywa';if(/Opakowania/.test(c))return'Chemia i opakowania';return'Magazyn suchy'}
+function defZone(p){const n=String(p.name),c=p.cat||'';if(DEP)return c===CATS[6]?ZONES[3]:c===CATS[7]||c===CATS[2]?ZONES[1]:c===CATS[8]?ZONES[4]:ZONES[0];if(/mroż|mroz|iqf/i.test(n))return'Mroźnia';if(/Mięso|Nabiał/.test(c))return'Chłodnia';if(/Ryby/.test(c))return/śwież|swiez/i.test(n)?'Chłodnia':'Mroźnia';if(/Warzywa/.test(c))return'Warzywa';if(/Opakowania/.test(c))return'Chemia i opakowania';return'Magazyn suchy'}
 const packOf=p=>{if(p.unit==='kg'||p.unit==='l')return 1;const u=unitInfo(p);return u.price>0&&u.dim!=='?'?p.price/u.price:1};
 function itemList(){const items=[],seen=new Set();for(const p of P.values()){const k=ikey(p);if(seen.has(k))continue;seen.add(k);const L=offersOf(p),A=L.filter(q=>!onlyS(q)),p0=[...(A.length?A:L)].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0],u=unitInfo(p0),dim=u.dim,I=ITEMS[k]||{};
  items.push({k,name:norm(p.key)?p.key:p0.name,all:L,L:L.filter(q=>unitInfo(q).dim===dim),p0,dim,per:dim==='m'?'kg':dim==='v'?'l':'szt',zone:I.zone||defZone(p0),par:+I.par||0,s:!A.length,keys:[...new Set([k,...L.map(q=>'#'+q.id),...(I.was||[])])]})}return items}
@@ -20,9 +20,10 @@ async function setItem(k,o){ITEMS[k]={...(ITEMS[k]||{}),k,...o};await put('items
 /* ---------- inwentaryzacja ---------- */
 const cssq=x=>window.CSS&&CSS.escape?CSS.escape(x):String(x).replace(/["\\]/g,'\\$&');
 const dkey=n=>n+(typeof SBR!=='undefined'&&SBR&&SBR.id?'_'+SBR.id:'');
+const ddkey=n=>dkey(n)+(DEP?'_'+DEP:'');/* szkice osobno dla kuchni i baru */
 let INVD=null;
-function draftsLoad(){const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}};INVD=g(dkey('via_invd'));PDR=g(dkey('via_pdr'));if(shared){const o=g('via_invd');if(o&&!INVD){const ks=Object.keys(o.counts||{}),mine=new Set(itemList().map(i=>i.k));if(ks.length&&ks.some(k=>mine.has(k)))INVD=o}if(o)try{localStorage.removeItem('via_invd');localStorage.removeItem('via_pdr')}catch(_){}}}
-const invSave=()=>{try{localStorage.setItem(dkey('via_invd'),JSON.stringify(INVD))}catch(_){}};
+function draftsLoad(){const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}};INVD=g(ddkey('via_invd'));PDR=g(ddkey('via_pdr'));if(shared&&!DEP){const o=g('via_invd');if(o&&!INVD){const ks=Object.keys(o.counts||{}),mine=new Set(itemList().map(i=>i.k));if(ks.length&&ks.some(k=>mine.has(k)))INVD=o}if(o)try{localStorage.removeItem('via_invd');localStorage.removeItem('via_pdr')}catch(_){}}}
+const invSave=()=>{try{localStorage.setItem(ddkey('via_invd'),JSON.stringify(INVD))}catch(_){}};
 const invList=()=>Object.entries(X2.inv).map(([id,v])=>({id,...v})).sort((a,b)=>(a.d||'').localeCompare(b.d||'')||(a.ts||'').localeCompare(b.ts||''));
 function lastCount(it,before){let r=null;for(const v of invList())if(v.d<before){const q=cntOf(v,it);if(q!=null)r={d:v.d,q,ts:v.ts||v.d+'T23:59'}}return r}
 function invCurrent(it){const c=INVD&&INVD.counts[it.k];if(c!=null&&c!=='')return+c;const l=lastCount(it,'9999');return l?l.q:null}
@@ -94,7 +95,7 @@ function vRozl(){const L=invList();const fill=(id,def)=>{const el=$(id),c=el.val
  ${hasS&&nc?`<p class="muted">${nc} ${plN(nc,'składnik z receptur nie był liczony','składniki z receptur nie były liczone','składników z receptur nie było liczonych')} w obu inwentaryzacjach — bez porównania.</p>`:''}<div class="tw"><table class="ct"><thead><tr><th>Składnik</th><th>Początek</th><th>+ Zakupy</th><th>− Koniec</th><th>= Zużycie</th><th>Wartość</th>${hasS?'<th>Wg receptur</th><th>Różnica</th>':''}<th>Straty</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="ttl">${esc(r.it.name)}</td><td data-l="Początek">${qf(r.a)}</td><td data-l="+ Zakupy">${qf(r.pq)}</td><td data-l="− Koniec">${qf(r.b)}</td><td data-l="= Zużycie" class="${r.cons<-1e-6?'up':''}"><b>${qf(r.cons)}</b> ${r.it.per}</td><td data-l="Wartość">${money(r.val)}</td>${hasS?`<td data-l="Wg receptur">${r.th?qf(Math.round(r.th*1000)/1000)+' '+r.it.per:'—'}</td><td data-l="Różnica" class="${r.dv>Math.max(0.05*r.th,0.001)&&r.th>0?'up':''}">${r.th?(r.dv>0?'+':'')+qf(Math.round(r.dv*1000)/1000)+' '+r.it.per+' · '+money(r.dv*r.up):''}</td>`:''}<td data-l="Straty">${r.wq?qf(r.wq)+' '+r.it.per+' · '+money(r.wv):''}</td></tr>`).join('')}</tbody></table></div>`+soldHtml(B)+menuEng(B)}
 /* ---------- rozbiór / produkcja ---------- */
 let PDR=null;
-const pdNew=()=>({pid:null,kg:'',price:'',d:today(),waste:'',parts:[{name:'',kg:'',coef:1},{name:'',kg:'',coef:1}]}),pdSave=()=>{try{localStorage.setItem(dkey('via_pdr'),JSON.stringify(PDR))}catch(_){}};
+const pdNew=()=>({pid:null,kg:'',price:'',d:today(),waste:'',parts:[{name:'',kg:'',coef:1},{name:'',kg:'',coef:1}]}),pdSave=()=>{try{localStorage.setItem(ddkey('via_pdr'),JSON.stringify(PDR))}catch(_){}};
 function pdAuto(pid){const p=P.get(pid);if(!p)return 0;const u=unitInfo(p);return u.dim==='m'?unitInfo(effOffer(p,'m')).price:0}
 function pdCalc(S){const kg=+S.kg||0,price=S.price!==''&&S.price!=null?+S.price:pdAuto(S.pid),total=kg*price,parts=S.parts.filter(x=>+x.kg>0),cf=x=>x.coef===''||x.coef==null?1:Math.max(0,+x.coef||0),W=parts.reduce((s,x)=>s+(+x.kg)*cf(x),0);
  const P2=parts.map(x=>{const sh=W>0?(+x.kg)*cf(x)/W:0,cost=total*sh;return{name:x.name||'część',kg:+x.kg,coef:cf(x),cost,costKg:cost/(+x.kg),yld:kg>0?(+x.kg)/kg*100:0,sh}});const ps=parts.reduce((s,x)=>s+(+x.kg),0),ws=+S.waste||0;

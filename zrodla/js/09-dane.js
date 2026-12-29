@@ -11,8 +11,8 @@ const recDoc=r=>{const{_id,...d}=r;return clean(d)};
 const recNew=r=>({...r,_id:'r'+uid(),i:RECIPES.reduce((m,x)=>Math.max(m,x.i??0),-1)+1});
 const saveRec=r=>put('recipes',r._id,recDoc(r));
 const canW=()=>!(shared&&SBR&&SBR.role==='viewer');
-async function put(col,id,obj){if(!shared){lsSave();return'ok'}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs([[col+'/'+id,dbx.known(col+'/'+id)??null]]);return false}try{return await dbx.doc(col+'/'+id).set(clean(obj))}catch(e){if(col!=='log')toast(sbErr(e));return false}}
-async function drop(col,id){if(!shared){lsSave();return'ok'}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs([[col+'/'+id,dbx.known(col+'/'+id)??null]]);return false}try{return await dbx.doc(col+'/'+id).delete()}catch(e){toast(sbErr(e));return false}}
+async function put(col,id,obj){if(!shared){lsSave();return'ok'}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs([[col+'/'+id,dknown(col,id)??null]]);return false}try{return await dbx.doc(dpath(col,id)).set(clean(obj))}catch(e){if(col!=='log')toast(sbErr(e));return false}}
+async function drop(col,id){if(!shared){lsSave();return'ok'}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs([[col+'/'+id,dknown(col,id)??null]]);return false}try{return await dbx.doc(dpath(col,id)).delete()}catch(e){toast(sbErr(e));return false}}
 const savedMsg=(r,ok)=>{if(r==='ok')toast(ok);else if(r==='queued')toast(ok+' — w telefonie, wyślę po powrocie internetu')};
 /* jeden uszkodzony zapis (np. z ręcznie zmienionej kopii) nie może zatrzymać programu: braki dostają wartości domyślne, dobre dane zostają bez zmian */
 const dayOk=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(Date.parse(d)),isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),nz=v=>{const n=typeof v==='string'?parseFloat(v.replace(',','.')):+v;return Number.isFinite(n)?n:0},st0=v=>v==null||typeof v==='object'?'':String(v),unOk=u=>/^[\p{L}\d .\/²³%-]{1,16}$/u.test(u);
@@ -29,14 +29,14 @@ const FIXD={
  inv(d){if(!isO(d.counts))d.counts={};for(const k in d.counts)if(typeof d.counts[k]!=='number')d.counts[k]=nz(d.counts[k]);if(d.value!=null)d.value=nz(d.value);if(d.sales!=null)d.sales=nz(d.sales);return d},
  prod(d){for(const k of['kg','loss'])if(typeof d[k]!=='number')d[k]=nz(d[k]);const f=x=>({...x,name:st0(x.name),yld:nz(x.yld),...(x.costKg!=null?{costKg:nz(x.costKg)}:{})});d.parts=(Array.isArray(d.parts)?d.parts:[]).filter(isO).map(x=>({...f(x),kg:nz(x.kg),coef:nz(x.coef)}));if(d.main!=null)d.main=isO(d.main)?f(d.main):null;return d},
  invo(d){for(const k of['sup','no'])if(typeof d[k]!=='string')d[k]=st0(d[k]);if(!dayOk(d.date))d.date='';d.total=nz(d.total);d.lines=(Array.isArray(d.lines)?d.lines:[]).filter(isO).map(l=>typeof l.name==='string'&&typeof l.qty==='number'&&typeof l.price==='number'?l:{...l,name:st0(l.name),qty:nz(l.qty),price:nz(l.price)});return d}};
-function applyDoc(path,d0){const s=path.indexOf('/'),c=path.slice(0,s),id=path.slice(s+1);let d=isO(d0)?clone(d0):null;if(d&&FIXD[c])d=FIXD[c](d,id);
+function applyDoc(path,d0){if(dpOf(path).d)return;const s=path.indexOf('/'),c=path.slice(0,s),id=path.slice(s+1);let d=isO(d0)?clone(d0):null;if(d&&FIXD[c])d=FIXD[c](d,id);
  if(c==='products'){if(d)P.set(id,d);else P.delete(id)}
  else if(c==='maps'){if(d){const{k,...v}=d;MAP[k]=v}else for(const k of Object.keys(MAP))if((k.replace(/ /g,'_')||'x')===id)delete MAP[k]}
  else if(c==='fc'){if(d)FC[id]=d;else delete FC[id]}
  else if(c==='items'){if(d&&d.k!=null)ITEMS[d.k]=d;else if(!d)for(const k of Object.keys(ITEMS))if(ikid(k)===id)delete ITEMS[k]}
  else if(c==='promo'){if(d)PR[id]=d;else delete PR[id]}
  else if(c==='recipes'){const n=RECIPES.findIndex(r=>r._id===id);if(!d||!d.name){if(n>=0)RECIPES.splice(n,1)}else{const r={...d,_id:id,i:d.i??1e6};if(n>=0)RECIPES[n]=r;else RECIPES.push(r)}RECIPES.sort(recCmp);RP=null}
- else if(c==='meta'){if(!d)return;if(id==='sup')SUPME=d.sup||'';if(id==='abc')ABCX=d;if(id==='ckv')CKV=+d.v||0;if(id==='base'&&/^\d{4}-\d\d-\d\d$/.test(d.d||'')){BASE0=d.d;BASEAT=d.at||''}if(id==='lastexport'&&d.d)LASTBK=d.d;if(id==='fcmode')FCM=d.m==='B'?'B':'N';if(id==='nopair')NOP=d.m||{};if(id==='settings')SET={...SETD,...d}}
+ else if(c==='meta'){if(!d)return;if(id==='sup')SUPME=d.sup||'';if(id==='abc')ABCX=d;if(id==='ckv'){CKV=+d.v||0;if(Array.isArray(d.acc))CKA=d.acc}if(id==='base'&&/^\d{4}-\d\d-\d\d$/.test(d.d||'')){BASE0=d.d;BASEAT=d.at||''}if(id==='lastexport'&&d.d)LASTBK=d.d;if(id==='fcmode')FCM=d.m==='B'?'B':'N';if(id==='nopair')NOP=d.m||{};if(id==='settings')SET={...(DEP?BSET:SETD),...d}}
  else if(X2[c]){if(d)X2[c][id]=d;else delete X2[c][id]}}
 let RTM=0;const renderSoon=()=>{if(!RTM)RTM=setTimeout(()=>{RTM=0;render()},50)};
 function applyDocs(L){for(const[p,d]of L)applyDoc(p,d);touch();if(READY)renderSoon()}
@@ -60,8 +60,8 @@ async function putFc(k,v){FC[k]={...(FC[k]||{}),...v};render();await put('fc',k,
 function syncUI(){const e=$('sync');if(!e)return;const s=SAVEST;let t,c='on';if(!shared){t='Tylko na tym urządzeniu';c='off'}else if(s.q&&s.offline){t='⏳ '+s.q+' '+plN(s.q,'zmiana czeka','zmiany czekają','zmian czeka')+' na internet';c='off'}else if(s.offline){t='Brak internetu';c='off'}else if(s.busy||s.q){t='Zapisuję…';c='mid'}else t='✓ Zapisano';e.textContent=t;e.className='sync '+c;e.title=shared?(s.rt?'Zmiany innych osób widać od razu':'Zmiany innych osób pobieram co '+(role==='cook'||role==='supplier'?'2 minuty':'45 sekund')):''}
 async function initShared(){if(!(await sbStart()))return;syncUI();
  for(let n=0;;n++){ov('<h2>'+esc(SBR.name)+'</h2><p class="sbMsg muted">Wczytuję dane…</p>'+(n?'<p class="up">Nie udało się wczytać danych ('+esc(sbErr(LOADE))+'). Próbuję ponownie. Zapis jest wyłączony, dopóki wszystko się nie wczyta.</p><button class="b s" data-act="sbSwitch">Zmień restaurację</button>':''));try{await dbx.pull();break}catch(e){LOADE=e;await new Promise(r=>setTimeout(r,Math.min(15000,1500*(n+1))))}}
- dbx.overlay();draftsLoad();READY=true;ovEl().classList.add('hide');ovEl().innerHTML='';touch();if(isOwner)sbCard();if(SBR.role==='cook')setTab(avKto()?'dost':'start');startTab();render();dbx.live();dbx.flush();sbWatch();setTimeout(puStart,1500);if(role==='manager')setTimeout(()=>{ngDue();bkAuto();abcPush();favOnce();invClean();if(canW())GR.pwInit();bfInit()},4000);
- if(!P.size&&role!=='supplier'&&!obOn())toast(SBR.role==='cook'?'Baza jest pusta':'Baza jest pusta — wejdź w Dane i przywróć kopię albo wczytaj faktury')}
+ dbx.overlay();draftsLoad();READY=true;ovEl().classList.add('hide');ovEl().innerHTML='';touch();if(isOwner)sbCard();if(SBR.role==='cook')setTab(avKto()?'dost':'start');startTab();render();dbx.live();dbx.flush();sbWatch();setTimeout(puStart,1500);if(role==='manager'){sisLoad().then(()=>render());const st=()=>{if(DEP)return void setTimeout(st,3000);ngDue();bkAuto();abcPush();if(barOn())asDep('bar',abcPush);favOnce();invClean();if(canW())GR.pwInit();bfInit()};setTimeout(st,4000)}
+ if(!P.size&&role!=='supplier'&&role!=='cook'&&!obOn())toast('Baza jest pusta — wejdź w Dane i przywróć kopię albo wczytaj faktury')}
 let LOADE=null;
 
 /* dostęp cofnięty albo zmieniona rola: otwarta strona ma przestać pokazywać dane, nie dopiero po odświeżeniu */

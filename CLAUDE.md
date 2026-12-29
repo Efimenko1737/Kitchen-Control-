@@ -31,6 +31,7 @@
 | 08c-kopia | ежедневная копия в папку на компьютере `bfInit`, `bfSave` |
 | 10-zakupy | вкладки `GROUPS`, цены, сравнение |
 | 10b-kolejnosc | порядок разделов в заказе `osL()` (по умолчанию `OSEC`, свои в `SET.osec`), раздел продукта `osDef`/`osOf`, только продукты со ★ `ordFav` |
+| 10c-dzialy | dział „Bar”: ścieżki `dpath`/`dpOf`, przełączanie `depGo`, policzenie czegoś w drugim dziale `asDep`, kategorie i działy baru `DZ`, `BCATRE`; paczki faktur `box/` (`boxH`, `boxSend`), restauracje jednej firmy `sisSet`/`sisOf`; dostęp pracownika `ACCL`, `cookG`; karta w Dane `vDzial` |
 | 11-negocjacje | договорённости с поставщиками, отчёт об экономии |
 | 12-pdf | PDF Bidfood `pdfBid`, Makro `pdfMakro`, прочие `pdfParse`, KSeF `ksefParse`, вход для файлов `impFiles` |
 | 12b-zdjecia | фото и сканы: `ocPrep` (кадр), `ocRead` (Tesseract из `ocr/`), `tabParse` (таблица), `ocDoc` |
@@ -58,10 +59,11 @@
 
 Разметка `strona.html`, стили `styl.css`, график `grafik.html` (отдельный shadow DOM). Структура данных: `zrodla/README.md`.
 
-Сервер (Supabase): `sql/baza.sql` вся структура базы, `sql/dodatek_57.sql` и `funkcje/kitchen.js` дополнение 5.7, `sql/dodatek_510.sql` и `funkcje/gazetki.js` акции из газеток. Править живую базу только после «да» владельца: через коннектор Supabase, если он подключён, иначе владелец вставляет сам (Dane → «Powiadomienia na telefon»). После правки: `node zrodla/testy/sql.mjs`.
+Сервер (Supabase): `sql/baza.sql` вся структура базы, `sql/dodatek_57.sql` и `funkcje/kitchen.js` дополнение 5.7, `sql/dodatek_510.sql` и `funkcje/gazetki.js` акции из газеток, `sql/dodatek_64.sql` доступ каждого человека отдельно (`members.acc`) и бар. Править живую базу только после «да» владельца: через коннектор Supabase, если он подключён, иначе владелец вставляет сам (Dane → «Powiadomienia na telefon»). После правки: `node zrodla/testy/sql.mjs`.
 
 ## Правила
 
+- Кухня и бар не смешиваются: в базу пиши только через `put`/`drop`/`bulkWrite` (они добавляют отдел), прямой путь `dbx.known('products/…')` видит только кухню, для текущего отдела `dknown`. Новая переменная экрана: добавь её в `dpUi` и `dpUi0`.
 - Ресторанов несколько: ничего только для VIA, кроме как через `isVia()` или `data-via`. Проверь новую функцию на пустом ресторане.
 - Скрипт разрешён по хешу (CSP считает `build.js`): никаких `onclick=` в HTML, только `data-act`; тексты из базы через `esc()`.
 - Репозиторий публичный: никаких настоящих цен, имён, фактур и копий базы, в тестах тоже.

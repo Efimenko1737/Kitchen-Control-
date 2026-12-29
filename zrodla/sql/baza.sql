@@ -1,6 +1,6 @@
 -- Kitchen Control: pełne urządzenie bazy (stan z 26.12.2026), bez żadnych danych.
 -- Potrzebne tylko do założenia nowego projektu Supabase od zera albo do odtworzenia bazy po awarii:
---   1. ten plik, 2. dodatek_57.sql, 3. funkcja kitchen z ../funkcje/kitchen.js, 4. w programie „Przywróć z pliku”.
+--   1. ten plik, 2. dodatek_57.sql, dodatek_510.sql i dodatek_64.sql, 3. funkcja kitchen z ../funkcje/kitchen.js, 4. w programie „Przywróć z pliku”.
 -- Działająca baza ma już to wszystko. Można uruchomić ponownie, niczego nie usuwa.
 -- dodatek_v5.sql (grafik_pull i ochrona stawek) jest tu już wliczony.
 

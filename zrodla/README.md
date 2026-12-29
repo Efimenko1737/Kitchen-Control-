@@ -14,6 +14,7 @@ Strona to jeden plik `index.html` w katalogu głównym (GitHub Pages). Nie edytu
 | `../ocr/` | Tesseract (Apache 2.0) z polskim słownikiem, około 7 MB; pobiera się dopiero przy pierwszym zdjęciu |
 | `sql/baza.sql` | pełne urządzenie bazy bez danych, tylko do założenia nowego projektu Supabase albo odtworzenia po awarii; `testy/sql.mjs` sprawdza je razem z dodatkiem |
 | `sql/dodatek_v5.sql` | dodatek do bazy: grafik dla kucharzy, ochrona stawek i sprzedaży; aplikacja pokazuje go właścicielowi, dopóki nie zostanie uruchomiony |
+| `sql/dodatek_64.sql` | dostęp każdej osoby osobno i bar; do uruchomienia raz, po `dodatek_57.sql` |
 | `sql/dodatek_57.sql`, `funkcje/kitchen.js` | dwie części do jednorazowego wklejenia w Supabase: tabele i uprawnienia oraz funkcja serwera (Edge Function o nazwie `kitchen`). Dane → „Powiadomienia na telefon” prowadzi krok po kroku i sprawdza |
 | `../sw.js`, `../wersja.json` | pokazywanie powiadomień (bez pamięci podręcznej) i numer wersji dla programu otwartego z ikony |
 | `testy/` | udawana baza (`stub.js`), testy ekranów (`test.py`), funkcji serwera (`funkcja.js`, uruchamia je `test.py`) i bazy (`sql.mjs`) |
@@ -63,6 +64,14 @@ Każda ma osobne dokumenty (`restaurant_id`), jedno konto może należeć do wie
 Podłączenie nowej: „Zmień restaurację” → „Nowa restauracja” → nazwa → „Utwórz”. Panel pokazuje „Pierwsze kroki” (`07b-restauracje.js`, ukrycie w `meta/settings.ob`). „Przenieś z innej restauracji” dokłada produkty, ★, receptury i ustawienia z restauracji, w której to konto jest właścicielem albo edytorem. Nie przenosi faktur, sprzedaży, umów, ekipy i stawek, nie nadpisuje tego, co już jest. Produkt z polem `main` to oferta, z której tamta restauracja liczyła koszt; liczy się tylko do pierwszych zakupów.
 
 Nic w programie nie może zakładać VIA Vittoria: listy i teksty tylko dla niej idą przez `isVia()` albo atrybut `data-via`.
+
+## Bar i dostęp (wersja 6.4, testy `bar` i `dostep`)
+
+Bar to drugi dział tej samej restauracji (`10c-dzialy.js`). Jego dokumenty mają te same nazwy z przedrostkiem: `bar-products/`, `bar-recipes/`, `bar-invo/`, `bar-meta/settings`…, a sprzedaż `sales/bar-RRRR-MM`, żeby chroniła ją ta sama reguła serwera. `DEP` = otwarty dział. W pamięci (P, RECIPES, SET, X2) jest zawsze jeden, więc ekrany nie wiedzą o drugim. Włącza `meta/settings.bar` kuchni; ustawienia kuchni w barze czytaj przez `kset()`.
+
+Faktury wczytuje się raz, w kuchni. Pozycje według `barw` (słowa) albo wyboru (`imap … {pid:'-',bar:1}`) idą do `bar-box/<faktura>`, a faktury z adresem innej restauracji firmy (`meta/settings.sis` = lista id, zapisana po obu stronach) do jej `box/<faktura>`. Odbiorca widzi paczkę w Fakturach, sprawdza i wczytuje. Faktura bez adresu: program pyta, dla kogo.
+
+Dostęp pracownika (rola `cook`): `members.acc` = lista z `rec, ciasto, stan, zam, roz, bar`; `{}` = tylko grafik, `null` = dawne konto (wszystko oprócz baru). Pilnuje tego serwer w `cook_pull` i `cook_save` (`sql/dodatek_64.sql`), menu układa `cookG`. Bez dodatku program działa po staremu i pokazuje go właścicielowi w Dane.
 
 ## Mój grafik
 

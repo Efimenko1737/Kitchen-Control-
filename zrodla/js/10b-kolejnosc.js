@@ -4,7 +4,7 @@ const OSEC=[['such','Suchy magazyn'],['mies','Mięso i ryby'],['pizza','Pizza'],
 let OSM={s:0,L:null,X:null};function osm(){const s=SET.osec;if(OSM.s!==s||!OSM.L){const def=new Map(OSEC),L=[];for(const x of Array.isArray(s)?s:[]){const[k,n]=Array.isArray(x)?x:[];const nm=String(n||'').trim().slice(0,40)||def.get(k);if(nm&&(def.has(k)||/^u[a-z0-9]+$/i.test(k||''))&&!L.some(y=>y[0]===k))L.push([k,nm])}for(const x of OSEC)if(!L.some(y=>y[0]===x[0]))L.push(x);OSM={s,L,X:new Map(L.map((x,i)=>[x[0],i]))}}return OSM}
 const osL=()=>osm().L,osHas=k=>osm().X.has(k),osI=k=>osm().X.get(k);
 /* dział z nazwy i kategorii. Kod Farutex zaczynający się od 0 (np. T013:…) to mroźnia */
-function osDef(p){const k=p.name+'|'+p.cat+'|'+(p.code||'');let r=OSC.get(k);if(r)return r;const n=norm(p.name),c=p.cat||'',is=x=>x.test(n);
+function osDef(p){const k=p.name+'|'+p.cat+'|'+(p.code||'');let r=OSC.get(k);if(r)return r;if(DEP){r=(OSEC[[0,1,2,3,4,5,7,6,8][CATS.indexOf(p.cat)]]||OSEC[8])[0];OSC.set(k,r);return r}const n=norm(p.name),c=p.cat||'',is=x=>x.test(n);
  r=c===CATS[6]?'chem'
  :is(/\bmak[ai]\b|semolin|\bsemola\b/)?'maka'
  :is(/pelati|mozzarel|mortadel|nduj|spianat|\bsalami\b|prosciutt|drozdz/)?'pizza'
