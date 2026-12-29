@@ -38,7 +38,8 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='6.4',NEWS=[
+const NEWV='6.5',NEWS=[
+ ['6.5','Naczynia poza fakturami','Talerze, kieliszki, szklanki i sztućce nie trafiają ani do kuchni, ani do baru.','invo'],
  ['6.4','Bar osobno od kuchni','Własne produkty, faktury, receptury, zamówienia i inwentaryzacja. Włącz w Dane → „Bar i restauracje”.','data'],
  ['6.4','Każdy widzi tylko swoje','Pracownik widzi grafik, a receptury, ciasto, zamówienia albo bar tylko, gdy to zaznaczysz. Dane → Zespół.','data'],
  ['6.4','Faktury dwóch restauracji naraz','Wczytujesz jedną paczkę, a program rozkłada ją według adresu dostawy, między restauracje i na bar.','data'],

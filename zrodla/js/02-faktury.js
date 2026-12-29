@@ -13,7 +13,9 @@ const pickBest=L=>{const ks=new Set(L.map(p=>norm(p.key)||('#'+p.id)));return ks
 /* słowa z ustawień: takich pozycji nie wprowadzam (bar, serwetki). Gwiazdka na końcu = początek słowa */
 const SKIPVIA='mleko, woda, sok, sad, syrop, cola, pepsi, lemoniad*, tonic, kawa, herbat*, piwo, keg, wodka, whisk*, gin, rum, likier, prosecco, szampan, serw, serwet*, kiel, kielisz*, slomk*, term, kopert*, koper biala, m box, tor pap, kaucj*, depozyt';
 /* co z faktur idzie do baru, gdy restauracja go prowadzi; do zmiany w Dane */
-const BARW='mleko, woda, sok, sad, syrop, cola, pepsi, fanta, sprite, lemoniad*, tonic, napoj, kawa, herbat*, piwo, keg, wodka, whisk*, gin, rum, likier, wino, prosecco, szampan, aperol, campari, martini, slomk*, kiel, kielisz*, szklank*';
+const BARW='mleko, woda, sok, sad, syrop, cola, pepsi, fanta, sprite, lemoniad*, tonic, napoj, kawa, herbat*, piwo, keg, wodka, whisk*, gin, rum, likier, wino, prosecco, szampan, aperol, campari, martini, slomk*';
+/* naczynia, szkło i sztućce: nie wchodzą ani do kuchni, ani do baru (tylko w restauracjach z barem i w VIA) */
+const NACZ=/(^| )(kiel|kielisz\S*|szklank\S*|filizan\S*|spod(ek|ki)|talerz\S*|polmis\S*|salaterk\S*|karafk\S*|dzban\S*|sztucc\S*|widel(ec|ce)|lyzk[ai]|lyzeczk\S*|noze?|garn(ek|ki)|patelnia|pokal\S*|literatk\S*|kokilk\S*)( |$)/,isNacz=n=>(isVia()||barOn())&&NACZ.test(norm(n));
 const barBy=(name,alk)=>{if(alk)return'alkohol';const n=' '+norm(name)+' ',x=String(kset().barw??BARW).split(/[,;\n]+/).map(x=>({st:/\*\s*$/.test(x),w:norm(x)})).filter(x=>x.w).find(x=>x.st?n.includes(' '+x.w):n.includes(' '+x.w+' '));return x?x.w:''};
 const skipL=()=>String(SET.skip??(isVia()?SKIPVIA:'')).split(/[,;\n]+/).map(x=>{const st=/\*\s*$/.test(x),w=norm(x);return w?{w,st}:null}).filter(Boolean);
 const skipBy=(name,alk)=>{const SK=skipL();if(alk&&(isVia()||SK.some(x=>x.w==='alkohol')))return'alkohol';const n=' '+norm(name)+' ',x=SK.find(x=>x.st?n.includes(' '+x.w):n.includes(' '+x.w+' '));return x?x.w:''};
@@ -26,6 +28,7 @@ function impMatch(sup,raw,code,alk,box){const name=cleanNm(raw),mem=impKeys(sup,
  /* w barze: produkt, który zna kuchnia, zostaje w kuchni (chyba że przyszedł z niej w paczce) */
  if(DEP&&!box){const k=impKeys(sup,raw).map(k=>dbx.known('imap/'+k)).find(Boolean);if(k&&k.pid&&k.pid!=='-')return{pid:'skip',how:'to produkt kuchni'}}
  const ok=x=>sameProd(name,x.name)&&!packDiff(name,x),F0=S.filter(ok),EQ=F0.filter(x=>coreT(x.name).length===coreT(name).length),F=EQ.length?EQ:F0,f=F.length?pickBest(F):null;if(f)return{pid:f.id,how:'auto'};
+ if(isNacz(name))return{pid:'skip',how:'reguła: naczynia'};
  if(toB){const b=barBy(name,alk);if(b)return{pid:'skip',how:'do baru: '+b,bar:1}}const sk=skipBy(name,alk);if(sk)return{pid:'skip',how:'reguła: '+sk};if(F.length)return{pid:null,how:'nowy'};
  const O=[...P.values()].filter(x=>x.sup!==sup&&sameProd(name,x.name,true)),o=O.length?pickBest(O):null;if(o)return{pid:'link:'+o.id,how:'auto (inny dostawca)'};return{pid:null,how:'nowy'}}
 /* „BORÓWKA AMERYK.1KG” → „Borówka ameryk.1kg” */
