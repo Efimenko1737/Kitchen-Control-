@@ -33,7 +33,7 @@ function impMatch(sup,raw,code,alk,box,unit){const name=cleanNm(raw),rn=kielB(na
  const ok=x=>sameProd(name,x.name)&&!packDiff(name,x),F0=S.filter(ok),EQ=F0.filter(x=>coreT(x.name).length===coreT(name).length),F=EQ.length?EQ:F0,f=F.length?pickBest(F):null;if(f)return{pid:f.id,how:'auto'};
  if(isNacz(rn))return{pid:'skip',how:'reguła: naczynia'};
  if(toB){const b=barBy(rn,alk);if(b)return{pid:'skip',how:'do baru: '+b,bar:1}}const sk=skipBy(rn,alk);if(sk)return{pid:'skip',how:'reguła: '+sk};if(F.length)return{pid:null,how:'nowy'};
- const O=[...P.values()].filter(x=>x.sup!==sup&&sameProd(name,x.name,true)),o=O.length?pickBest(O):null;if(o)return{pid:'link:'+o.id,how:'auto (inny dostawca)'};return{pid:null,how:'nowy'}}
+ const O=[...P.values()].filter(x=>!x.src&&x.sup!==sup&&sameProd(name,x.name,true)),o=O.length?pickBest(O):null;if(o)return{pid:'link:'+o.id,how:'auto (inny dostawca)'};return{pid:null,how:'nowy'}}
 /* „BORÓWKA AMERYK.1KG” → „Borówka ameryk.1kg” */
 const niceNm=n=>/[a-ząćęłńóśźż]{2}/.test(n)?n:n.toLowerCase().replace(/^[a-ząćęłńóśźż]/,c=>c.toUpperCase());
 /* kategoria z samej nazwy (bez polskich znaków): wygrywa pierwsza pasująca reguła, liczba to numer w CATS.

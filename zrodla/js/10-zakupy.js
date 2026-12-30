@@ -7,7 +7,7 @@ const HIDEOK={promo:'Promocje',cmp:'Porównanie dostawców',neg:'Negocjacje',pri
 let HG={k:null,g:null};const visG=()=>{const h=(kset().hid||[]).filter(t=>HIDEOK[t]),k=h.join();if(!k)return GROUPS;if(HG.k!==k)HG={k,g:Object.fromEntries(Object.entries(GROUPS).map(([g,L])=>[g,L.filter(x=>!h.includes(x[0]))]).filter(x=>x[1].length))};return HG.g};
 const VG=()=>{if(role==='cook')return cookG();if(role==='supplier')return SUPG;const G=role==='viewer'?VWG:visG();return barOn()?{...G,bar:BARG}:G};
 const grpOf=t=>{const G=VG();return Object.keys(G).find(g=>g!=='bar'&&G[g].some(x=>x[0]===t))||Object.keys(G)[0]};
-function setRole(r){role=r;document.body.classList.toggle('cook',r==='cook');document.body.classList.toggle('viewer',r==='viewer');document.body.classList.toggle('supp',r==='supplier');$('gsB').classList.toggle('hide',!gsOn());NVK='';navV();const V=VG();if(!(DEP?V.bar||[]:kTabs(V)).some(x=>x[0]===tab))setTab(DEP?'b.'+tab:Object.values(V)[0][0][0]);else render()}
+function setRole(r){role=r;document.body.classList.toggle('cook',r==='cook');document.body.classList.toggle('viewer',r==='viewer');document.body.classList.toggle('supp',r==='supplier');$('gsB').classList.toggle('hide',!gsOn());NVK='';navV();const V=VG();if(!(DEP?V.bar||[]:kTabs(V)).some(x=>x[0]===tab))setTab(DEP?'b.'+tab:Object.values(V)[0][0][0]);else setTab((DEP?'b.':'k.')+tab)/* pasek zakładek zależy od roli */}
 const kTabs=V=>Object.entries(V).filter(([g])=>g!=='bar').flatMap(x=>x[1]);
 function goGroup(g){const V=VG();if(!V[g])return;const bar=g==='bar',here=bar===!!DEP&&V[g].some(x=>x[0]===tab);setTab((bar?'b.':'k.')+(here?tab:V[g].some(x=>x[0]===LASTSUB[g])?LASTSUB[g]:V[g][0][0]))}
 /* „b.invo” = faktury baru, „k.invo” = faktury kuchni, samo „invo” = w tym dziale, w którym jestem */

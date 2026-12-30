@@ -8,7 +8,9 @@ function avgOffer(L,base){const s30=daysAgo(30);let v=0,b=0,n=0;for(const q of L
 const lastD=q=>buys(q).reduce((m,e)=>e.q>0&&e.d>m?e.d:m,'')||q.date||'',latestOf=A=>A.reduce((a,b)=>lastD(b)>lastD(a)?b:a);
 /* główny dostawca: u kogo najwięcej wydane w 90 dni; bez zakupów oferta oznaczona przy przenoszeniu z innej restauracji (main), potem najnowsza */
 function mainOf(L){const since=daysAgo(90),sp={};for(const q of L)for(const e of buys(q))if(e.d>=since)sp[q.sup]=(sp[q.sup]||0)+e.q*e.p;const top=Object.entries(sp).sort((a,b)=>b[1]-a[1])[0];return top?latestOf(L.filter(q=>q.sup===top[0])):L.find(q=>q.main)||latestOf(L)}
-function effOffer(p,dim){const L=offersOf(p).filter(q=>!q.bad&&q.price>0&&!onlyS(q)&&unitInfo(q).dim===dim);if(!L.length)return p;const rule=(ITEMS[ikey(p)]||{}).rule||SET.rule||'main';if(L.length===1)return rule==='avg'?avgOffer(L,L[0]):onlyS(p)?L[0]:p;
+/* część po rozbiorze: cena z aktualnej ceny surowca */
+function srcP(p){const z=P.get(p.src.pid);if(!z||z.src)return p;const u=unitInfo(effOffer(z,'m'));return u.dim==='m'&&u.price>0?{...p,price:Math.round(u.price*p.src.k*1e4)/1e4}:p}
+function effOffer(p,dim){if(p.src)return srcP(p);const L=offersOf(p).filter(q=>!q.bad&&q.price>0&&!onlyS(q)&&unitInfo(q).dim===dim);if(!L.length)return p;const rule=(ITEMS[ikey(p)]||{}).rule||SET.rule||'main';if(L.length===1)return rule==='avg'?avgOffer(L,L[0]):onlyS(p)?L[0]:p;
  if(rule==='fixed')return p;
  if(rule==='min'){const fr=L.filter(q=>q.date&&gapDays(q.date,today())<=60);return(fr.length?fr:L).reduce((a,b)=>unitInfo(b).price<unitInfo(a).price?b:a)}
  if(rule==='last')return latestOf(L);if(rule==='avg')return avgOffer(L,latestOf(L));return mainOf(L)}

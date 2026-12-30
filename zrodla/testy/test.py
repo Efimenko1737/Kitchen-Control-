@@ -709,7 +709,43 @@ def cyfry(pw):
     with a.pg.expect_download() as dl: q('#kgx')
     x=[r for r in openpyxl.load_workbook(io.BytesIO(open(dl.value.path(),'rb').read()))['Razem'].iter_rows(values_only=True) if r[0]=='Ida'][0];t('ewidencja: 10–14 i 18–22 po 40 zł to 320 zł',x[2]==8 and x[4]==320,x);a.br.close()
 # --- koniec cyfry ---
+# --- stan ---
+def stan(pw):
+    print('Stan z dostawami, wspólna inwentaryzacja, rozbiór, zamówienie zapisane przy wysłaniu')
+    J="()=>{const p=P.get('p1'),s=stockOf(p);return[s.q,s.in||0,needOf(p)]}"
+    def D0(h=()):
+        D=dane();D['products/p1'].update({'min':5,'fav':True});D['products/p1']['h']+=[{'d':d,'p':20,'q':q} for d,q in h];D['inv/i1']={'d':'2027-01-02','ts':'2027-01-02T20:00:00Z','counts':{'#p1':2}};return D
+    a=App(pw,D0([('2027-01-02',4)]));t('dostawa z dnia liczenia nie liczy się drugi raz',a.ev(J)==[2,0,3],a.ev(J));a.br.close()
+    a=App(pw,D0([('2027-01-04',10)]));p=a.pg;t('po dostawie 10 kg nic nie brakuje',a.ev(J)==[12,10,0],a.ev(J));a.ev("()=>setTab('zam')");p.wait_for_timeout(150);x=p.inner_text('#zmRows');t('widać, skąd ten stan','policzone 2 + dostawy 10' in x,x[:200])
+    p.clock.set_fixed_time('2027-01-10T10:00:00');a.ev("()=>{STC=null;render()}");p.wait_for_timeout(150);x=p.inner_text('#zmRows');t('8 dni po liczeniu dostaw już nie dodaję, tylko proszę o policzenie',a.ev(J)==[2,0,3] and 'policz' in x,[a.ev(J),x[:200]]);a.br.close()
+    a=App(pw,D0([('2027-01-04',10),('2027-01-05',-8)]));t('dostawa 10 i korekta −8',a.ev(J)==[4,2,1],a.ev(J));a.br.close()
+    D=D0();D['products/q1']=P('q1','Ser testowy blok 2kg',38,'szt','Nabiał i jaja','Dostawca B',h=[('2027-01-04',38,3)]);D['products/p1']['key']=D['products/q1']['key']='ser_t';a=App(pw,D);t('ten sam produkt od innego dostawcy: 3 × 2 kg',a.ev(J)==[8,6,0],a.ev(J));a.br.close()
+    # dwie osoby liczą tego samego dnia
+    D=dane();D['inv/i0']={'d':'2026-12-01','ts':'2026-12-01T20:00:00Z','counts':{'#p1':10,'#p4':10,'#p2':5}};D['inv/ia']={'d':'2027-01-05','ts':'2027-01-05T09:00:00Z','counts':{'#p1':4},'sales':3000}
+    a=App(pw,D);a.ev("()=>{INVD={id:null,d:'2027-01-05',counts:{'#p4':6,'#p2':2,'#p1':1}};return ivSaveDoc()}");a.pg.wait_for_timeout(200);x=a.ev("()=>invList().map(v=>[v.d,v.counts,v.sales||0])");d=a.docs()
+    t('dwie osoby, jedna inwentaryzacja, ser 4 + 1 kg',len(x)==2 and x[1][1]=={'#p1':5,'#p4':6,'#p2':2} and x[1][2]==3000,x);t('cudzy wpis zostaje nietknięty',d['inv/ia']['counts']=={'#p1':4} and sum(v.get('join')=='ia' for k,v in d.items() if k.startswith('inv/'))==1)
+    a.ev("()=>setTab('rozl')");a.pg.wait_for_timeout(200);t('Rozliczenie okresu bierze wcześniejszy dzień na początek','2026-12-01 → 2027-01-05' in a.pg.inner_text('#rzBox'),a.pg.inner_text('#rzBox')[:200]);a.ev("()=>setTab('inv')");a.pg.wait_for_timeout(200)
+    b=a.pg.locator('#ivSaved [data-act=ivDel]').first;b.click();b=a.pg.locator('#ivSaved [data-act=ivDel]').first;b.click();a.pg.wait_for_timeout(200);t('usunięcie usuwa obie części',a.ev('()=>Object.keys(X2.inv)')==['i0'],a.ev('()=>Object.keys(X2.inv)'));t('bez błędów w magazynie',not a.err,a.err);a.br.close()
+    # rozbiór: 12 kg po 40 zł = 9 kg czystej + 2 kg ścinków
+    D=dane();D['products/lig']=P('lig','Ligawa wołowa',40,'kg','Mięso i wędliny',h=[('2026-12-20',40,12)],y=75);D['recipes/r020']={'name':'CARPACCIO TEST','category':'Przystawki','kind':'dish','i':20,'details':[],'lines':[L('Ligawa',100,'g',pid='lig')]}
+    D['prod/a1']={'d':'2027-01-04','pid':'lig','name':'Ligawa wołowa','kg':12,'price':40,'waste':1,'loss':0,'parts':[{'name':'czysta','kg':9,'coef':1,'costKg':48,'yld':75},{'name':'ścinki','kg':2,'coef':.5,'costKg':24,'yld':16.7}],'main':{'name':'czysta','yld':75,'costKg':48}}
+    a=App(pw,D);C="recipeCost(recIdx('CARPACCIO TEST')).pt";b=a.ev(C);buy=a.ev("buyM('2026-12').f");a.ev("()=>pdPart('a1')");a.pg.wait_for_timeout(300);x=a.ev("()=>[...P.values()].filter(p=>p.src).map(p=>[p.name,p.price]).sort()")
+    t('części po rozbiorze mają własną cenę',x==[['Ligawa czysta',48],['Ligawa ścinki',24]],x);t('carpaccio 5,33 → 4,80 zł, zakupy bez zmian',near(b,5.333) and near(a.ev(C),4.8) and a.ev("buyM('2026-12').f")==buy,[b,a.ev(C)])
+    x=a.ev("()=>{const s=[...P.values()].find(p=>p.name==='Ligawa ścinki');RECIPES.push({_id:'zz',i:30,name:'BURGER TEST',kind:'dish',category:'Inne',details:[],lines:[{label:'x',qty:100,unit:'g',pid:s.id}]});RP=null;touch();const u=theoUsage({carpaccio_test:90,burger_test:20});return u[ikey(P.get('lig'))]}");t('zużycie surowca z obu części to równo 12 kg',near(x,12),x)
+    t('cena części idzie za surowcem',near(a.ev("()=>{P.set('lig',{...P.get('lig'),price:44});touch();return "+C+"}"),5.28));t('bez błędów w rozbiorze',not a.err,a.err);a.br.close()
+    # straty kucharza na Panelu, pasek zakładek podglądu
+    D=dane();D['waste/w1']={'d':'2027-01-04','at':'2027-01-04T10:00:00Z','k':'#p1','name':'Ser testowy','qty':2,'unit':'kg','reason':'inne'};a=App(pw,D);t('strata bez wartości: Panel liczy ją jak „Straty”','Straty w tym miesiącu: 40,00 zł' in a.pg.inner_text('#t-panel').replace('\xa0',' '));a.br.close()
+    a=App(pw,dane(),role='viewer');t('podgląd nie ma martwej zakładki „Wynik miesiąca”','Wynik' not in a.pg.inner_text('#subnav') if a.pg.locator('#subnav:not(.hide)').count() else True);a.br.close()
+    # zamówienie: pierwsze wysłanie zapisuje
+    D=dane();[D['products/'+k].update({'min':50,'fav':True}) for k in('p1','p4')];D['products/p4']['sup']='Dostawca B';D['meta/settings']['supC']={'Dostawca B':{'t':'600000001'}}
+    a=App(pw,D);p=a.pg;p.context.grant_permissions(['clipboard-read','clipboard-write']);p.context.route(re.compile(r'https://wa\.me/.*'),lambda r:r.fulfill(body='ok'));O="()=>Object.values(X2.ord).map(o=>[o.st,Object.keys(o.snt||{}).sort(),o.items.length,!!o.was])"
+    a.ev("()=>setTab('zam')");p.click('#zmAll');p.click('#zmBar [data-act=zmShare]');p.wait_for_timeout(150);p.locator('#zmOut [data-act=zmCp]').first.click();p.wait_for_timeout(300);t('pierwsze „Kopiuj” zapisuje zamówienie',a.ev(O)==[['done',['Dostawca A'],2,False]],a.ev(O))
+    with p.context.expect_page() as np: p.locator('#zmHist a[href*="wa.me"]').first.click()
+    np.value.close();p.wait_for_timeout(300);t('WhatsApp do drugiego: dalej jedno zamówienie, oba wysłane',a.ev(O)==[['done',['Dostawca A','Dostawca B'],2,False]] and p.inner_text('#zmHist').count('✓ wysłane')==2,a.ev(O));t('lista wyboru jest pusta',a.ev('()=>Object.keys(zmDraft().items).length')==0)
+    p.locator('#zmHist [data-act=zmEdit]').first.click();p.wait_for_timeout(150);a.ev("()=>zmSet('p1',99)");p.click('#zmBar [data-act=zmShare]');p.wait_for_timeout(300);x=p.inner_text('#zmHist');t('zmiana po wysłaniu: od razu sama korekta',a.ev(O)==[['done',[],2,True]] and 'Kopiuj korektę' in x,[a.ev(O),x[:200]])
+    x=a.ev("()=>{const o=Object.values(X2.ord)[0];X2.invo.t1={sup:'Dostawca B',no:'T/1',date:today(),total:1,lines:[{pid:'p5',name:'x',qty:1,unit:'szt',price:1}]};return ordCheck(['t1']).map(r=>r.miss.length)}");t('dostawa bez tej pozycji: „nie przyszło”',x==[1],x);t('bez błędów w zamówieniu',not a.err,a.err);a.br.close()
+# --- koniec stan ---
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for f in(faktury,cyfry,sezon,zamowienia,korekta,kropki,telefon,zdjecia,przepisy,foodcost,grafik,limity,kontrola,zasady,notatka,dyspo,zamiana,grafiki,razem,wytyczne,odbior,gazetki,swoj,powiadomienia,konto,kopia,zaproszenie,restauracje,bar,dostep,kategorie,sync,role): f(pw)
+        for f in(faktury,cyfry,stan,sezon,zamowienia,korekta,kropki,telefon,zdjecia,przepisy,foodcost,grafik,limity,kontrola,zasady,notatka,dyspo,zamiana,grafiki,razem,wytyczne,odbior,gazetki,swoj,powiadomienia,konto,kopia,zaproszenie,restauracje,bar,dostep,kategorie,sync,role): f(pw)
     print(f'\nRazem: {OK[0]} dobrze, {OK[1]} źle');sys.exit(1 if OK[1] else 0)
