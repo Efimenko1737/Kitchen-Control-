@@ -10,10 +10,10 @@ const gVat=f=>Number(f&&f.vat!=null&&f.vat!==''?f.vat:SET.vat);
 /* cel food costu: dla kategorii, a bez niego ogólny */
 const tgtOf=r=>{const v=+((SET.tgtC||{})[r&&r.category]);return v>0?v:SET.tgt};
 function dishRows(){return RECIPES.map((r,i)=>{if(r.del)return null;const tgt=tgtOf(r);const rc=recipeCost(i),k=rkey(r),f=FC[k]||{},vat=gVat(f),pr=Number(f.price)||0,net=pr>0?pr/(1+vat/100):0,fc=net>0&&rc.pt>0?rc.pt/net*100:null,part=rc.miss||rc.skip.length;
- const sm=isSemi(r),st=sm?{t:'półprodukt',c:''}:!rc.lines.length?{t:'brak gramatur',c:'w'}:part?{t:'niepełny koszt',c:'w'}:rc.total<=0?{t:'brak kosztu',c:'w'}:!pr?{t:'brak ceny w menu',c:'w'}:rc.auto?{t:'wstępnie',c:'w'}:fc>tgt?{t:'powyżej '+tgt+'%',c:'r'}:{t:'OK',c:''};
+ const sm=isSemi(r),st=sm?{t:'półprodukt',c:''}:!rc.lines.length?{t:'brak gramatur',c:'w'}:part?{t:'niepełny koszt',c:'w'}:rc.total<=0?{t:'brak kosztu',c:'w'}:!pr?{t:'brak ceny w menu',c:'w'}:rc.auto?{t:'wstępnie',c:'w'}:fc>tgt?{t:'powyżej '+tgt+'%',c:'r'}:rc.low.length?{t:'brak wydajności',c:'w'}:{t:'OK',c:''};
  return{i,r,k,rc,pr,vat,net,fc,part,mar:net>0?net-rc.pt:null,st,tgt}}).filter(Boolean)}
 /* food cost karty: tylko dania z pełnym kosztem; ze sprzedażą — ważony */
-function fcAvg(D){const L=D.filter(x=>x.fc!==null&&!x.part&&!isSemi(x.r)),out={n:L.length,part:D.filter(x=>x.fc!==null&&x.part).length,v:null,w:false};if(!L.length)return out;const B=soldLast();
+function fcAvg(D){const L=D.filter(x=>x.fc!==null&&!x.part&&!isSemi(x.r)),out={n:L.length,part:D.filter(x=>x.fc!==null&&x.part).length,low:L.filter(x=>x.rc.low.length).length,v:null,w:false};if(!L.length)return out;const B=soldLast();
  if(B){let c=0,s=0;for(const x of L){const q=soldQ(B.sold,x.r);c+=q*x.rc.pt;s+=q*x.net}if(s>0)return{...out,v:c/s*100,w:true,d:B.d}}
  return{...out,v:L.reduce((s,x)=>s+x.fc,0)/L.length}}
 const soldQ=(S,r)=>[rkey(r),...(r.alias||[]).map(a=>rkey({name:a}))].filter((k,i,A)=>A.indexOf(k)===i).reduce((s,k)=>s+(+((S||{})[k])||0),0);
@@ -38,7 +38,10 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='6.7',NEWS=[
+const NEWV='6.8',NEWS=[
+ ['6.8','Faktury liczą dokładniej','Sztuki zamieniam na kilogramy (raz zapytam o wagę), korekta odejmuje, ta sama faktura nie wejdzie dwa razy.','invo'],
+ ['6.8','Wynik miesiąca bez fałszywej straty','Koszt ekipy w bieżącym miesiącu liczę do dziś, a VAT według dania.','wyn'],
+ ['6.8','Ile wychodzi z sosu?','Danie z półproduktem bez wpisanej wydajności ma „min.” zamiast „komplet”. Wpisz ją w „Do sprawdzenia”.','fc'],
  ['6.7','Zamówienie bez kodów','W wiadomości do dostawcy jest sama nazwa i ilość.','zam'],
  ['6.6','Wysłane zamówienie można poprawić','Kliknij „Popraw” przy zamówieniu, zmień ilości i zapisz. Dostawcy wyślesz samą korektę.','zam'],
  ['6.5','Naczynia poza fakturami','Talerze, kieliszki, szklanki i sztućce nie trafiają ani do kuchni, ani do baru.','invo'],

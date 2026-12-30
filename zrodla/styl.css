@@ -100,7 +100,7 @@ body.supp #navw,body.supp #subnav{display:none!important}body.supp{padding-botto
 #zmRows h3{margin:16px 0 8px}.zms{font-weight:400;font-size:13px;margin-left:4px}
 
 /* import faktur */
-.imc{margin:10px 0;padding:12px}.imc .pill{white-space:normal;text-align:left;max-width:100%}.imold{display:flex;gap:10px;align-items:center;margin:0 0 10px}.imold input{flex:none}body.viewer #t-invo label.b{display:none}.imc.off{opacity:.62}.imsk td{opacity:.6}.lnk.tka{white-space:nowrap}.imgo{position:sticky;bottom:8px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
+.imc{margin:10px 0;padding:12px}.imc .pill{white-space:normal;text-align:left;max-width:100%}.imold{display:flex;gap:10px;align-items:center;margin:0 0 10px}.imold input{flex:none}body.viewer #t-invo label.b{display:none}.imc.off{opacity:.62}.imsk td{opacity:.6}.jm1{display:flex;gap:6px;align-items:center;margin-top:6px;white-space:nowrap}.jm1 input{width:76px}.lnk.tka{white-space:nowrap}.imgo{position:sticky;bottom:8px;z-index:4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
 @media(max-width:760px){.imgo{bottom:calc(74px + env(safe-area-inset-bottom,0px))}table.ct td.wide{grid-column:1/-1}}
 
 label.b.x{padding:5px 9px;font-size:12px;border-radius:8px}.tch{display:none!important}@media(pointer:coarse){.tch{display:inline-flex!important}}body.viewer #t-invo .im,body.viewer [data-act="rcNew"],body.viewer [data-act="cardsGo"]{display:none}

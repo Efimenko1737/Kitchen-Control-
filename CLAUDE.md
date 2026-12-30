@@ -18,7 +18,7 @@
 | Файл | Что внутри, главные функции |
 | --- | --- |
 | 01-rdzen | цены за кг/л/шт `unitInfo`, поиск `fz`/`fzSort`, стоимость рецепта `recipeCost`, `costLine` |
-| 02-faktury | просмотр и сопоставление фактур `impUse`, `impMatch`, `vInvo` |
+| 02-faktury | просмотр и сопоставление фактур `impUse`, `impMatch`, `vInvo`; пересчёт штук в кг `impConv`, поставщик по NIP `invSup` |
 | 02b-wpis | фото: очередь `ocFiles`, правка чисел `fixH`, ввод с бумаги `fixNew` |
 | 04-karta-via | меню `MENUCARD`, сохранение фактур `impGo`, отмена |
 | 05-katalog-receptury | правило цены `effOffer`, редактор рецепта `edHtml`, `edSave` |
@@ -41,7 +41,7 @@
 | 14c-powiad | «było → jest» `gzDiff`, уведомления на телефон `puEnable`, `puH`, настройка в Dane `puSetV`, полоска новой версии `vrChk` |
 | 15-kuchnia | экраны food cost и рецептов, карточка PDF, тесто |
 | 15b-food-cost | что дополнить, проверка рецептов, пути к цели |
-| 15c-wynik | итог месяца, продажи |
+| 15c-wynik | итог месяца, продажи; персонал текущего месяца считается до сегодня |
 | 16-promocje | акции из газеток: загрузка `ofLoad`/`ofFresh` (функция сервера `funkcje/gazetki.js`), один и тот же товар под разными именами `OFT`, сравнение с нашей ценой `ofCmp`, список `ofRow` |
 | 17-akcje | все клики (`data-act`) и поля |
 | 18-baza | Supabase, роли, SQL-дополнение |

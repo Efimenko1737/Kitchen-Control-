@@ -123,7 +123,8 @@ let memo={};
 function cost(d,l,p,s,hi){/* hi: 1 = zmiany ruchome trwają do końca, -1 = kończą się najwcześniej */const r=rate(p,d);if(r.k==='m'){const k=p+ym(d),h=memo[k]??=monthH(p,ym(d));return h?r.v*mark(p)*hrs(d,l,s)/h:0}
   const f=hi&&s.a==null&&s.e==null?flexOf(L(l),s.p):null,h=f!=null?(hi>0?Math.max(hrs(d,l,s),closeOf(d,l)-s.h):Math.min(hrs(d,l,s),Math.max(1,f-s.h))):hrs(d,l,s);return h*r.v*mark(p)}
 const dayCost=(d,l)=>Object.entries(sh(d,l)).reduce((a,[p,s])=>a+cost(d,l,p,s),0);
-function totals(l,m){const o={n:0,h:0,c:0,hi:0,lo:0,per:{},est:new Set};for(const d of inM(m))for(const [p,s] of Object.entries(sh(d,l))){const q=o.per[p]??={n:0,h:0,c:0,hi:0,lo:0,a:0,w:0,z:0};q.n++;if(isWk(d))q.w++;if(realEnd(d,l,s)>=closeOf(d,l))q.z++;q.h+=hrs(d,l,s);q.c+=cost(d,l,p,s);q.hi+=cost(d,l,p,s,1);q.lo+=cost(d,l,p,s,-1);if(s.a!=null)q.a++;if(rate(p,d).est||!P(p).t)o.est.add(p)}
+/* to = ostatni dzień, który liczę (bieżący miesiąc: do dziś) */
+function totals(l,m,to){const o={n:0,h:0,c:0,hi:0,lo:0,per:{},est:new Set};for(const d of inM(m))if(!to||d<=to)for(const [p,s] of Object.entries(sh(d,l))){const q=o.per[p]??={n:0,h:0,c:0,hi:0,lo:0,a:0,w:0,z:0};q.n++;if(isWk(d))q.w++;if(realEnd(d,l,s)>=closeOf(d,l))q.z++;q.h+=hrs(d,l,s);q.c+=cost(d,l,p,s);q.hi+=cost(d,l,p,s,1);q.lo+=cost(d,l,p,s,-1);if(s.a!=null)q.a++;if(rate(p,d).est||!P(p).t)o.est.add(p)}
   for(const q of Object.values(o.per)){q.c=r2(q.c);q.hi=r2(q.hi);q.lo=r2(q.lo);o.n+=q.n;o.h+=q.h;o.c+=q.c;o.hi+=q.hi;o.lo+=q.lo}return o}
 
 /* ---------- kontrola ---------- */
