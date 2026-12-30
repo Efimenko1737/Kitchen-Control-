@@ -1,9 +1,13 @@
--- Kitchen Control 7.2: porządek w dostępach. Można uruchomić ponownie, niczego nie usuwa. Wymaga dodatku 6.4.
+-- Kitchen Control 7.2 i 7.3: porządek w dostępach, każda restauracja osobno. Można uruchomić ponownie, niczego nie usuwa. Wymaga dodatku 6.4.
 -- 1. Kod zaproszenia działa 7 dni także na serwerze, nie tylko w programie.
 -- 2. „Podgląd właściciela”: rola viewer z dostępem 'wyn' czyta sprzedaż, grafik, inwentaryzacje i historię, niczego nie zmienia.
 --    Zwykły podgląd nie widzi sprzedaży nigdzie (dotąd dało się ją odczytać z inwentaryzacji).
 -- 3. Pracownik poprawia i usuwa tylko własne wpisy (inwentaryzacja, straty, rozbiór) i tylko przez dobę.
 -- 4. Pracownik nie dostaje celów food cost i telefonów dostawców.
+-- 5. Restauracje nic o sobie nie wiedzą także na serwerze: zawiadomienie o usunięciu wpisu dostaje tylko jego restauracja (surowy DELETE
+--    w Realtime omija reguły dostępu i pokazywał każdemu zalogowanemu identyfikator restauracji i nazwę wpisu), pracownik nie dostaje listy
+--    połączonych lokali, a komunikat o haśle nie zdradza, że ktoś pracuje też gdzie indziej.
+-- 6. Przedstawiciel dostawcy nie widzi faktur z adresów, których ta restauracja nie liczy (jej własne ustawienie, bez ulic w kodzie).
 alter table public.members drop constraint if exists members_acc_check;
 alter table public.members add constraint members_acc_check check (acc is null or acc <@ array['rec','ciasto','stan','zam','roz','bar','wyn']);
 alter table public.invites drop constraint if exists invites_acc_check;
@@ -50,7 +54,7 @@ begin
                            || jsonb_build_object('main', case when jsonb_typeof(d.data->'main') = 'object' then (d.data->'main') - 'costKg' end)
                            || jsonb_build_object('parts', coalesce((select jsonb_agg(y - 'costKg') from jsonb_array_elements(case when jsonb_typeof(d.data->'parts') = 'array' then d.data->'parts' else '[]'::jsonb end) y),'[]'::jsonb))
       when 'meta'     then case when d.path = 'meta/settings' and not a && '{rec,stan,zam,roz}'
-                           then jsonb_strip_nulls(jsonb_build_object('name', d.data->'name', 'dough', case when 'ciasto' = any(a) then d.data->'dough' end)) else d.data - 'tgt' - 'tgtS' - 'tgtC' - 'supC' end
+                           then jsonb_strip_nulls(jsonb_build_object('name', d.data->'name', 'dough', case when 'ciasto' = any(a) then d.data->'dough' end)) else d.data - 'tgt' - 'tgtS' - 'tgtC' - 'supC' - 'sis' end
       else d.data end))
     from docs d cross join lateral (select d.path like 'bar-%' as b, regexp_replace(split_part(d.path,'/',1),'^bar-','') as c, regexp_replace(d.path,'^bar-','') as p) x
     where d.restaurant_id = p_rid and (
@@ -122,4 +126,74 @@ end $function$;
 
 revoke execute on function public.sees_money(uuid), public.new_invite_view(uuid,boolean) from public, anon;
 grant execute on function public.sees_money(uuid), public.new_invite_view(uuid,boolean) to authenticated;
+-- usunięcia: baza sama dopisuje ścieżki do meta/del tej restauracji, a zwykły zapis pilnują już reguły dostępu
+create or replace function public.docs_gone() returns trigger language plpgsql security definer set search_path to 'public' as $function$
+begin
+  insert into docs(restaurant_id,path,data,updated_at)
+    select g.rid, 'meta/del', jsonb_build_object('p',g.p,'t',to_jsonb(clock_timestamp())), clock_timestamp()
+    from (select o.restaurant_id rid, jsonb_agg(o.path order by o.path) p from gone o where o.path !~ '^backups/' and o.path <> 'meta/del' group by 1) g
+    join restaurants r on r.id = g.rid  -- gdy znika cała restauracja, nie ma czego zapisywać
+  on conflict (restaurant_id,path) do update set data = excluded.data, updated_at = excluded.updated_at;
+  return null;
+end $function$;
+revoke execute on function public.docs_gone() from public, anon, authenticated;
+drop trigger if exists docs_gone on public.docs;
+create trigger docs_gone after delete on public.docs referencing old table as gone for each statement execute function public.docs_gone();
+alter publication supabase_realtime set (publish = 'insert, update');
+
+-- zalogowany nie potrzebuje niczego poza czytaniem i zapisem wierszy
+revoke truncate, references, trigger on public.restaurants, public.members, public.invites, public.docs from authenticated;
+revoke update on public.members, public.restaurants from authenticated;
+grant update(role,acc) on public.members to authenticated;
+grant update(name) on public.restaurants to authenticated;
+
+create or replace function public.pass_ok(p_rid uuid,p_uid uuid,p_who uuid) returns text
+language plpgsql stable security definer set search_path='' as $$
+begin
+  if not exists(select 1 from public.members m where m.restaurant_id=p_rid and m.user_id=p_uid and m.role='owner')
+    or not exists(select 1 from public.members m where m.restaurant_id=p_rid and m.user_id=p_who and m.role in ('cook','viewer')) then raise exception 'forbidden'; end if;
+  if exists(select 1 from public.members m where m.user_id=p_who and (m.role not in ('cook','viewer') or not exists(
+    select 1 from public.members o where o.restaurant_id=m.restaurant_id and o.user_id=p_uid and o.role='owner'))) then raise exception 'not here'; end if;
+  return 'ok';
+end $$;
+revoke execute on function public.pass_ok(uuid,uuid,uuid) from public, anon, authenticated;
+grant execute on function public.pass_ok(uuid,uuid,uuid) to service_role;
+
+create or replace function public.supplier_pull(p_rid uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare s text; d0 text := to_char(now() - interval '100 days','YYYY-MM-DD'); out jsonb;
+begin
+  update members set seen = now() where restaurant_id = p_rid and user_id = auth.uid() and role = 'supplier' returning sup into s;
+  if s is null then raise exception 'forbidden' using errcode = '42501'; end if;
+  with
+  t as (select path, data from docs where restaurant_id = p_rid and path like 'tick/%' and data->>'sup' = s),
+  g as (select path, data from docs where restaurant_id = p_rid and path like 'nego/%' and data->>'sup' = s and data->>'st' = 'ok'),
+  used as (select data->>'pid' pid from t union select k from g, jsonb_object_keys(case when jsonb_typeof(g.data->'rows') = 'object' then g.data->'rows' else '{}'::jsonb end) k),
+  p as (select d.path, d.data, coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('d',e->'d','p',e->'p','q',e->'q','f',e->'f','n',e->'n')) order by e->>'d')
+          from jsonb_array_elements(case when jsonb_typeof(d.data->'h') = 'array' then d.data->'h' else '[]'::jsonb end) e
+          where e->>'d' >= d0 and e->>'s' is distinct from 'S'),'[]'::jsonb) h
+        from docs d where d.restaurant_id = p_rid and d.path like 'products/%' and d.data->>'sup' = s)
+  select jsonb_agg(jsonb_build_object('path',x.path,'data',x.data)) into out from (
+    select 'meta/sup' path, jsonb_build_object('sup',s) as data
+    union all select p.path, jsonb_build_object('id',p.data->'id','name',p.data->'name','code',p.data->'code','cat',p.data->'cat','sup',s,'unit',p.data->'unit','price',p.data->'price','date',p.data->'date','key','','min',0,'stock',0,'h',p.h)
+      from p where jsonb_array_length(p.h) > 0 or substr(p.path,10) in (select pid from used where pid is not null)
+    union all select g.path, jsonb_build_object('sup',s,'d',g.data->'d','from',g.data->'from','st','ok','ap',g.data->'ap','rows',
+        coalesce((select jsonb_object_agg(k, jsonb_build_object('o',v->'o','n',v->'n','q',v->'q','name',v->'name','unit',v->'unit')) from jsonb_each(case when jsonb_typeof(g.data->'rows') = 'object' then g.data->'rows' else '{}'::jsonb end) r(k,v)),'{}'::jsonb)) from g
+    union all select d.path, jsonb_build_object('sup',s,'no',d.data->'no','date',d.data->'date','total',d.data->'total','lines',
+        coalesce((select jsonb_agg(jsonb_build_object('name',l->'name','qty',l->'qty','unit',l->'unit','price',l->'price','pid',l->'pid','code',l->'code','n',l->'n')) from jsonb_array_elements(case when jsonb_typeof(d.data->'lines') = 'array' then d.data->'lines' else '[]'::jsonb end) l),'[]'::jsonb))
+      from docs d where d.restaurant_id = p_rid and d.path like 'invo/%' and d.data->>'sup' = s and d.data->>'date' >= d0
+        and not exists (select 1 from regexp_split_to_table(coalesce((select e.data->>'excl' from docs e where e.restaurant_id = p_rid and e.path = 'meta/settings'),''),'[,;]+') w
+          where trim(w) <> '' and position(translate(lower(trim(w)),'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ','acelnoszzacelnoszz') in translate(lower(coalesce(d.data->>'addr','')),'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ','acelnoszzacelnoszz')) > 0)
+    union all select t.path, t.data from t) x;
+  return coalesce(out,'[]'::jsonb);
+end $function$;
+
+-- który dodatek jest już w bazie (program pyta przy wejściu właściciela)
+create or replace function public.kc_ver() returns int language sql stable set search_path to 'public' as $function$ select 73 $function$;
+revoke execute on function public.kc_ver() from public, anon;
+grant execute on function public.kc_ver() to authenticated;
 notify pgrst, 'reload schema';

@@ -119,8 +119,8 @@ label.b.x{padding:5px 9px;font-size:12px;border-radius:8px}.tch{display:none!imp
 .avw h3{margin:18px 0 6px;text-transform:capitalize}.avw h3:first-child{margin-top:0}.avw h3 .muted{text-transform:none;font-weight:400;font-size:13px}.avr{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);text-align:left;cursor:pointer;font:inherit}.avr.now{border-color:var(--blue);background:var(--soft,var(--head))}.avd{flex:none;width:44px;text-align:center}.avd b{display:block;font-size:22px;line-height:1.1}.avd small{font-size:13px}.avx b{display:block;font-size:18px}.avx small{font-size:13px}.avg{color:var(--muted);font-size:13px;padding:2px 12px 2px 68px}.avw .avl{margin:0 0 10px;padding:0 10px}
 .icol ol{margin:6px 0 0;padding-left:20px}.icol li{margin:4px 0}#brand[data-act]{cursor:pointer}
 .osb{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}.osb .row{flex-wrap:nowrap;margin:4px 0}.osb input{flex:1;min-width:0}
-/* rzeczy tylko dla VIA Vittoria: inna restauracja ich nie widzi */
-.novia [data-via]{display:none!important}
+/* przyciski gotowych list: tylko w restauracji, która je ma */
+.nogot [data-got]{display:none!important}
 body.solo #navw,body.solo #subnav{display:none!important}body.solo{padding-bottom:0}
 .nbd{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--blue);color:#fff;font-size:11px;line-height:18px}
 .accb{display:grid;gap:4px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--head)}.accb .b{justify-self:start;margin-top:6px}

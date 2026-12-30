@@ -3,8 +3,8 @@
 let SSX={v:-1,m:new Map()};
 const supS=s=>{s=String(s||'');if(SSX.v!==PV){SSX={v:PV,m:new Map()};const G={};for(const x of new Set([...P.values()].map(p=>p.sup)))if(x)(G[x.split(' ')[0].toLowerCase()]??=[]).push(x);for(const L of Object.values(G))for(const x of L){const W=x.split(/\s+/);SSX.m.set(x,L.length<2?W[0]:W.find((w,i)=>i&&w.length>2&&!/^sp\.?$|^z$|^o\.o\.?$/i.test(w)&&!L.some(y=>y!==x&&y.toLowerCase().split(/\s+/).includes(w.toLowerCase())))||x)}}return SSX.m.get(s)||s.split(' ')[0]};
 const plN=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c,pc=v=>v.toFixed(1).replace('.',',')+'%',qf=v=>String(r2(v)).replace('.',',');
-function markBk(){LASTBK=today();try{localStorage.setItem(dkey('via_lastbk'),LASTBK)}catch(_){}if(shared)put('meta','lastexport',{d:LASTBK});render()}
-function bkDate(){let l=null;try{l=localStorage.getItem(dkey('via_lastbk'))}catch(_){}return [LASTBK,l].filter(Boolean).sort().pop()||null}
+function markBk(){LASTBK=today();try{localStorage.setItem(dkey('kc_lastbk'),LASTBK)}catch(_){}if(shared)put('meta','lastexport',{d:LASTBK});render()}
+function bkDate(){let l=null;try{l=localStorage.getItem(dkey('kc_lastbk'))}catch(_){}return [LASTBK,l].filter(Boolean).sort().pop()||null}
 function vBkInfo(){{const el=$('dSup');if(el){const c=el.value,cnt={};for(const p of P.values())cnt[p.sup]=(cnt[p.sup]||0)+1;el.innerHTML=Object.entries(cnt).sort((a,b)=>a[0].localeCompare(b[0],'pl')).map(([k,n])=>`<option value="${esc(k)}">${esc(k)} — ${n} ${plN(n,'produkt','produkty','produktów')}</option>`).join('');if(c&&cnt[c])el.value=c}}const lg=$('dLog');if(lg){const L=Object.values(X2.log).sort((a,b)=>(b.t||'').localeCompare(a.t||'')).slice(0,150);lg.innerHTML=L.length?`<div class="tw"><table style="min-width:0"><thead><tr><th>Kiedy</th><th>Kto</th><th>Co</th></tr></thead><tbody>${L.map(x=>`<tr><td style="white-space:nowrap">${esc((x.t||'').slice(0,16).replace('T',' '))}</td><td>${esc(x.u||'')}</td><td>${esc(x.a||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Brak wpisów.</p>'}const el=$('dBkInfo');if(!el)return;const d=bkDate();el.innerHTML=d?'Ostatnia pobrana kopia: <b>'+esc(d)+'</b>'+(gapDays(d,today())>7?' — <span class="up">ponad tydzień temu, pobierz nową</span>':''):'<span class="up">Nie pobrano jeszcze kopii z tej aplikacji.</span> Pobierz ją i trzymaj na komputerze.'}
 const rkey=r=>norm(r.name).replace(/ /g,'_');
 const SEMI=/^(Bazy i półprodukty|Sosy, dressingi i oleje)$/;
@@ -41,7 +41,9 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='7.2',NEWS=[
+const NEWV='7.3',NEWS=[
+ ['7.3','Po wylogowaniu nic nie zostaje','Program usuwa z urządzenia dane, szkice i zapamiętany grafik. O zmiany, których nie zdążył wysłać, najpierw zapyta.','data'],
+ ['7.3','Stała uwaga nad recepturami','Na przykład temperatura pieca. Wpisujesz ją raz w Dane → Ustawienia, widzi ją też kuchnia.','data'],
  ['7.2','Działa też bez internetu','Program otwiera się z ostatnimi danymi, a zmiany czekają w telefonie i wychodzą same, gdy wróci sieć.','panel'],
  ['7.2','Dwie osoby w jednej recepturze','Zmiany się łączą: Twoja ilość i jego nowy składnik zostają. Program mówi, co zmienił ktoś inny.','fc'],
  ['7.2','Podgląd właściciela','Właściciel lokalu widzi sprzedaż, grafik i wynik miesiąca, ale niczego nie zmieni. Włączysz to w Dane → Zespół.','data'],

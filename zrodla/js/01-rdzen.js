@@ -1,4 +1,6 @@
-const RECIPES=[],KEY='via_kc_v7';
+const RECIPES=[],KEY='kc_v7';
+/* klucze w pamięci przeglądarki zaczynają się od „kc_”; te ze starszych wersji przepisuję raz, przy starcie (kolejkę niewysłanych zmian doklejam) */
+for(const S of[()=>localStorage,()=>sessionStorage])try{const s=S();for(const k of Object.keys(s))if(k.startsWith('via_')){const n='kc_'+k.replace(/^via_(kc_)?/,''),o=s.getItem(k),z=s.getItem(n);s.removeItem(k);try{if(z===null)s.setItem(n,o);else if(n.startsWith('kc_q_'))s.setItem(n,JSON.stringify([...JSON.parse(z),...JSON.parse(o)]))}catch(e){s.setItem(k,o);throw e}}}catch(_){}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MNF=new Intl.NumberFormat('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}),money=n=>MNF.format(Number(n)||0)+' zł';
@@ -12,13 +14,10 @@ let PV=0;class PMap extends Map{set(k,v){PV++;return super.set(k,v)}delete(k){PV
 let MCH={v:-1,m:new Map()},INR=0,RCC=new Map();
 const touch=()=>{PV++;GC=null;RCC=new Map()};
 /* ustawienia restauracji */
-/* listy i domyślne ustawienia VIA Vittoria. Tylko pełna nazwa: „Trattoria Via Roma” albo restauracja z przeniesionymi recepturami to nie VIA */
-/* viaR = ta restauracja, isVia = jej kuchnia (w barze gotowych list VIA nie ma) */
-const viaR=()=>kset().via??(typeof SBR!=='undefined'&&SBR?/\bvia\s+vittoria\b/i.test(SBR.name||''):recIdx('MEDITERRANIA')>=0&&recIdx('MORTADELLA FUNGHI')>=0);
-const isVia=()=>!DEP&&viaR();
-const exclA=()=>{const S=kset();return S.excl===SETD.excl&&!viaR()?'':String(S.excl||'').trim()};
+/* adresy dostaw, których ta restauracja nie liczy do swoich kosztów */
+const exclA=()=>String(kset().excl||'').trim();
 const exclRe=a=>{const L=exclA().split(/[,;]+/).map(norm).filter(Boolean),n=norm(a);return!!n&&L.some(x=>n.includes(x))};
-const slE=e=>e.s==='S'&&exclRe('Śliczna');
+/* s:'S' = dostawa pod taki adres, zapisana jeszcze przy starym wczytywaniu */const slE=e=>e.s==='S'&&!!exclA();
 const onlyS=p=>(p.h||[]).length>0&&p.h.every(slE);
 const buys=p=>(p.h||[]).filter(e=>e.q&&!slE(e));
 const prices=p=>(p.h||[]).filter(e=>e.p>0&&!(e.q<0)&&!slE(e));

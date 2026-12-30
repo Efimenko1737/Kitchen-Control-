@@ -11,19 +11,18 @@ const NZ=new Set(['warzywo','owoc','swiezy','swieze','swieza','ziola','kraj','po
 const coreT=n=>toks(String(n).replace(/\bkl\.?\s*[ai]\b/ig,'')).filter(t=>!NZ.has(t)&&!/^\d/.test(t)).map(t=>t.length>4?t.replace(/(ych|ego|ie|y|e|a|i)$/,''):t);
 function sameProd(a,b,strict){const A=coreT(a),B=coreT(b);if(!A.length||!B.length)return false;const sa=new Set(A),sb=new Set(B),[S,L]=sa.size<=sb.size?[sa,sb]:[sb,sa];if(![...S].every(t=>L.has(t)))return false;if(S.size<L.size&&(strict||S.size<2||(L.size-S.size>2&&S.size<3)))return false;const pa=pkSig(a).split(',').filter(Boolean),pb=pkSig(b).split(',').filter(Boolean);return !(pa.length&&pb.length&&!pa.some(x=>pb.includes(x)))}
 const pickBest=L=>{const ks=new Set(L.map(p=>norm(p.key)||('#'+p.id)));return ks.size===1?[...L].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]:null};
-/* słowa z ustawień: takich pozycji nie wprowadzam (bar, serwetki). Gwiazdka na końcu = początek słowa */
-const SKIPVIA='mleko, woda, sok, sad, syrop, cola, pepsi, lemoniad*, tonic, kawa, herbat*, piwo, keg, wodka, whisk*, gin, rum, likier, prosecco, szampan, serw, serwet*, kiel, kielisz*, slomk*, term, kopert*, koper biala, m box, tor pap, kaucj*, depozyt';
 /* co z faktur idzie do baru, gdy restauracja go prowadzi; do zmiany w Dane */
 const BARW='mleko, woda, sok, sad, syrop, cola, pepsi, fanta, sprite, lemoniad*, tonic, napoj, kawa, herbat*, piwo, keg, wodka, whisk*, gin, rum, likier, wino, prosecco, szampan, aperol, campari, martini, slomk*';
-/* naczynia, szkło i sztućce: nie wchodzą ani do kuchni, ani do baru (tylko w restauracjach z barem i w VIA) */
-const NACZ=/(^| )(kiel|kielisz\S*|szklank\S*|filizan\S*|spod(ek|ki)|talerz\S*|polmis\S*|salaterk\S*|karafk\S*|dzban\S*|sztucc\S*|widel(ec|ce)|lyzk[ai]|lyzeczk\S*|noze?|garn(ek|ki)|patelnia|pokal\S*|literatk\S*|kokilk\S*)( |$)/,isNacz=n=>(isVia()||barOn())&&NACZ.test(norm(n));
+/* naczynia, szkło i sztućce: nie wchodzą ani do kuchni, ani do baru (tylko w restauracjach z barem albo z gotowymi listami) */
+const NACZ=/(^| )(kiel|kielisz\S*|szklank\S*|filizan\S*|spod(ek|ki)|talerz\S*|polmis\S*|salaterk\S*|karafk\S*|dzban\S*|sztucc\S*|widel(ec|ce)|lyzk[ai]|lyzeczk\S*|noze?|garn(ek|ki)|patelnia|pokal\S*|literatk\S*|kokilk\S*)( |$)/,isNacz=n=>(isGot()||barOn())&&NACZ.test(norm(n));
 /* „kieł.” to kieliszki, ale na wagę albo ze śląską, białą… to kiełbasa: reguły dostają pełne słowo */
 const kielB=(n,u)=>{const x=norm(n)+' ';return/(^| )kiel /.test(x)&&!/\d ?(ml|cl) /.test(x)&&(u==='kg'||/\d ?(kg|dkg|g) /.test(x)||/ (slask|bial|krak|podwaw|zywiec|wiejsk|swojsk|wieprz|torun|jalowc|mysliw|grill|parzon|wedzon|surow)/.test(x))?String(n).replace(/kie[łl]\.?(?=\s|$)/i,'kiełbasa'):n};
 const barBy=(name,alk)=>{if(alk)return'alkohol';const n=' '+norm(name)+' ',x=String(kset().barw??BARW).split(/[,;\n]+/).map(x=>({st:/\*\s*$/.test(x),w:norm(x)})).filter(x=>x.w).find(x=>x.st?n.includes(' '+x.w):n.includes(' '+x.w+' '));return x?x.w:''};
-const skipL=()=>String(SET.skip??(isVia()?SKIPVIA:'')).split(/[,;\n]+/).map(x=>{const st=/\*\s*$/.test(x),w=norm(x);return w?{w,st}:null}).filter(Boolean);
-const skipBy=(name,alk)=>{const SK=skipL();if(alk&&(isVia()||SK.some(x=>x.w==='alkohol')))return'alkohol';const n=' '+norm(name)+' ',x=SK.find(x=>x.st?n.includes(' '+x.w):n.includes(' '+x.w+' '));return x?x.w:''};
+/* słowa z ustawień: takich pozycji nie wprowadzam. Gwiazdka na końcu = początek słowa */
+const skipL=()=>String(SET.skip??'').split(/[,;\n]+/).map(x=>{const st=/\*\s*$/.test(x),w=norm(x);return w?{w,st}:null}).filter(Boolean);
+const skipBy=(name,alk)=>{const SK=skipL();if(alk&&SK.some(x=>x.w==='alkohol'))return'alkohol';const n=' '+norm(name)+' ',x=SK.find(x=>x.st?n.includes(' '+x.w):n.includes(' '+x.w+' '));return x?x.w:''};
 /* adres tej restauracji: faktury z innym adresem dostawy są z góry odznaczone */
-const locA=()=>String(kset().loc??(viaR()?'Zwycięska':'')).trim(),otherLoc=a=>{const L=locA().split(/[,;]+/).map(norm).filter(Boolean),n=norm(a);return!!n&&L.length>0&&!L.some(x=>n.includes(x))};
+const locA=()=>String(kset().loc??'').trim(),otherLoc=a=>{const L=locA().split(/[,;]+/).map(norm).filter(Boolean),n=norm(a);return!!n&&L.length>0&&!L.some(x=>n.includes(x))};
 const impKeys=(sup,name)=>[...new Set([ikid(sup+'|'+norm(cleanNm(name))),ikid(sup+'|'+norm(name))])];
 function impMatch(sup,raw,code,alk,box,unit){const name=cleanNm(raw),rn=kielB(name,unit),mem=impKeys(sup,raw).map(k=>X2.imap[k]).find(Boolean),toB=!DEP&&barOn();if(mem&&mem.pid==='-')return toB&&mem.bar?{pid:'skip',how:'zawsze do baru',bar:1}:{pid:'skip',how:'pomijasz zawsze'};const mp=mem&&P.get(mem.pid);if(mp&&!packDiff(name,mp))return{pid:mem.pid,how:sameProd(name,mp.name)||norm(name)===norm(mp.name)?'zapamiętane':'zapamiętane — inna nazwa'};
  if(code){const c=codeFind(sup,code);if(c&&!packDiff(name,c))return{pid:c.id,how:'kod dostawcy'}}

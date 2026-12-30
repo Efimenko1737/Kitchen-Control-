@@ -1,6 +1,6 @@
 /* ---------- akcje ---------- */
 const ff=n=>document.querySelector('#pf [name="'+n+'"]');
-function pHist(){const el=$('pHist');if(!el)return;const p=editId&&P.get(editId);if(!p||!(p.h||[]).length){el.innerHTML='';return}const src={S:'dostawa Śliczna'+(slE({s:'S'})?' (nie liczona)':''),H:'hala'};el.innerHTML='<h3 style="margin:14px 0 6px">Historia zakupów — popraw ilość lub usuń linię</h3><div class="tw"><table><thead><tr><th>Data</th><th>Cena</th><th>Ilość</th><th>Źródło</th><th></th></tr></thead><tbody>'+p.h.map((h,i)=>`<tr><td>${esc(h.d)}</td><td>${money(h.p)}</td><td><input type="number" min="0" step="0.001" value="${h.q}" data-act="hQ" data-id="${esc(p.id)}" data-i="${i}" style="width:90px"></td><td>${esc(src[h.s]||'')}</td><td><button class="b d x" data-act="hDel" data-id="${esc(p.id)}" data-i="${i}">Usuń linię</button></td></tr>`).join('')+'</tbody></table></div><p class="muted">Ilość 0 = tylko punkt ceny (nie liczy się do wydatków).</p>'}
+function pHist(){const el=$('pHist');if(!el)return;const p=editId&&P.get(editId);if(!p||!(p.h||[]).length){el.innerHTML='';return}const src={S:'dostawa pod inny adres'+(slE({s:'S'})?' (nie liczona)':''),H:'hala'};el.innerHTML='<h3 style="margin:14px 0 6px">Historia zakupów — popraw ilość lub usuń linię</h3><div class="tw"><table><thead><tr><th>Data</th><th>Cena</th><th>Ilość</th><th>Źródło</th><th></th></tr></thead><tbody>'+p.h.map((h,i)=>`<tr><td>${esc(h.d)}</td><td>${money(h.p)}</td><td><input type="number" min="0" step="0.001" value="${h.q}" data-act="hQ" data-id="${esc(p.id)}" data-i="${i}" style="width:90px"></td><td>${esc(src[h.s]||'')}</td><td><button class="b d x" data-act="hDel" data-id="${esc(p.id)}" data-i="${i}">Usuń linię</button></td></tr>`).join('')+'</tbody></table></div><p class="muted">Ilość 0 = tylko punkt ceny (nie liczy się do wydatków).</p>'}
 async function hEdit(id,i,fn){const p=P.get(id);if(!p)return;const h=[...(p.h||[])];fn(h,i);const q=h.length?fixPrice({...p,h:h.sort(byD)}):{...p,h};await putP(q);pHist()}
 /* nowy produkt: kategoria z nazwy, dopóki ktoś nie wybierze jej sam */
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#pf'))return;if(t.name==='cat')t.dataset.me='1';else if(t.name==='name'&&!editId&&t.value.trim()&&!ff('cat').dataset.me){const g=impGuessCat(t.value.trim());if([...ff('cat').options].some(o=>o.value===g))ff('cat').value=g}});
@@ -26,7 +26,7 @@ document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act,id=t.dat
  if(a==='wyB'){WYB=t.value;render();return}
  if(a==='wyMap'){salesMapPut({[t.dataset.k]:t.value});return}
  if(t.id==='wyF'){const f=t.files[0];t.value='';salesFile(f);return}
- if(a==='set'){const k=t.dataset.k,v=k==='tgt'?Math.min(90,Math.max(5,+t.value||30)):k==='tgtS'?Math.min(90,Math.max(0,+t.value||0)):k==='vat'?+t.value:k==='via'?t.value==='1':t.value.trim();setSet(k,v).then(r=>savedMsg(r,'Zapisano ustawienie'));return}
+ if(a==='set'){const k=t.dataset.k,v=k==='tgt'?Math.min(90,Math.max(5,+t.value||30)):k==='tgtS'?Math.min(90,Math.max(0,+t.value||0)):k==='vat'?+t.value:k==='got'?+t.value:t.value.trim();setSet(k,v).then(r=>savedMsg(r,'Zapisano ustawienie'));return}
  if(a==='dg'&&role==='cook'){dgSet(t.dataset.k,Math.max(0,+t.value||0));return}
  if(a==='dzBar'){barSw(t.checked);return}
  if(a==='dzSis'){DLK++;sisSet(t.dataset.id,t.checked).finally(()=>DLK--);return}
@@ -98,6 +98,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='osEd'){OSED=!OSED;render()}
  else if(/^os(Mv|Rm|Add)$/.test(a))osAct(a,b);
  else if(/^cp[A-Z]/.test(a)&&b.tagName==='BUTTON')cpAct(a);
+ else if(a==='dzSisO'){SISO=true;render();const e=$('dzSisN');if(e)e.focus()}else if(a==='dzSisP'){DLK++;sisPo($('dzSisN').value).finally(()=>DLK--)}
  else if(/^bx[A-Z]/.test(a))await bxAct(a,b);
  else if(a==='obX')setSet('ob',1);
  else if(a==='reload')location.reload();
@@ -113,7 +114,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='cardsGo')cardsGo();else if(a==='cardsNo'){CARDS=null;RCB=null;vCards()}
  else if(a==='unskip'){const lk=b.dataset.lk,g=(MAP[lk]||{}).g1;delete MAP[lk];touch();render();if(g){MAP[lk]={g1:g};put('maps',lk.replace(/ /g,'_')||'x',{k:lk,g1:g})}else drop('maps',lk.replace(/ /g,'_')||'x')}
  else if(a==='fixdb')fixDb();else if(a==='catFix')await catFix();
- else if(a==='sdel'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Na pewno usunąć na stałe?';setTimeout(()=>{b.dataset.c='';b.textContent='Usuń na stałe'},5000);return}delSliczna()}
+ else if(a==='sdel'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Na pewno usunąć na stałe?';setTimeout(()=>{b.dataset.c='';b.textContent='Usuń na stałe'},5000);return}delObce()}
  else if(a==='bkres')bkLoad(b.dataset.d);
  else if(a==='invoRm'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Na pewno cofnąć?';setTimeout(()=>{b.dataset.c='';b.textContent='Cofnij'},4000);return}invoRemove(id)}
  else if(a==='oShare'){const t=ordersText();if(!t){toast('Brak pozycji do zamówienia');return}if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{await navigator.clipboard.writeText(t);toast('Skopiowano listę')}catch(_){toast('Użyj „Kopiuj listę”')}}}

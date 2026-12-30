@@ -4,7 +4,7 @@
  const L=[];window.__rt=L;/* DB.R2 = {id:{ścieżka:dane}}: dokumenty innych restauracji tego samego konta */
  const UT=DB.ut||(DB.ut=new Map()),tick=p=>UT.set(p,new Date(1.8e12+(DB.un=(DB.un||0)+1)*1000).toISOString());
  const net=()=>{if(DB.offline)return{data:null,error:{message:'Failed to fetch'}};return null};
- const emit=(type,path,data)=>{setTimeout(()=>L.forEach(f=>f({eventType:type,new:{path,data,restaurant_id:'r1'},old:{path,restaurant_id:'r1'}})),5)};
+ /* jak w dodatku 7.3: o usunięciu mówi zmiana meta/del, a nie surowy DELETE */const emit=(type,path,data)=>{const del=type==='DELETE'&&!DB.no72,n=del?{path:'meta/del',data:{p:[path]}}:{path,data};setTimeout(()=>L.forEach(f=>f({eventType:del?'UPDATE':type,new:{...n,restaurant_id:'r1'},old:{path,restaurant_id:'r1'}})),5)};
  window.__emit=(path,data)=>{tick(path);if(data)DB.docs.set(path,JSON.parse(JSON.stringify(data)));else DB.docs.delete(path);emit(data?'UPDATE':'DELETE',path,data)};
  const like=(s,p)=>new RegExp('^'+p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*')+'$').test(s);
  function Q(t){const f=[];let op='select',payload=null,ord=null,rg=null,single=false;const q={
@@ -20,7 +20,7 @@
     let R=[...DB.docs].map(([path,data])=>({path,data,restaurant_id:'r1',updated_at:UT.get(path)||'2026-01-01T00:00:00Z'}));/* jak w dodatku 7.2 */if(DB.role==='viewer'&&!DB.no72){const w=(DB.acc||[]).includes('wyn');R=R.filter(r=>w?!/^(avail|backups)\//.test(r.path):!/^(graf|sales|inv|bar-inv|log|avail|backups)\//.test(r.path))}for(const[rid,o]of Object.entries(DB.R2||{}))for(const[path,data]of Object.entries(o))R.push({path,data,restaurant_id:rid,updated_at:'2026-01-01T00:00:00Z'});for(const g of f)R=R.filter(g);
     if(op==='delete'){for(const r of R){DB.docs.delete(r.path);DB.log.push(['del',r.path]);emit('DELETE',r.path)}return{error:null}}
     if(ord)R.sort((a,b)=>(a[ord[0]]<b[ord[0]]?-1:1)*(ord[1]?-1:1));if(rg)R=R.slice(rg[0],rg[1]+1);DB.log.push(['sel',R.length]);R=JSON.parse(JSON.stringify(R));return{data:single?(R[0]||null):R,error:null}}
-   if(t==='members'){if(op==='update'){for(const m of DB.members.filter(r=>f.every(g=>g(r))))Object.assign(m,payload);return{error:null}}if(op==='select')return{data:[...DB.noMem?[]:[{user_id:DB.uid,email:DB.email,role:DB.role,...(DB.acc!==undefined?{acc:DB.acc}:{}),sup:DB.sup||null,restaurants:{id:'r1',name:DB.name||'Via Vittoria'},restaurant_id:'r1'}],...DB.members].filter(r=>f.every(g=>g(r))),error:null};return{error:null}}
+   if(t==='members'){if(op==='update'){for(const m of DB.members.filter(r=>f.every(g=>g(r))))Object.assign(m,payload);return{error:null}}if(op==='select')return{data:[...DB.noMem?[]:[{user_id:DB.uid,email:DB.email,role:DB.role,...(DB.acc!==undefined?{acc:DB.acc}:{}),sup:DB.sup||null,restaurants:{id:'r1',name:DB.name||'Kuchnia Testowa'},restaurant_id:'r1'}],...DB.members].filter(r=>f.every(g=>g(r))),error:null};return{error:null}}
    if(t==='invites'){const R=DB.invites.filter(r=>f.every(g=>g({restaurant_id:'r1',...r})));if(op==='delete'){DB.invites=DB.invites.filter(r=>!R.includes(r));return{error:null}}return{data:R,error:null}}return{data:[],error:null}}
   return q}
  const cookSee=p=>/^(recipes|inv|waste|prod|ord)\//.test(p)||p==='meta/abc'||p==='meta/settings'||p==='meta/ckv';
@@ -28,6 +28,7 @@
   /* jak w dodatku 6.4: serwer oddaje tylko to, co zaznaczył właściciel */
   if(fn==='cook_pull'&&DB.acc){const a=DB.acc,h=(...k)=>k.some(x=>a.includes(x)),o=[{path:'meta/ckv',data:{v:3,acc:a}}];for(const[p,d]of DB.docs){const b=p.startsWith('bar-'),q=p.replace(/^bar-/,''),c=q.split('/')[0];if(b?h('bar')&&/^(products|items|recipes|maps|fc|inv|waste|ord|meta)$/.test(c):q==='meta/settings'||/^(products|items)$/.test(c)&&h('rec','stan','zam','roz')||/^(recipes|maps|fc)$/.test(c)&&h('rec')||c==='inv'&&h('stan','zam')||c==='waste'&&h('stan')||c==='prod'&&h('roz')||c==='ord'&&h('zam'))o.push({path:p,data:c==='products'?{...d,price:1,h:[]}:d})}return{data:o,error:null}}
   if(fn==='new_invite_acc'){const code=('abd'+(DB.invites.length+1)).padEnd(12,'0');DB.invites.push({code,role:'cook',acc:a.p_acc,restaurant_id:'r1',created_at:new Date().toISOString()});return{data:code,error:null}}
+  if(fn==='kc_ver'&&!DB.no72)return{data:73,error:null};
   if(fn==='sees_money'&&!DB.no72)return{data:DB.role==='owner'||DB.role==='editor'||(DB.acc||[]).includes('wyn'),error:null};
   if(fn==='new_invite_view'&&!DB.no72){const code=('abw'+(DB.invites.length+1)).padEnd(12,'0');DB.invites.push({code,role:'viewer',acc:a.p_wyn?['wyn']:[],restaurant_id:'r1',created_at:new Date().toISOString()});return{data:code,error:null}}
   if(fn==='member_copy'){DB.log.push(['copy',a.p_to,a.p_uid,a.p_acc]);return{data:null,error:null}}

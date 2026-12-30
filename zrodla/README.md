@@ -15,7 +15,7 @@ Strona to jeden plik `index.html` w katalogu głównym (GitHub Pages). Nie edytu
 | `sql/baza.sql` | pełne urządzenie bazy bez danych, tylko do założenia nowego projektu Supabase albo odtworzenia po awarii; `testy/sql.mjs` sprawdza je razem z dodatkiem |
 | `sql/dodatek_v5.sql` | dodatek do bazy: grafik dla kucharzy, ochrona stawek i sprzedaży; aplikacja pokazuje go właścicielowi, dopóki nie zostanie uruchomiony |
 | `sql/dodatek_64.sql` | dostęp każdej osoby osobno i bar; do uruchomienia raz, po `dodatek_57.sql` |
-| `sql/dodatek_72.sql` | kod zaproszenia na 7 dni, pracownik poprawia tylko własne wpisy z ostatniej doby, podgląd właściciela; po `dodatek_64.sql` |
+| `sql/dodatek_72.sql` | dodatek 7.2 i 7.3: kod zaproszenia na 7 dni, pracownik poprawia tylko własne wpisy z ostatniej doby, podgląd właściciela, restauracje nic o sobie nie wiedzą (usunięcia przez `meta/del`); po `dodatek_64.sql`. Czy już jest w bazie, mówi `kc_ver()` |
 | `sql/dodatek_57.sql`, `funkcje/kitchen.js` | dwie części do jednorazowego wklejenia w Supabase: tabele i uprawnienia oraz funkcja serwera (Edge Function o nazwie `kitchen`). Dane → „Powiadomienia na telefon” prowadzi krok po kroku i sprawdza |
 | `../sw.js`, `../wersja.json` | powiadomienia i strona programu w pamięci telefonu (start bez internetu; folder `finanse` poza tym), numer wersji dla programu otwartego z ikony |
 | `testy/` | udawana baza (`stub.js`), testy ekranów (`test.py`), funkcji serwera (`funkcja.js`, uruchamia je `test.py`) i bazy (`sql.mjs`) |
@@ -66,9 +66,15 @@ Automat ma trzy tryby: tylko wolne miejsca, od nowa i `keep` = popraw to, co ła
 
 Każda ma osobne dokumenty (`restaurant_id`), jedno konto może należeć do wielu. Karta przeglądarki pamięta swoją restaurację (`sbSes`), pamięć telefonu dzieli `dkey()`.
 
-Podłączenie nowej: „Zmień restaurację” → „Nowa restauracja” → nazwa → „Utwórz”. Panel pokazuje „Pierwsze kroki” (`07b-restauracje.js`, ukrycie w `meta/settings.ob`). „Przenieś z innej restauracji” dokłada produkty, ★, receptury i ustawienia z restauracji, w której to konto jest właścicielem albo edytorem. Nie przenosi faktur, sprzedaży, umów, ekipy i stawek, nie nadpisuje tego, co już jest. Produkt z polem `main` to oferta, z której tamta restauracja liczyła koszt; liczy się tylko do pierwszych zakupów.
+Podłączenie nowej: „Zmień restaurację” → „Nowa restauracja” → nazwa → „Utwórz”. Panel pokazuje „Pierwsze kroki” (`07b-restauracje.js`, ukrycie w `meta/settings.ob`). „Przenieś z innej restauracji” dokłada produkty, ★, receptury i ustawienia z drugiego lokalu tej samej firmy (najpierw trzeba je połączyć). Nie przenosi faktur, sprzedaży, umów, ekipy i stawek, nie nadpisuje tego, co już jest. Produkt z polem `main` to oferta, z której tamta restauracja liczyła koszt; liczy się tylko do pierwszych zakupów.
 
-Nic w programie nie może zakładać VIA Vittoria: listy i teksty tylko dla niej idą przez `isVia()` albo atrybut `data-via`.
+Każda restauracja to osobne państwo. Obcy (inna firma) nie może się dowiedzieć niczego: ani nazw, ani ludzi, ani tego, ile restauracji korzysta z programu.
+
+- Kod strony, testy i opisy są publiczne, więc nie ma w nich nazw, ulic, cen ani list żadnego lokalu (test `osobne`). Listy jednej restauracji (karta z cenami, stałe zamówienia, minima) leżą w jej bazie: `meta/gotowe`, `gotL()` w `04-karta.js`, przyciski mają atrybut `data-got`. `04b-listy.js` to te same listy w drodze z dawnego kodu do bazy, zaszyfrowane identyfikatorem tej restauracji; `gotInit` zapisuje je przy pierwszym wejściu szefa. Gdy będą już w bazie, zostaw `GTZ=''`.
+- Restauracje jednej firmy łączy `meta/settings.sis` (lista id po obu stronach, `sisSet`). Tylko między połączonymi wolno coś przenosić (`cpSrc`), rozdzielać faktury i dodawać pracownika do obu. Łączy właściciel, wpisując nazwę (`sisPo`); program nigdzie nie wymienia restauracji niepołączonych, a przy zmianie lokalu pokazuje je dopiero po „Inna restauracja” (`sbFir`).
+- W urządzeniu: klucze `kc_…_<id restauracji>`. Po wylogowaniu znika wszystko (`lsCzysc`), przy wejściu na inne konto znikają szkice obcych lokali (`snKeep`).
+- Sprawy serwera (dodatek do bazy, klucze powiadomień) widzi tylko autor programu: `ADM`, skrót jego konta w `admSet`.
+- Serwer: reguły dostępu i funkcje sprawdzają członkostwo; usunięcia idą przez `meta/del` (wyzwalacz `docs_gone`), bo surowy DELETE w Realtime omija reguły.
 
 ## Bar i dostęp (wersja 6.4, testy `bar` i `dostep`)
 
@@ -76,7 +82,7 @@ Bar to drugi dział tej samej restauracji (`10c-dzialy.js`). Jego dokumenty maj�
 
 Faktury wczytuje się raz, w kuchni. Pozycje według `barw` (słowa) albo wyboru (`imap … {pid:'-',bar:1}`) idą do `bar-box/<faktura>`, a faktury z adresem innej restauracji firmy (`meta/settings.sis` = lista id, zapisana po obu stronach) do jej `box/<faktura>`. Odbiorca widzi paczkę w Fakturach, sprawdza i wczytuje. Faktura bez adresu: program pyta, dla kogo.
 
-Dwie osoby w tym samym dokumencie: zapis to `update … where updated_at = to, co przeczytałem`; gdy ktoś był szybszy, program czyta jeszcze raz i łączy (`mergeDoc(b, m, s)`: b = od czego zacząłem). Listy łączą się po kluczach z `MKEY`; nową listę obiektów w dokumencie dopisz tam, inaczej wygrywa ostatni zapis całej listy. Edytor receptury trzyma `EDIT.was` i `EDIT.b0`, karta produktu `PFW`, poprawiana inwentaryzacja `INVD.was`. Kolejka bez internetu: `localStorage via_q_<restauracja>` = `[ścieżka, {op,data,base}, karta]`.
+Dwie osoby w tym samym dokumencie: zapis to `update … where updated_at = to, co przeczytałem`; gdy ktoś był szybszy, program czyta jeszcze raz i łączy (`mergeDoc(b, m, s)`: b = od czego zacząłem). Listy łączą się po kluczach z `MKEY`; nową listę obiektów w dokumencie dopisz tam, inaczej wygrywa ostatni zapis całej listy. Edytor receptury trzyma `EDIT.was` i `EDIT.b0`, karta produktu `PFW`, poprawiana inwentaryzacja `INVD.was`. Kolejka bez internetu: `localStorage kc_q_<restauracja>` = `[ścieżka, {op,data,base}, karta]`.
 
 Start bez internetu: `sw.js` oddaje ostatnią stronę programu, `SNAP` (IndexedDB `kc`) ostatnie dane pod kluczem konto:restauracja:rola:dostęp; znikają po wylogowaniu i utracie dostępu. Dopóki `SAVEST.offline`, automaty z `initShared` nie ruszają. Nowa wersja biblioteki = nowa nazwa pliku także w `sw.js`.
 

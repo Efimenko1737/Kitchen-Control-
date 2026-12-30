@@ -270,7 +270,9 @@ begin
         coalesce((select jsonb_object_agg(k, jsonb_build_object('o',v->'o','n',v->'n','q',v->'q','name',v->'name','unit',v->'unit')) from jsonb_each(case when jsonb_typeof(g.data->'rows') = 'object' then g.data->'rows' else '{}'::jsonb end) r(k,v)),'{}'::jsonb)) from g
     union all select d.path, jsonb_build_object('sup',s,'no',d.data->'no','date',d.data->'date','total',d.data->'total','lines',
         coalesce((select jsonb_agg(jsonb_build_object('name',l->'name','qty',l->'qty','unit',l->'unit','price',l->'price','pid',l->'pid','code',l->'code','n',l->'n')) from jsonb_array_elements(case when jsonb_typeof(d.data->'lines') = 'array' then d.data->'lines' else '[]'::jsonb end) l),'[]'::jsonb))
-      from docs d where d.restaurant_id = p_rid and d.path like 'invo/%' and d.data->>'sup' = s and d.data->>'date' >= d0 and coalesce(d.data->>'addr','') !~* ('(' || chr(346) || '|' || chr(347) || '|s)liczn')
+      from docs d where d.restaurant_id = p_rid and d.path like 'invo/%' and d.data->>'sup' = s and d.data->>'date' >= d0
+        and not exists (select 1 from regexp_split_to_table(coalesce((select e.data->>'excl' from docs e where e.restaurant_id = p_rid and e.path = 'meta/settings'),''),'[,;]+') w
+          where trim(w) <> '' and position(translate(lower(trim(w)),'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ','acelnoszzacelnoszz') in translate(lower(coalesce(d.data->>'addr','')),'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ','acelnoszzacelnoszz')) > 0)
     union all select t.path, t.data from t) x;
   return coalesce(out,'[]'::jsonb);
 end $function$;
