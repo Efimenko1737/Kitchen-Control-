@@ -35,7 +35,7 @@
 | 11-negocjacje | договорённости с поставщиками, отчёт об экономии |
 | 12-pdf | PDF Bidfood `pdfBid`, Makro `pdfMakro`, прочие `pdfParse`, KSeF `ksefParse`, вход для файлов `impFiles` |
 | 12b-zdjecia | фото и сканы: `ocPrep` (кадр), `ocRead` (Tesseract из `ocr/`), `tabParse` (таблица), `ocDoc` |
-| 13-zamowienia | заказ, текст для поставщика, контроль поставки |
+| 13-zamowienia | заказ, текст для поставщика, контроль поставки; правка отправленного заказа `zmFix` (`was`, `chg`), корректировка поставщику `zmDiff`, `zmTextK` |
 | 14-dostepnosc | повар: свои дни списком, календарь и доступность |
 | 14b-telefon | список своих дней `avList`, «Mój grafik» владельца `vMoj`, иконка на телефон `icoV`, вход по ссылке `?t=` |
 | 14c-powiad | «było → jest» `gzDiff`, уведомления на телефон `puEnable`, `puH`, настройка в Dane `puSetV`, полоска новой версии `vrChk` |

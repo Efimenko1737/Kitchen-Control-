@@ -81,6 +81,23 @@ def zamowienia(pw):
     for k in list(D):
         if k.startswith('products/'): D[k]={**D[k],'fav':False}
     D['meta/settings']['fav1']=1;a=App(pw,D);r=a.ev(nm);t('bez gwiazdek: jak dotąd, produkty z minimum i kupowane regularnie','Bez gwiazdki próbne' in r and 'Pomidory pelati próbne 2,5kg' in r and 'Olej próbny 5l' not in r,r);a.br.close()
+def korekta(pw):
+    print('Poprawianie wysłanego zamówienia')
+    D=dane();it=lambda i,q,s='Dostawca A':{'pid':i,'name':D['products/'+i]['name'],'sup':s,'unit':D['products/'+i]['unit'],'q':q}
+    D['products/zb']={**P('zb','Płyn próbny',25,'szt','Opakowania i chemia','Dostawca B'),'code':'B-77'};D['products/p3']['code']='A-55';n=D['products/p1']['name'];n2=D['products/p2']['name'];n3=D['products/p3']['name']
+    D['ord/w1']={'d':'2027-01-04','ts':'2027-01-04T10:00:00Z','by':'x@example.com','who':'','st':'done','doneBy':'x@example.com','doneAt':'2027-01-04T10:00:00Z','note':'','items':[it('p1',3),it('p2',5),it('zb',2,'Dostawca B')]}
+    D['ord/k1']={'d':'2027-01-05','ts':'2027-01-05T08:00:00Z','by':'k@example.com','uid':'u9','who':'Kucharz','st':'new','note':'','items':[it('p1',1)]}
+    a=App(pw,D,vp=(390,844),mobile=True);p=a.pg;go=lambda i:(p.wait_for_timeout(950),a.ev("i=>{const d=document.querySelector(`#zmHist [data-act=zmEdit][data-id=${i}]`);d.closest('details').open=true;d.click()}",i),p.wait_for_timeout(150));save=lambda:(p.wait_for_timeout(950),p.click('#zmSaveB'),p.wait_for_timeout(300));T=lambda s:a.ev("s=>zmDiff(X2.ord.w1).filter(x=>x.sup===s).map(x=>x.name+': '+zmDiffT(x))",s)
+    a.ev("()=>setTab('zam')");go('w1');t('wysłane zamówienie otwiera się do poprawy','Poprawiasz wysłane zamówienie' in p.inner_text('#zmInfo') and a.ev("()=>Object.fromEntries(Object.entries(zmDraft().items).map(([k,x])=>[k,x.q]))")=={'p1':3,'p2':5,'zb':2})
+    a.ev("()=>{zmSet('p1',6);zmSet('p2',0);zmSet('p3',4)}");save();v=a.docs()['ord/w1'];t('zapisane w tym samym zamówieniu, nadal zamówione',v['st']=='done' and v['d']=='2027-01-04' and v['doneAt']=='2027-01-04T10:00:00Z' and {x['pid']:x['q'] for x in v['items']}=={'p1':6,'p3':4,'zb':2} and [x['q'] for x in v['was']]==[3,5,2] and len([k for k in a.docs() if k.startswith('ord/')])==2,v)
+    x=a.ev("()=>[zmTextK(X2.ord.w1,'Dostawca A'),zmTextS(X2.ord.w1,'Dostawca B')]");u=lambda i:D['products/'+i]['unit'];t('korekta: jak ma być, bez „było”',x[0].split('\n\n')[1:]==[f'Proszę zmienić ilość na:\n{n}: 6 '+u('p1'),f'Proszę dodać:\nA-55  {n3}: 4 '+u('p3'),f'Proszę usunąć:\n{n2}','Pozostałe pozycje bez zmian.'] and 'było' not in x[0],x[0]);t('kod na początku pozycji',x[1].endswith('B-77  Płyn próbny: 2 szt'),x[1])
+    x=p.inner_text('#zmHist');t('od razu przyciski wysyłki korekty, drugi dostawca bez zmian',"Kopiuj korektę" in x and 'bez zmian' in x and 'poprawione' in x and p.locator('#zmHist [data-act=zmCp][data-all]').count()==1,x);t('telefon: nic nie wystaje',a.ev('document.documentElement.scrollWidth')<=391)
+    go('w1');a.ev("()=>zmSet('p1',3)");save();y=[z for z in T('Dostawca A') if z.startswith(n+':')];t('powrót do pierwszej ilości też trafia do korekty',len(y)==1 and 'jak na początku' in y[0] and n+': 3 ' in a.ev("zmTextK(X2.ord.w1,'Dostawca A')"),y);t('pierwsza wersja się nie gubi',[x['q'] for x in a.docs()['ord/w1']['was']]==[3,5,2])
+    go('w1');save();t('zapis bez zmian niczego nie dodaje',sorted(a.docs()['ord/w1']['chg'])==['p1','p2','p3'])
+    go('w1');a.ev("()=>zmSet('p3',0)");save();x=a.ev("zmTextK(X2.ord.w1,'Dostawca A')");t('dodane w korekcie i potem usunięte: dostawca też się dowie','A-55  '+n3 in x.split('Proszę usunąć:')[1],x)
+    go('k1');a.ev("()=>zmSet('p1',2)");save();v=a.docs()['ord/k1'];t('zamówienie kucharza: szef poprawia, autor i stan zostają',v['by']=='k@example.com' and v['uid']=='u9' and v['who']=='Kucharz' and v['st']=='new' and v['items'][0]['q']==2 and 'was' not in v and 'doneBy' not in v,v)
+    p.wait_for_timeout(950);a.ev("()=>setTab('orders')");p.wait_for_timeout(100);a.ev("()=>{const d=document.querySelector('#zmBoss [data-act=zmEdit][data-id=w1]');d.closest('details').open=true;d.click()}");p.wait_for_timeout(200);t('„Popraw” działa też z karty u szefa',a.ev("tab+zmDraft().edit")=='zamw1');t('bez błędów',not a.err,a.err);a.br.close()
+    a=App(pw,D,role='cook');a.ev("()=>setTab('zam')");t('kucharz nie poprawi wysłanego',a.pg.locator('[data-act=zmEdit][data-id=w1]').count()==0 and not a.err,a.err);a.br.close();a=App(pw,D,role='viewer');a.ev("()=>setTab('orders')");t('podgląd też nie',a.pg.locator('[data-act=zmEdit]').count()==0 and not a.err,a.err);a.br.close()
 def kropki(pw):
     print('Kropka „do sprawdzenia”')
     D=dane()
@@ -630,5 +647,5 @@ def restauracje(pw):
     t('uszkodzony zapis nie zatrzymuje programu',not a.err and not a.ev("()=>!!document.querySelector('.crash')") and a.ev('P.size')==7,a.err);a.ev("()=>{const d=document.createElement('div');d.innerHTML='<img src=x onerror=\"window.__xss=1\">';document.body.append(d)}");p.wait_for_timeout(200);t('obcy kod wstrzyknięty w dane się nie uruchamia',not a.ev('()=>window.__xss'));a.br.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
-        for f in(faktury,sezon,zamowienia,kropki,telefon,zdjecia,przepisy,foodcost,grafik,limity,kontrola,zasady,notatka,dyspo,zamiana,grafiki,razem,wytyczne,odbior,gazetki,swoj,powiadomienia,konto,kopia,zaproszenie,restauracje,bar,dostep,kategorie,sync,role): f(pw)
+        for f in(faktury,sezon,zamowienia,korekta,kropki,telefon,zdjecia,przepisy,foodcost,grafik,limity,kontrola,zasady,notatka,dyspo,zamiana,grafiki,razem,wytyczne,odbior,gazetki,swoj,powiadomienia,konto,kopia,zaproszenie,restauracje,bar,dostep,kategorie,sync,role): f(pw)
     print(f'\nRazem: {OK[0]} dobrze, {OK[1]} źle');sys.exit(1 if OK[1] else 0)
