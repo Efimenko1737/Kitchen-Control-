@@ -31,7 +31,7 @@ document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act,id=t.dat
  if(a==='dzBar'){barSw(t.checked);return}
  if(a==='dzSis'){DLK++;sisSet(t.dataset.id,t.checked).finally(()=>DLK--);return}
  if(a==='invTo'){const v=IMP&&IMP[+t.dataset.v];if(v){v.src.to=t.value;impUse(IMPSRC)}return}
- if(a==='sbAccS'){accSave(t);return}
+ if(a==='sbAccS'){accSave(t);return}if(a==='sbWyn'){wynSave(t);return}
  if(a==='sbAccN'){INVA=t.checked?[...INVA,t.dataset.k]:INVA.filter(x=>x!==t.dataset.k);return}
  if(a==='dg'){setSet('dough',{...DG0,...(SET.dough||{}),[t.dataset.k]:Math.max(0,+t.value||0)});return}
  if(a==='edProp'){if(EDIT){EDIT.prop=t.checked;render()}return}

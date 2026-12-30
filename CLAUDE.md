@@ -44,7 +44,9 @@
 | 15c-wynik | итог месяца `vWyn` (сколько остаётся, показатели, куда уходят деньги), продажи; персонал текущего месяца считается до сегодня |
 | 16-promocje | акции из газеток: загрузка `ofLoad`/`ofFresh` (функция сервера `funkcje/gazetki.js`), один и тот же товар под разными именами `OFT`, сравнение с нашей ценой `ofCmp`, список `ofRow` |
 | 17-akcje | все клики (`data-act`) и поля |
-| 18-baza | Supabase, роли, SQL-дополнение |
+| 17c-scalanie | как соединяются правки двух людей: `mergeDoc`, списки `mergeSeq` (ключи `MKEY`), история цен `merge3H`, что изменил другой `coInne` |
+| 17d-pamiec | последние данные в телефоне (IndexedDB) для запуска без интернета: `SNAP`, ключ `snK`, чистка `snKeep` |
+| 18-baza | Supabase, роли, SQL-дополнение; запись `push` → `cas` (только если документ никто не менял после чтения), очередь на каждую вкладку `adopt`, запуск из памяти `restore` |
 | 18b-konto | новый пароль сотруднику `pwAct`, ошибки с телефонов `erLog` |
 | 19–22 grafik | движок `auto`, экраны, бригада и правила, события; обмен смен `swapC`, новый график `nlDlg`, часы прихода `hrOf`/`hrCost`, утверждение `pubOf`/`pubSet`; обсада весь день `covS`/`covC`/`covD`, причины пустых мест `whyNot`/`whyR`, редкие настройки человека `moreP`; правила владельца 2.0 описаны в `zrodla/README.md`, тесты `wytyczne` и `odbior` (номера проверок из документа владельца) |
 | 21b-grafik-zdania | правила обычными словами: `rzParse`, словари `RZD`, `VARN`, `SYNN`, запись `rzOne`, поле `rzBox`; новое предложение сначала добавь в `ZDANIA` в тестах |
@@ -62,7 +64,7 @@
 
 Разметка `strona.html`, стили `styl.css`, график `grafik.html` (отдельный shadow DOM). Структура данных: `zrodla/README.md`.
 
-Сервер (Supabase): `sql/baza.sql` вся структура базы, `sql/dodatek_57.sql` и `funkcje/kitchen.js` дополнение 5.7, `sql/dodatek_510.sql` и `funkcje/gazetki.js` акции из газеток, `sql/dodatek_64.sql` доступ каждого человека отдельно (`members.acc`) и бар. Править живую базу только после «да» владельца: через коннектор Supabase, если он подключён, иначе владелец вставляет сам (Dane → «Powiadomienia na telefon»). После правки: `node zrodla/testy/sql.mjs`.
+Сервер (Supabase): `sql/baza.sql` вся структура базы, `sql/dodatek_57.sql` и `funkcje/kitchen.js` дополнение 5.7, `sql/dodatek_510.sql` и `funkcje/gazetki.js` акции из газеток, `sql/dodatek_64.sql` доступ каждого человека отдельно (`members.acc`) и бар, `sql/dodatek_72.sql` код на 7 дней, повар правит только своё и сутки, `viewer` с `acc={wyn}` = владелец ресторана без права записи (`wlP`). Править живую базу только после «да» владельца: через коннектор Supabase, если он подключён, иначе владелец вставляет сам (Dane → «Powiadomienia na telefon»). После правки: `node zrodla/testy/sql.mjs`.
 
 ## Правила
 

@@ -194,7 +194,7 @@ function checks(l,m){if(!any(l,m))return [];const A=span(m).flatMap(d=>ym(d)!==m
 /* ---------- święta: w dni ustawowo wolne od pracy obsada z szablonu „Święto” (4 osoby) i powiadomienie, gdy kogoś brakuje ---------- */
 function holi(l,a,b){const o=[];for(let d=a;d<=b;d=add(d,1)){const h=holiday(d);if(h){const c=!!day(d,l).c,n=Object.keys(sh(d,l)).length,z=tplOf(d,l).length;o.push({k:d+l,d,l,h:h+(!c&&day(d,l).o!=null?', od '+fH(day(d,l).o)+(L(l).yr?.[d.slice(5)]?.z!=null||Mr(ym(d)).day?.[d]?.[l]?.z!=null?' do '+fH(closeOf(d,l)):''):''),n,z,c,ok:c||n>=z})}}return o}
 const hSeen=new Set,hOk=new Set,os=n=>pl(n,'osoba','osoby','osób');let hT;
-function holPop(){clearTimeout(hT);hT=setTimeout(()=>{if(tab!=='graf'||!S.locs[ui.l]?.order.length)return;const t=today(),a=ui.m+'-01',m={};for(const l of locN())for(const x of [...holi(l,t,add(t,30)),...holi(l,a>t?a:t,span(ui.m).pop())])m[x.k]=x;const all=Object.values(m).sort((x,y)=>x.d<y.d?-1:1);
+function holPop(){clearTimeout(hT);hT=setTimeout(()=>{if(!pis()||tab!=='graf'||!S.locs[ui.l]?.order.length)return;const t=today(),a=ui.m+'-01',m={};for(const l of locN())for(const x of [...holi(l,t,add(t,30)),...holi(l,a>t?a:t,span(ui.m).pop())])m[x.k]=x;const all=Object.values(m).sort((x,y)=>x.d<y.d?-1:1);
   for(const x of all){if(x.ok)hOk.add(x.k);else if(hOk.delete(x.k)){hSeen.add(x.k);toast(dm(x.d)+' to święto ('+x.h+'): wpisano '+x.n+', a potrzeba '+x.z+'.')}}
   const fd=x=>inM(ym(x.d)).filter(d=>Object.keys(sh(d,x.l)).length).length,bad=all.filter(x=>!x.ok&&(x.d<add(t,8)&&fd(x)>0||fd(x)>18));if(ui.tab!=='grafik'||dlg.open||!bad.some(x=>!hSeen.has(x.k)))return;bad.forEach(x=>hSeen.add(x.k));holDlg(bad)},300)}
 function holDlg(b){open(()=>{dlg.innerHTML=`<div class="in">${head('Święto: brakuje ludzi','W dzień wolny od pracy mają być '+os(Math.max(...b.map(x=>x.z)))+'.')}<ul class="ls">${b.map((x,i)=>`<li><span><b>${dl(x.d)}, ${DF[dow(x.d)].toLowerCase()}</b><small>${esc(x.h)}${locN().length>1?', '+esc(L(x.l).n):''}</small><small class="e">${x.n?'Wpisano '+x.n+' z '+x.z:'Nikt nie jest wpisany'}</small></span><button data-h="${i}">Pokaż dzień</button></li>`).join('')}</ul><div class="row"><button class="pri" id="hu">Ułóż grafik</button><button data-x>Rozumiem</button></div></div>`;
@@ -336,11 +336,12 @@ const ekipa=()=>{const t=today(),A=locN(),q=new Set(A.flatMap(l=>L(l).order.filt
   return{p:[...q].filter(p=>!(P(p).do&&P(p).do<t)).map(id=>({id,n:nm(id),...z(id),...c(id)})),closed:pub,dl:S.set.dl}};
 function adopt(){const g=X2.graf||{};/* nowa restauracja: nazwa lokalu znana dopiero po zalogowaniu */if(!g.ustawienia&&!dirty&&S&&S.locs&&S.locs.r1&&S.locs.r1.n==='Kitchen Control')S.locs.r1.n=rName();if(dirty||Object.keys(g).every(k=>g[k]===seen[k])&&Object.keys(seen).every(k=>k in g))return;seen={...g};const u=g.ustawienia;if(!u){S=blank();return}const s={v:1,set:cl(u.set),people:cl(u.people),locs:cl(u.locs),months:{}};for(const k in g)if(k.startsWith('m-'))s.months[k.slice(2)]={sh:{},day:{},off:{},rev:{},...cl(g[k])};S=up(s)}
 function save(){dirty=true;clearTimeout(tm);tm=setTimeout(flush,450)}
-function flush(){clearTimeout(tm);if(!dirty)return;dirty=false;const o={...docs(),ekipa:ekipa()};for(const k in o){const n=cl(o[k]);if(same(n,X2.graf[k]))continue;if(k.startsWith('m-'))dzAdd(k.slice(2),X2.graf[k],n);X2.graf[k]=n;seen[k]=n;grPut(k,n)}dzW=''}
+function flush(){clearTimeout(tm);if(!dirty||!pis())return;dirty=false;const o={...docs(),ekipa:ekipa()};for(const k in o){const n=cl(o[k]);if(same(n,X2.graf[k]))continue;if(k.startsWith('m-'))dzAdd(k.slice(2),X2.graf[k],n);X2.graf[k]=n;seen[k]=n;grPut(k,n)}dzW=''}
 addEventListener('pagehide',flush);
 const same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;const k=Object.keys(a),j=Object.keys(b);return k.length===j.length&&k.every(x=>same(a[x],b[x]))};
-function mutate(fn,quiet){const b=JSON.stringify(S);fn();if(JSON.stringify(S)===b){dzW='';return true}undo.push(b);if(undo.length>60)undo.shift();redo=[];save();if(quiet)memo={};else render();return true}
-function back(a,b){if(!a.length)return;b.push(JSON.stringify(S));S=JSON.parse(a.pop());dzW=dzW||'cofnięcie';if(!S.locs[ui.l])ui.l=Object.keys(S.locs)[0];ui.res=null;save();render()}
+/* podgląd niczego nie zapisuje, choćby kliknął w coś, czego nie schowałem */const pis=()=>!shared||canW();
+function mutate(fn,quiet){if(!pis()){toast('Rola „podgląd”: bez zapisu');return false}const b=JSON.stringify(S);fn();if(JSON.stringify(S)===b){dzW='';return true}undo.push(b);if(undo.length>60)undo.shift();redo=[];save();if(quiet)memo={};else render();return true}
+function back(a,b){if(!a.length||!pis())return;b.push(JSON.stringify(S));S=JSON.parse(a.pop());dzW=dzW||'cofnięcie';if(!S.locs[ui.l])ui.l=Object.keys(S.locs)[0];ui.res=null;save();render()}
 let tt;function toast(x,ms){const t=$('#toast');t.textContent=x;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||3200)}
 
 

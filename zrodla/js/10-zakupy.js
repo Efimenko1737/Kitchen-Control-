@@ -1,11 +1,14 @@
 /* ---------- widoki ---------- */
 let LASTBK=null;const GROUPS={panel:[['panel','Na dziś'],['wyn','Wynik miesiąca']],zak:[['orders','Zamówienia'],['zam','Nowe zamówienie'],['invo','Faktury'],['prices','Ceny i alerty'],['cmp','Porównanie'],['neg','Negocjacje'],['promo','Promocje']],kuch:[['fc','Food cost'],['menu','Karta menu'],['rec','Receptury'],['dough','Ciasto'],['prd','Rozbiór i produkcja']],mag:[['inv','Inwentaryzacja'],['waste','Straty'],['rozl','Rozliczenie okresu'],['prod','Produkty'],['cat','Katalog składników']],gr:[['graf','Grafik'],['moj','Mój grafik']],data:[['data','Dane']]},LASTSUB={};
-const VWG=(({gr:_,...x})=>({...x,panel:[['panel','Panel']],zak:x.zak.filter(t=>t[0]!=='zam')}))(GROUPS);
+const VWG=(({gr:_,...x})=>({...x,panel:[['panel','Panel']],zak:x.zak.filter(t=>t[0]!=='zam')}))(GROUPS),
+ /* zwykły podgląd bez inwentaryzacji: baza jej nie oddaje, bo jest w niej sprzedaż (dodatek 7.2) */VWI={...VWG,mag:VWG.mag.filter(t=>t[0]!=='inv'&&t[0]!=='rozl')},
+ /* podgląd właściciela: także wynik miesiąca i grafik z kosztem, bez zapisu */VWW={...VWG,panel:GROUPS.panel,gr:[['graf','Grafik']]};
+const wlP=()=>role==='viewer'&&!!SBR&&Array.isArray(SBR.acc)&&SBR.acc.includes('wyn');
 const SUPG={sup:[['sup','Ceny i faktury']]};
 /* zakładki, których ktoś nie używa, można schować w Dane → Ustawienia; dane zostają */
 const HIDEOK={promo:'Promocje',cmp:'Porównanie dostawców',neg:'Negocjacje',prices:'Ceny i alerty',zam:'Nowe zamówienie',dough:'Ciasto',prd:'Rozbiór i produkcja',inv:'Inwentaryzacja',waste:'Straty',rozl:'Rozliczenie okresu',cat:'Katalog składników',wyn:'Wynik miesiąca',moj:'Mój grafik'};
 let HG={k:null,g:null};const visG=()=>{const h=(kset().hid||[]).filter(t=>HIDEOK[t]),k=h.join();if(!k)return GROUPS;if(HG.k!==k)HG={k,g:Object.fromEntries(Object.entries(GROUPS).map(([g,L])=>[g,L.filter(x=>!h.includes(x[0]))]).filter(x=>x[1].length))};return HG.g};
-const VG=()=>{if(role==='cook')return cookG();if(role==='supplier')return SUPG;const G=role==='viewer'?VWG:visG();return barOn()?{...G,bar:BARG}:G};
+const VG=()=>{if(role==='cook')return cookG();if(role==='supplier')return SUPG;const G=role==='viewer'?wlP()?VWW:READY&&!Object.keys(X2.inv).length?VWI:VWG:visG();return barOn()?{...G,bar:BARG}:G};
 const grpOf=t=>{const G=VG();return Object.keys(G).find(g=>g!=='bar'&&G[g].some(x=>x[0]===t))||Object.keys(G)[0]};
 function setRole(r){role=r;document.body.classList.toggle('cook',r==='cook');document.body.classList.toggle('viewer',r==='viewer');document.body.classList.toggle('supp',r==='supplier');$('gsB').classList.toggle('hide',!gsOn());NVK='';navV();const V=VG();if(!(DEP?V.bar||[]:kTabs(V)).some(x=>x[0]===tab))setTab(DEP?'b.'+tab:Object.values(V)[0][0][0]);else setTab((DEP?'b.':'k.')+tab)/* pasek zakładek zależy od roli */}
 const kTabs=V=>Object.entries(V).filter(([g])=>g!=='bar').flatMap(x=>x[1]);
