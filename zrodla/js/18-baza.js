@@ -12,7 +12,9 @@ function sbDbx(sb,rid,hooks){
  async function adopt(){if(!QL().some(x=>x[2]!==TAB))return;let zy=null;try{zy=new Set((await navigator.locks.query()).held.map(x=>x.name))}catch(_){}
   let n=0;for(const[p,e,t]of QL()){if(t===TAB||ODD.has(t)||t&&zy&&zy.has('kc_t_'+t))continue;const q=Q.get(p);n++;/* ta sama ścieżka w obu kartach: moja zmiana na wierzch tamtej */Q.set(p,!q?e:{op:q.op,data:q.op==='set'&&e.op==='set'?mergeDoc(q.base,q.data,e.data):q.data,base:e.base})}
   for(const x of QL())if(x[2]!==TAB&&!(x[2]&&zy&&zy.has('kc_t_'+x[2])))ODD.add(x[2]);if(n)saveQ()}
- const st=()=>hooks.state({q:Q.size,busy,rt,offline});
+ let snT=0,snD=false,snA=0;/* snA: z kiedy są dane otwarte z pamięci telefonu */
+ const st=()=>hooks.state({q:Q.size,busy,rt,offline,at:offline?snA||last:0});
+ const snap=()=>{snD=false;clearTimeout(snT);if(hooks.snap&&srv.size&&last)SNAP.set('d:'+hooks.snap,{t:last,L:[...srv].filter(([p])=>!p.startsWith('log/')).map(([p,d])=>[p,d,ver.get(p)||0])})},snLater=()=>{snD=true;clearTimeout(snT);snT=setTimeout(snap,2500)};
  const saveQ=()=>{const L=[...QL().filter(x=>x[2]!==TAB&&!ODD.has(x[2])),...[...Q].map(([p,e])=>[p,e,TAB])];try{L.length?localStorage.setItem(QK,JSON.stringify(L)):localStorage.removeItem(QK)}catch(_){if(Q.size&&hooks.full)hooks.full()}st()};
  const chunks=(L,n)=>{const o=[];for(let i=0;i<L.length;i+=n)o.push(L.slice(i,i+n));return o};
  /* czas z losowymi mikrosekundami: dwa zapisy z tej samej chwili nie mogą wyglądać tak samo */const row=(path,data)=>({restaurant_id:rid,path,data,updated_at:new Date().toISOString().slice(0,-1)+String(Math.random()*1000|0).padStart(3,'0')+'Z'});
@@ -36,7 +38,7 @@ function sbDbx(sb,rid,hooks){
    for(const c of chunks(del,60)){const{error}=await T().delete().eq('restaurant_id',rid).in('path',c.map(x=>x[0]));if(error)throw error}
    const ch=[];for(const[p,d,e]of ups){srv.set(p,d);const n=Q.get(p);if(n===e){Q.delete(p);if(!same(d,e.data)){ch.push([p,d]);const z=cur.get(p);if(z&&e.base&&!same(z.data,e.base)&&hooks.merged)hooks.merged(p,e.base,z.data)}}else if(n)n.base=d}
    for(const[p,e]of del){srv.delete(p);const n=Q.get(p);if(n===e)Q.delete(p);else if(n)n.base=null}
-   offline=false;busy--;saveQ();if(ch.length)hooks.apply(ch);return'ok'}
+   offline=false;busy--;saveQ();snD=true;if(ch.length)hooks.apply(ch);return'ok'}
   catch(err){busy--;if(netErr(err)){offline=true;if(/jwt/i.test(err.message||''))try{await sb.auth.refreshSession()}catch(_){}st();retry();return'queued'}
    if(ent.length>1){let bad=0;for(const[p]of ent)try{await push([p])}catch(_){bad++}const e2=new Error(err.message);e2.code=err.code;e2.bad=bad;if(bad)throw e2;return'ok'}
    const ch=[];for(const[p,e]of ent)if(Q.get(p)===e){Q.delete(p);ch.push([p,srv.get(p)??null])}saveQ();hooks.apply(ch);throw err}}
@@ -56,16 +58,18 @@ function sbDbx(sb,rid,hooks){
  function pull(){return pulling||(pulling=(async()=>{await adopt();const t0=new Map([...Q].map(([p,e])=>[p,e])),m=await(ck||!srv.size?fetchAll():fetchNew()),ch=[];
    for(const[p,d]of m)if(!srv.has(p)||!same(srv.get(p),d)){srv.set(p,d);const q=Q.get(p);ch.push([p,q?(q.op==='del'?null:mergeDoc(q.base,q.data,d)):d])}
    for(const p of [...srv.keys()])if(!m.has(p)&&!Q.has(p)&&!t0.has(p)&&!p.startsWith('log/')){srv.delete(p);ch.push([p,null])}
-   last=Date.now();offline=false;if(ch.length)hooks.apply(ch);st();if(Q.size)flush()})().finally(()=>{pulling=null}))}
+   last=Date.now();offline=false;snA=0;if(ch.length)hooks.apply(ch);st();snLater();if(Q.size)flush()})().finally(()=>{pulling=null}))}
  const resync=()=>pull().catch(e=>{if(netErr(e)){offline=true;st()}});
- function live(){if(!ck){const ch=sb.channel('docs-'+rid+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'restaurant_id=eq.'+rid},pl=>{const gone=pl.eventType==='DELETE',rec=gone?pl.old:pl.new;if(!rec||typeof rec.path!=='string'||rec.path.startsWith('backups/')||(rec.restaurant_id&&rec.restaurant_id!==rid))return;const p=rec.path;
+ /* bez internetu: dane z ostatniego razu, a na nich moje zmiany z kolejki */
+ async function restore(){if(srv.size||!hooks.snap)return false;const s=await SNAP.get('d:'+hooks.snap);if(srv.size||!s||!Array.isArray(s.L)||!s.L.length)return false;const ch=[];for(const[p,d,v]of s.L){srv.set(p,d);if(v)ver.set(p,v);const q=Q.get(p);ch.push([p,q?(q.op==='del'?null:mergeDoc(q.base,q.data,d)):d])}for(const[p,q]of Q)if(!srv.has(p)&&q.op==='set')ch.push([p,q.data]);offline=true;snA=s.t||0;hooks.apply(ch);st();retry();return true}
+ function live(){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&snD)snap()});if(!ck){const ch=sb.channel('docs-'+rid+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'restaurant_id=eq.'+rid},pl=>{const gone=pl.eventType==='DELETE',rec=gone?pl.old:pl.new;if(!rec||typeof rec.path!=='string'||rec.path.startsWith('backups/')||(rec.restaurant_id&&rec.restaurant_id!==rid))return;const p=rec.path;
     if(gone){srv.delete(p);ver.delete(p);if(!Q.has(p))hooks.apply([[p,null]]);return}
     if(rec.data===undefined){clearTimeout(live.t);live.t=setTimeout(resync,500);return}
     const a=sent.get(p),c=a?a.indexOf(canon(rec.data)):-1;if(c>=0){const more=c<a.length-1;sent.set(p,a.slice(c+1));if(!more&&!Q.has(p))srv.set(p,rec.data);return}
     srv.set(p,rec.data);if(rec.updated_at)ver.set(p,vt(rec.updated_at));if(!Q.has(p))hooks.apply([[p,rec.data]])}).subscribe(s=>{rt=s==='SUBSCRIBED';st();if(rt)setTimeout(resync,2500)});SBCH.push(ch)}
   const wake=()=>{if(document.visibilityState!=='hidden'&&Date.now()-last>8000)resync()};document.addEventListener('visibilitychange',wake);addEventListener('focus',wake);addEventListener('online',()=>{offline=false;resync()});addEventListener('offline',()=>{offline=true;st()});
   setInterval(()=>{if(document.visibilityState!=='hidden'&&Date.now()-last>(rt?300000:ck?120000:45000))resync()},15000)}
- return{pull,resync,live,flush,bulk,adopt,pending:()=>Q.size,known:p=>srv.get(p),
+ return{pull,resync,restore,live,flush,bulk,adopt,pending:()=>Q.size,known:p=>srv.get(p),
   /* wszystkie dokumenty razem z tym, co jeszcze czeka na wysłanie */
   all(){const m=new Map(srv);for(const[p,e]of Q)e.op==='del'?m.delete(p):m.set(p,mergeDoc(e.base,e.data,srv.get(p)));return m},
   overlay(){const ch=[];for(const[p,e]of Q)ch.push([p,e.op==='del'?null:mergeDoc(e.base,e.data,srv.get(p))]);if(ch.length)hooks.apply(ch)},
@@ -100,13 +104,14 @@ function sbPickUI(rs,email){return new Promise(res=>{const ic=invCode();
 /* każda karta przeglądarki pamięta swoją restaurację, więc dwie naraz się nie mieszają */
 let SBL=[];const sbSes=v=>{try{if(v!==undefined)v?sessionStorage.setItem('via_sb_last',v):sessionStorage.removeItem('via_sb_last');return sessionStorage.getItem('via_sb_last')}catch(_){return null}};
 async function sbGate(){for(;;){
- const{data:{session}}=await SB.auth.getSession();if(!session){await sbAuthUI();continue}
- let rs;try{rs=await sbMine(session.user.id)}catch(e){ov('<h2>Błąd bazy</h2><p class="up">'+sbEsc(sbErr(e))+'</p><p class="muted">Czy uruchomiono schema.sql w Supabase?</p><button class="b" data-act="reload">Odśwież</button>');await new Promise(()=>{})}
+ /* bez internetu: kto był zalogowany i do czego miał dostęp, pamięta telefon (17d) */const sn=await SNAP.get('rs'),brak=()=>navigator.onLine===false;let session=null,se=null;try{const x=await czasMax(SB.auth.getSession(),brak()?2000:7000);session=x.data.session;se=x.error||null}catch(e){se=e}
+ if(!session&&sn&&(brak()||se&&netErr(se)))session={user:{id:sn.uid,email:sn.email},z:1};if(!session){await sbAuthUI();continue}
+ let rs;try{rs=await czasMax(sbMine(session.user.id),session.z?3000:9000);SNAP.set('rs',{uid:session.user.id,email:session.user.email,rs}).then(()=>snKeep(session.user.id,rs))}catch(e){if(netErr(e)&&sn&&sn.uid===session.user.id&&sn.rs&&sn.rs.length)rs=sn.rs;else if(netErr(e)){ov('<h2>Brak internetu</h2><p>Otwórz program raz z internetem. Potem receptury i ostatnie dane otworzą się też bez sieci.</p><button class="b" data-act="reload">Spróbuj ponownie</button>');addEventListener('online',()=>location.reload(),{once:true});await new Promise(()=>{})}else{ov('<h2>Błąd bazy</h2><p class="up">'+sbEsc(sbErr(e))+'</p><p class="muted">Czy uruchomiono schema.sql w Supabase?</p><button class="b" data-act="reload">Odśwież</button>');await new Promise(()=>{})}}
  let force=false;try{force=sessionStorage.getItem('via_sb_force')==='1';sessionStorage.removeItem('via_sb_force')}catch(_){}
  SBL=rs;/* r = restauracja z klikniętego powiadomienia */const fr=new URLSearchParams(location.search).get('r'),last=rs.some(r=>r.id===fr)?fr:sbSes()||localStorage.getItem('via_sb_last');let pick=force||invCode()?null:(rs.find(r=>r.id===last)||(rs.length===1?rs[0]:null));
  if(!pick)pick=await sbPickUI(rs,session.user.email);
  if(pick==='out'){await SB.auth.signOut();continue}if(pick==='again')continue;
- pick.email=session.user.email;return pick}}
+ pick.email=session.user.email;pick.uid=session.user.id;return pick}}
 async function sbStart(){
  if(!SB_URL||!SB_KEY)return false;
  SBMODE=true;
@@ -114,10 +119,10 @@ async function sbStart(){
  SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
  P=new PMap();MAP={};FC={};NOP={};PR={};ITEMS={};RECIPES.length=0;RP=null;SET={...SETD};X2=X20();
  SBR=await sbGate();localStorage.setItem('via_sb_last',SBR.id);sbSes(SBR.id);shared=true;READY=false;
- dbx=sbDbx(SB,SBR.id,{role:SBR.role,apply:applyRaw,full:()=>{if(Date.now()-(sbStart.f||0)<60000)return;sbStart.f=Date.now();toast('Pamięć przeglądarki jest pełna. Zmiany wyślę, ale nie zamykaj tej karty, dopóki nie zobaczysz „Zapisano”',9000)},merged:dwoje,state:s=>{SAVEST=s;syncUI()},refused:e=>toast(sbErr(e))});isOwner=SBR.role==='owner';
+ dbx=sbDbx(SB,SBR.id,{role:SBR.role,snap:SBR.uid?snK(SBR.uid,SBR):'',apply:applyRaw,full:()=>{if(Date.now()-(sbStart.f||0)<60000)return;sbStart.f=Date.now();toast('Pamięć przeglądarki jest pełna. Zmiany wyślę, ale nie zamykaj tej karty, dopóki nie zobaczysz „Zapisano”',9000)},merged:dwoje,state:s=>{SAVEST=s;syncUI()},refused:e=>toast(sbErr(e))});isOwner=SBR.role==='owner';
  setRole(['cook','viewer','supplier'].includes(SBR.role)?SBR.role:'manager');
  $('sbWho').textContent=SBR.name+' · '+ROLEPL[SBR.role];$('sbWho').classList.remove('hide');$('sbCard').classList.remove('hide');sbCard();
- SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.reload()});
+ SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')SNAP.clear().then(()=>location.reload())});
  return true}
 /* dodatek do bazy: raz uruchamiany w Supabase; aplikacja sama sprawdza, czy już jest */
 const SQLV5=/*{sql/dodatek_v5.sql}*/'',SQL64=/*{sql/dodatek_64.sql}*/'';let SQL5=null;
@@ -143,7 +148,7 @@ async function sbTeam(){const el=$('sbTeam');if(!el)return;
   ((iv.data||[]).length?'<p class="muted" style="margin:8px 0 2px">Aktywne kody zaproszeń:</p>'+(iv.data||[]).map(x=>'<div class="row"><code>'+sbEsc(x.code)+'</code>'+(x.created_at?' <span class="muted">do '+sbEsc(dP(ymd(new Date(Date.parse(x.created_at)+INVD7))))+'</span>':'')+' <span class="muted">'+ROLEPL[x.role]+(x.sup?': '+sbEsc(x.sup):'')+(x.role==='cook'&&'acc'in x?': '+sbEsc(accTxt(x.acc)):'')+'</span> <button class="b s x" data-act="sbInvCp" data-c="'+sbEsc(x.code)+'" data-s="'+sbEsc(x.sup||'')+'" data-a="'+sbEsc((x.acc||ACCF).join())+'" data-r="'+sbEsc(x.role)+'">Kopiuj zaproszenie</button> <button class="b d x" data-act="sbInvDel" data-c="'+sbEsc(x.code)+'">Usuń</button></div>').join(''):'')}
 async function sbAct(a,b,t){
  try{
-  if(a==='sbLogout'){await Promise.race([puOff(true),new Promise(r=>setTimeout(r,3000))]);await SB.auth.signOut();location.reload()}
+  if(a==='sbLogout'){await Promise.race([puOff(true),new Promise(r=>setTimeout(r,3000))]);await SNAP.clear();await SB.auth.signOut();location.reload()}
   else if(a==='sbSwitch'){localStorage.removeItem('via_sb_last');sbSes('');try{sessionStorage.setItem('via_sb_force','1')}catch(_){}location.reload()}
   else if(a==='sbInv'){const{error}=b.dataset.r==='cook'?await newCook(INVA):await SB.rpc('new_invite',{p_rid:SBR.id,p_role:b.dataset.r});if(error)throw error;await sbTeam();toast('Kod utworzony')}
   else if(a==='sbSqlCp'){await navigator.clipboard.writeText(SQL5?SQL64:SQLV5);toast('Skopiowano. Wklej w Supabase, SQL Editor.')}
