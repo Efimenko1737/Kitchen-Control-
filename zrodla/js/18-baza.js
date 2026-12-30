@@ -2,45 +2,39 @@
 const SB_URL='https://xavtzfpmzruxzrktlyip.supabase.co',SB_KEY='sb_publishable_z3Jjp8I0aO6Cv70VXKD2Bg_bXZzM7N3';   // ← wklej: Project URL oraz anon (publishable) key z Supabase → Project Settings → API
 let SB=null,SBMODE=false,SBR=null,SBCH=[];
 const sbEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* ---------- zapis: scalanie zmian, kolejka na brak internetu ---------- */
-const clone=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
-const canon=o=>{if(o===null||o===undefined)return'null';if(typeof o!=='object')return JSON.stringify(o);if(Array.isArray(o))return'['+o.map(canon).join(',')+']';return'{'+Object.keys(o).filter(k=>o[k]!==undefined&&o[k]!==null).sort().map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}'};
-const same=(a,b)=>a===b||canon(a)===canon(b);
-const byD=(x,y)=>x.d<y.d?-1:x.d>y.d?1:0;
-const hk3=e=>e.d+'|'+e.p+'|'+e.q+'|'+(e.f||'')+'|'+(e.n??'');
-/* historia cen: zmiany dwóch osób (b = wersja wspólna, m = moja, s = z bazy) */
-function merge3H(b,m,s){const cnt=L=>{const c=new Map();for(const e of L){const k=hk3(e);c.set(k,(c.get(k)||0)+1)}return c},cb=cnt(b),cm=cnt(m),out=[...s];
- for(const[k,n]of cb){let d=n-(cm.get(k)||0);while(d-->0){const i=out.findIndex(e=>hk3(e)===k);if(i>=0)out.splice(i,1)}}
- const left=new Map(cb);for(const e of m){const k=hk3(e),c=left.get(k)||0;if(c>0){left.set(k,c-1);continue}if(e.f&&out.some(x=>x.f===e.f&&x.n===e.n))continue;out.push(e)}
- return out.sort(byD)}
-/* dokument: pole zmienione tylko przez jedną osobę zostaje, konflikt wygrywa ostatni zapis */
-function mergeDoc(base,mine,srv){if(!srv||!mine||!base||same(base,srv))return mine;const out={...srv};
- for(const k of new Set([...Object.keys(base),...Object.keys(mine),...Object.keys(srv)])){const b=base[k],m=mine[k],s=srv[k];if(same(m,b))continue;
-  if(!same(s,b)&&!same(s,m)){if(k==='h'&&Array.isArray(m)&&Array.isArray(s)){out.h=merge3H(b||[],m,s);continue}
-   if(m&&s&&typeof m==='object'&&typeof s==='object'&&!Array.isArray(m)&&!Array.isArray(s)){out[k]=mergeDoc(b&&typeof b==='object'?b:{},m,s);continue}}
-  if(m===undefined)delete out[k];else out[k]=m}
- if(mine.date&&srv.date&&!same(mine.price,base.price)&&!same(srv.price,base.price)){const w=srv.date>mine.date?srv:mine;out.price=w.price;out.date=w.date}
- return out}
+/* ---------- zapis: kolejka na brak internetu; scalanie zmian dwóch osób jest w 17c ---------- */
 const netErr=e=>{const c=String(e&&e.code||''),m=String(e&&e.message||e||'');return navigator.onLine===false||!c||/^PGRST(00[0-3]|30[13])$/.test(c)||/^(57|53|08)/.test(c)||/failed to fetch|networkerror|load failed|timeout|jwt expired/i.test(m)};
 function sbDbx(sb,rid,hooks){
- const T=()=>sb.from('docs'),srv=new Map(),ver=new Map(),vt=x=>Date.parse(x)||0,QK='via_q_'+rid,sent=new Map(),chain=new Map();let Q=new Map(),rt=false,offline=false,last=0,timer=0,busy=0,pulling=null;
- try{Q=new Map(JSON.parse(localStorage.getItem(QK)||'[]'))}catch(_){}
+ const T=()=>sb.from('docs'),srv=new Map(),ver=new Map(),vt=x=>Date.parse(x)||0,QK='via_q_'+rid,TAB=uid(),ODD=new Set(),sent=new Map(),chain=new Map();let Q=new Map(),rt=false,offline=false,last=0,timer=0,busy=0,pulling=null;
+ /* każda karta przeglądarki ma w kolejce swoje wpisy [ścieżka, zmiana, karta]; zamek Web Locks mówi, które karty jeszcze żyją */
+ const QL=()=>{try{const L=JSON.parse(localStorage.getItem(QK)||'[]');return Array.isArray(L)?L:[]}catch(_){return[]}};
+ try{if(navigator.locks)navigator.locks.request('kc_t_'+TAB,()=>new Promise(()=>{})).catch(()=>{})}catch(_){}
+ async function adopt(){if(!QL().some(x=>x[2]!==TAB))return;let zy=null;try{zy=new Set((await navigator.locks.query()).held.map(x=>x.name))}catch(_){}
+  let n=0;for(const[p,e,t]of QL()){if(t===TAB||ODD.has(t)||t&&zy&&zy.has('kc_t_'+t))continue;const q=Q.get(p);n++;/* ta sama ścieżka w obu kartach: moja zmiana na wierzch tamtej */Q.set(p,!q?e:{op:q.op,data:q.op==='set'&&e.op==='set'?mergeDoc(q.base,q.data,e.data):q.data,base:e.base})}
+  for(const x of QL())if(x[2]!==TAB&&!(x[2]&&zy&&zy.has('kc_t_'+x[2])))ODD.add(x[2]);if(n)saveQ()}
  const st=()=>hooks.state({q:Q.size,busy,rt,offline});
- const saveQ=()=>{try{Q.size?localStorage.setItem(QK,JSON.stringify([...Q])):localStorage.removeItem(QK)}catch(_){}st()};
+ const saveQ=()=>{const L=[...QL().filter(x=>x[2]!==TAB&&!ODD.has(x[2])),...[...Q].map(([p,e])=>[p,e,TAB])];try{L.length?localStorage.setItem(QK,JSON.stringify(L)):localStorage.removeItem(QK)}catch(_){if(Q.size&&hooks.full)hooks.full()}st()};
  const chunks=(L,n)=>{const o=[];for(let i=0;i<L.length;i+=n)o.push(L.slice(i,i+n));return o};
- const row=(path,data)=>({restaurant_id:rid,path,data,updated_at:new Date().toISOString()});
+ /* czas z losowymi mikrosekundami: dwa zapisy z tej samej chwili nie mogą wyglądać tak samo */const row=(path,data)=>({restaurant_id:rid,path,data,updated_at:new Date().toISOString().slice(0,-1)+String(Math.random()*1000|0).padStart(3,'0')+'Z'});
  const retry=()=>{clearTimeout(timer);if(Q.size)timer=setTimeout(flush,offline?12000:3000)};
  function enq(path,op,data){const q=Q.get(path);Q.set(path,{op,data:op==='set'?clone(data):null,base:q?q.base:(srv.has(path)?srv.get(path):null)})}
+ const mark=(p,d)=>{const a=sent.get(p)||[];a.push(canon(d));sent.set(p,a.slice(-6))};
+ /* jeden dokument: zapis przechodzi tylko wtedy, gdy nikt go nie zmienił od odczytu; inaczej czytam i łączę jeszcze raz */
+ async function cas(p,e,c){for(let n=0;n<8;n++){const d=c?mergeDoc(e.base,e.data,c.data):e.data;if(c&&same(d,c.data)){ver.set(p,vt(c.updated_at));return d}const r=row(p,d);mark(p,d);
+   const x=!c?await T().insert(r).select('path,updated_at'):!c.updated_at?await T().upsert(r).select('path,updated_at'):await T().update({data:d,updated_at:r.updated_at}).eq('restaurant_id',rid).eq('path',p).eq('updated_at',c.updated_at).select('path,updated_at');
+   if(x.error&&x.error.code!=='23505')throw x.error;if(!x.error&&x.data&&x.data.length){ver.set(p,vt(x.data[0].updated_at));return d}
+   const y=await T().select('path,data,updated_at').eq('restaurant_id',rid).eq('path',p);if(y.error)throw y.error;const c2=y.data[0]||null;/* nic się nie zmieniło, a zapis nie przeszedł: niech baza powie dlaczego */if(c&&c2&&c2.updated_at===c.updated_at)break;c=c2}
+  const d=c?mergeDoc(e.base,e.data,c.data):e.data,r=row(p,d);mark(p,d);const{error}=await T().upsert(r);if(error)throw error;ver.set(p,vt(r.updated_at));return d}
  const ck={cook:['cook_pull','cook_save'],supplier:['supplier_pull','supplier_save']}[hooks.role];
  async function push(paths){const ent=paths.map(p=>[p,Q.get(p)]).filter(x=>x[1]);if(!ent.length)return'ok';busy++;st();
   try{if(ck){for(const[p,e]of ent){const{error}=await sb.rpc(ck[1],{p_rid:rid,p_path:p,p_data:e.op==='del'?null:e.data});if(error)throw error;e.op==='del'?srv.delete(p):srv.set(p,e.data);if(Q.get(p)===e)Q.delete(p)}offline=false;busy--;saveQ();return'ok'}
    const cur=new Map(),need=ent.filter(([,e])=>e.op==='set').map(x=>x[0]);
-   for(const c of chunks(need,60)){const{data,error}=await T().select('path,data').eq('restaurant_id',rid).in('path',c);if(error)throw error;for(const r of data)cur.set(r.path,r.data)}
-   const ups=ent.filter(([,e])=>e.op==='set').map(([p,e])=>{const s=cur.get(p);return[p,s&&e.base?mergeDoc(e.base,e.data,s):e.data,e]}),del=ent.filter(([,e])=>e.op==='del');
-   for(const[p,d]of ups){const a=sent.get(p)||[];a.push(canon(d));sent.set(p,a.slice(-6))}
-   for(const c of chunks(ups,50)){const R=c.map(([p,d])=>row(p,d)),{error}=await T().upsert(R);if(error)throw error;for(const r of R)ver.set(r.path,vt(r.updated_at))}
+   for(const c of chunks(need,60)){const{data,error}=await T().select('path,data,updated_at').eq('restaurant_id',rid).in('path',c);if(error)throw error;for(const r of data)cur.set(r.path,r)}
+   const S=ent.filter(([,e])=>e.op==='set'),ups=S.map(([p,e])=>{const s=cur.get(p);return[p,s?mergeDoc(e.base,e.data,s.data):e.data,e]}),del=ent.filter(([,e])=>e.op==='del');
+   if(S.length<13)for(const x of ups)x[1]=await cas(x[0],x[2],cur.get(x[0])||null);else for(const[p,d]of ups)mark(p,d);
+   if(S.length>12)for(const c of chunks(ups,50)){const R=c.map(([p,d])=>row(p,d)),{error}=await T().upsert(R);if(error)throw error;for(const r of R)ver.set(r.path,vt(r.updated_at))}
    for(const c of chunks(del,60)){const{error}=await T().delete().eq('restaurant_id',rid).in('path',c.map(x=>x[0]));if(error)throw error}
-   const ch=[];for(const[p,d,e]of ups){srv.set(p,d);const n=Q.get(p);if(n===e){Q.delete(p);if(!same(d,e.data))ch.push([p,d])}else if(n)n.base=d}
+   const ch=[];for(const[p,d,e]of ups){srv.set(p,d);const n=Q.get(p);if(n===e){Q.delete(p);if(!same(d,e.data)){ch.push([p,d]);const z=cur.get(p);if(z&&e.base&&!same(z.data,e.base)&&hooks.merged)hooks.merged(p,e.base,z.data)}}else if(n)n.base=d}
    for(const[p,e]of del){srv.delete(p);const n=Q.get(p);if(n===e)Q.delete(p);else if(n)n.base=null}
    offline=false;busy--;saveQ();if(ch.length)hooks.apply(ch);return'ok'}
   catch(err){busy--;if(netErr(err)){offline=true;if(/jwt/i.test(err.message||''))try{await sb.auth.refreshSession()}catch(_){}st();retry();return'queued'}
@@ -59,7 +53,7 @@ function sbDbx(sb,rid,hooks){
  async function fetchNew(){const L=new Map();for(let a=0;;){const{data,error}=await T().select('path,updated_at').eq('restaurant_id',rid).not('path','like','backups/%').not('path','like','log/%').order('path').range(a,a+999);if(error)throw error;if(!data.length)break;for(const r of data)L.set(r.path,vt(r.updated_at));a+=data.length}
   const by={};for(const p of L.keys()){const c=p.slice(0,p.indexOf('/'));if(FRE[c])(by[c]=by[c]||[]).push(p)}const fre=new Set(Object.entries(by).flatMap(([c,a])=>a.sort().slice(-FRE[c]))),need=[...L].filter(([p,t])=>!srv.has(p)||!t||ver.get(p)!==t||fre.has(p)).map(x=>x[0]);if(need.length>400)return fetchAll();const m=new Map();for(const p of L.keys())if(srv.has(p))m.set(p,srv.get(p));
   for(const c of chunks(need,60)){const{data,error}=await T().select('path,data,updated_at').eq('restaurant_id',rid).in('path',c);if(error)throw error;for(const r of data){m.set(r.path,r.data);ver.set(r.path,vt(r.updated_at))}}return m}
- function pull(){return pulling||(pulling=(async()=>{const t0=new Map([...Q].map(([p,e])=>[p,e])),m=await(ck||!srv.size?fetchAll():fetchNew()),ch=[];
+ function pull(){return pulling||(pulling=(async()=>{await adopt();const t0=new Map([...Q].map(([p,e])=>[p,e])),m=await(ck||!srv.size?fetchAll():fetchNew()),ch=[];
    for(const[p,d]of m)if(!srv.has(p)||!same(srv.get(p),d)){srv.set(p,d);const q=Q.get(p);ch.push([p,q?(q.op==='del'?null:mergeDoc(q.base,q.data,d)):d])}
    for(const p of [...srv.keys()])if(!m.has(p)&&!Q.has(p)&&!t0.has(p)&&!p.startsWith('log/')){srv.delete(p);ch.push([p,null])}
    last=Date.now();offline=false;if(ch.length)hooks.apply(ch);st();if(Q.size)flush()})().finally(()=>{pulling=null}))}
@@ -71,7 +65,7 @@ function sbDbx(sb,rid,hooks){
     srv.set(p,rec.data);if(rec.updated_at)ver.set(p,vt(rec.updated_at));if(!Q.has(p))hooks.apply([[p,rec.data]])}).subscribe(s=>{rt=s==='SUBSCRIBED';st();if(rt)setTimeout(resync,2500)});SBCH.push(ch)}
   const wake=()=>{if(document.visibilityState!=='hidden'&&Date.now()-last>8000)resync()};document.addEventListener('visibilitychange',wake);addEventListener('focus',wake);addEventListener('online',()=>{offline=false;resync()});addEventListener('offline',()=>{offline=true;st()});
   setInterval(()=>{if(document.visibilityState!=='hidden'&&Date.now()-last>(rt?300000:ck?120000:45000))resync()},15000)}
- return{pull,resync,live,flush,bulk,pending:()=>Q.size,known:p=>srv.get(p),
+ return{pull,resync,live,flush,bulk,adopt,pending:()=>Q.size,known:p=>srv.get(p),
   /* wszystkie dokumenty razem z tym, co jeszcze czeka na wysłanie */
   all(){const m=new Map(srv);for(const[p,e]of Q)e.op==='del'?m.delete(p):m.set(p,mergeDoc(e.base,e.data,srv.get(p)));return m},
   overlay(){const ch=[];for(const[p,e]of Q)ch.push([p,e.op==='del'?null:mergeDoc(e.base,e.data,srv.get(p))]);if(ch.length)hooks.apply(ch)},
@@ -120,7 +114,7 @@ async function sbStart(){
  SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
  P=new PMap();MAP={};FC={};NOP={};PR={};ITEMS={};RECIPES.length=0;RP=null;SET={...SETD};X2=X20();
  SBR=await sbGate();localStorage.setItem('via_sb_last',SBR.id);sbSes(SBR.id);shared=true;READY=false;
- dbx=sbDbx(SB,SBR.id,{role:SBR.role,apply:applyRaw,state:s=>{SAVEST=s;syncUI()},refused:e=>toast(sbErr(e))});isOwner=SBR.role==='owner';
+ dbx=sbDbx(SB,SBR.id,{role:SBR.role,apply:applyRaw,full:()=>{if(Date.now()-(sbStart.f||0)<60000)return;sbStart.f=Date.now();toast('Pamięć przeglądarki jest pełna. Zmiany wyślę, ale nie zamykaj tej karty, dopóki nie zobaczysz „Zapisano”',9000)},merged:dwoje,state:s=>{SAVEST=s;syncUI()},refused:e=>toast(sbErr(e))});isOwner=SBR.role==='owner';
  setRole(['cook','viewer','supplier'].includes(SBR.role)?SBR.role:'manager');
  $('sbWho').textContent=SBR.name+' · '+ROLEPL[SBR.role];$('sbWho').classList.remove('hide');$('sbCard').classList.remove('hide');sbCard();
  SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.reload()});

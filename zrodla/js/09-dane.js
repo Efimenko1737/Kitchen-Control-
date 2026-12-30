@@ -39,7 +39,11 @@ function applyDoc(path,d0){if(dpOf(path).d)return;const s=path.indexOf('/'),c=pa
  else if(c==='meta'){if(!d)return;if(id==='sup')SUPME=d.sup||'';if(id==='abc')ABCX=d;if(id==='ckv'){CKV=+d.v||0;if(Array.isArray(d.acc))CKA=d.acc}if(id==='base'&&/^\d{4}-\d\d-\d\d$/.test(d.d||'')){BASE0=d.d;BASEAT=d.at||''}if(id==='lastexport'&&d.d)LASTBK=d.d;if(id==='fcmode')FCM=d.m==='B'?'B':'N';if(id==='nopair')NOP=d.m||{};if(id==='settings')SET={...(DEP?BSET:SETD),...d}}
  else if(X2[c]){if(d)X2[c][id]=d;else delete X2[c][id]}}
 let RTM=0;const renderSoon=()=>{if(!RTM)RTM=setTimeout(()=>{RTM=0;render()},50)};
-function applyDocs(L){for(const[p,d]of L)applyDoc(p,d);touch();if(READY)renderSoon()}
+/* otwarty edytor trzyma się swojej receptury, gdy lista się przesunie */
+const edSync=()=>{if(EDIT&&EDIT.id)EDIT.i=RECIPES.findIndex(r=>r._id===EDIT.id)};
+/* mój zapis połączył się ze zmianą innej osoby z tej samej chwili */
+function dwoje(p,b,s){const q=dpOf(p),c=q.p.split('/')[0];if(c!=='recipes'&&c!=='products')return;const co=coInne(b,s);if(co)toast('„'+(s.name||b.name||'')+'”: w tej samej chwili ktoś zmienił: '+co+'. Połączyłem obie wersje, sprawdź',7000)}
+function applyDocs(L){for(const[p,d]of L)applyDoc(p,d);edSync();touch();if(READY)renderSoon()}
 async function putP(p){P.set(p.id,p);touch();render();return put('products',p.id,p)}
 async function delP(id){const o=P.get(id);if(o){UNDO.push(o);if(UNDO.length>30)UNDO.shift();toast('Usunięto: '+o.name)}P.delete(id);touch();render();return drop('products',id)}
 async function setYield(id,v){const p=P.get(id);if(!p)return;logA('Wydajność „'+(p.key||p.name)+'”: '+(String(v).trim()||'100')+'%');const n=parseFloat(String(v).replace(',','.')),val=n>0&&n!==100?Math.min(300,Math.max(1,n)):null,k=norm(p.key);

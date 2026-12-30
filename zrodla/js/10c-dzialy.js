@@ -18,7 +18,7 @@ const DPS=/^(graf|avail|log|backups)$/,dpath=(c,id,d=DEP)=>!d||DPS.test(c)?c+'/'
 const dpOf=p=>{let m=/^bar-([a-z]+)\/(.*)$/.exec(p);if(m)return{d:'bar',p:m[1]+'/'+m[2]};m=/^sales\/bar-(.*)$/.exec(p);return m?{d:'bar',p:'sales/'+m[1]}:{d:'',p,s:DPS.test(p.slice(0,p.indexOf('/')))}};
 const dknown=(c,id)=>dbx.known(dpath(c,id));
 /* zmiany z bazy: do pamięci trafia tylko otwarty dział i rzeczy wspólne */
-function applyRaw(L){for(const[p,d]of L){const q=dpOf(p);if(q.s||q.d===DEP)applyDoc(q.p,d)}touch();if(READY)renderSoon()}
+function applyRaw(L){for(const[p,d]of L){const q=dpOf(p);if(q.s||q.d===DEP)applyDoc(q.p,d)}edSync();touch();if(READY)renderSoon()}
 /* ustawienia kuchni, także gdy otwarty jest bar */
 const kset=()=>DEP&&dbx?{...SETD,...(dbx.known('meta/settings')||{})}:SET;
 const barOn=()=>shared&&!!SBR&&!!dbx&&(role==='cook'?ACC().includes('bar'):(role==='manager'||role==='viewer')&&!!kset().bar);
@@ -32,9 +32,9 @@ function dpLoad(d){const g=X2;DEP=d;dpLists(d);P=new PMap();MAP={};FC={};NOP={};
 function asDep(d,f){if(DEP===d||!shared||!READY)return f();const s=dpSnap(),R0=[RCC,STC,GC];dpLoad(d);RCC=new Map();STC=GC=null;try{return f()}finally{dpRest(s);[RCC,STC,GC]=R0}}
 /* niedokończona praca (podgląd faktur, edytor, szkice) czeka w swoim dziale */
 const DUI={};let DLK=0;
-const dpUi=()=>({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,OSED,FCT,ZMC,ZMS,ZMO,INVD,PDR,ZMD}),
- dpUi0=()=>({IMP:null,IMPSRC:null,IMPOLD:false,IMPBAD:[],IMPALL:new Set(),IMPED:'',IMPRES:null,FIX:null,EDIT:null,RCB:null,CARDS:null,REC:{id:null,n:null},UNDO:[],editId:null,OSED:false,FCT:'',ZMC:null,ZMS:'',ZMO:false,INVD:null,PDR:null,ZMD:null});
-function dpUiSet(o){({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,OSED,FCT,ZMC,ZMS,ZMO,INVD,PDR,ZMD}=o)}
+const dpUi=()=>({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMS,ZMO,INVD,PDR,ZMD}),
+ dpUi0=()=>({IMP:null,IMPSRC:null,IMPOLD:false,IMPBAD:[],IMPALL:new Set(),IMPED:'',IMPRES:null,FIX:null,EDIT:null,RCB:null,CARDS:null,REC:{id:null,n:null},UNDO:[],editId:null,PFW:null,OSED:false,FCT:'',ZMC:null,ZMS:'',ZMO:false,INVD:null,PDR:null,ZMD:null});
+function dpUiSet(o){({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMS,ZMO,INVD,PDR,ZMD}=o)}
 function depGo(d){if(d===DEP)return true;if(RB||DLK||SAVEST.busy)return false;
  DUI[DEP]=dpUi();dpLoad(d);const u=DUI[d];dpUiSet(u||dpUi0());if(!u)draftsLoad();dpForm();return true}
 /* trwa zapis albo czytanie plików: przejdę do tego działu, gdy się skończy; inne kliknięcie to odwołuje */

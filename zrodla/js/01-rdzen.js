@@ -24,7 +24,7 @@ const buys=p=>(p.h||[]).filter(e=>e.q&&!slE(e));
 const prices=p=>(p.h||[]).filter(e=>e.p>0&&!(e.q<0)&&!slE(e));
 const lastBuy=p=>prices(p).reduce((a,b)=>!a||b.d>a.d||(b.d===a.d&&(b.q||0)>=(a.q||0)&&b.q>0)?b:a,null);
 let P=new PMap(),MAP={},FC={},role='manager',dbx=null,shared=false,tab='panel',DEP=''/* otwarty dział: '' = kuchnia, 'bar' */,openSet=new Set(),isOwner=false,editId=null,dlc=null;
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)};
+const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2600)};
 /* ---------- wyszukiwanie z tolerancją literówek ---------- */
 const fold=s=>norm(String(s||'').replace(/ó/g,'u').replace(/Ó/g,'U')).replace(/rz/g,'z').replace(/ch/g,'h').replace(/y/g,'i').replace(/v/g,'w').replace(/x/g,'ks').replace(/ph/g,'f').replace(/qu/g,'kw').replace(/(.)\1+/g,'$1');
 function dl(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
