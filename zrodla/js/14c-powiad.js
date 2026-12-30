@@ -13,7 +13,7 @@ const gzMap=()=>Object.fromEntries(gzDiff().map(x=>[x.d,x]));
 function gzV(){const L=gzDiff();for(const[k,t]of[['gzD','dost'],['gzM','moj']]){const e=$(k);if(!e)continue;e.innerHTML=t===tab&&L.length?`<div class="card gzc"><h2>Zmiany w Twoim grafiku</h2>${L.map(x=>{const[n,w]=grZm(x);return`<div class="gzr"><b>${grDay(x.d)}</b><span><b>${esc(n)}</b><small class="muted">było ${esc(w)}</small></span></div>`}).join('')}<button class="b" data-act="gzOk">OK, wiem</button></div>`:''}}
 function gzOk(){const x=gzMe();if(x)gzPut(x.id,gzNow(x));GZT=0;render()}
 /* szef widzi, kto już zajrzał: zapis, gdy ktoś ma przed sobą swój aktualny grafik i nic nie czeka na „OK, wiem” */
-let GZT=0;function gzSeen(){if(!PUS.key||!READY||tab!==(role==='cook'?'dost':'moj')||document.visibilityState==='hidden'||Date.now()-GZT<60000||!gzMe()||gzDiff().length)return;GZT=Date.now();SB.rpc('grafik_ok',{p_rid:SBR.id}).then(()=>{},()=>{})}
+let GZT=0;function gzSeen(){if(!PUS.key||!READY||tab!==(role==='cook'?'dost':'moj')||document.visibilityState==='hidden'||Date.now()-GZT<60000||!gzMe()||gzDiff().length)return;GZT=Date.now();SB.rpc('grafik_ok',{p_rid:grR()}).then(()=>{},()=>{})}
 document.addEventListener('visibilitychange',gzSeen);
 /* grafik kucharza otwarty z ikony potrafi stać w tle kilka dni: po powrocie i co 2 minuty pobieram go od nowa */
 function avWake(ms){if(role!=='cook'||!READY||!AV||AVD||AVB||document.visibilityState==='hidden'||Date.now()-AVLT<ms)return;const a=document.activeElement;if(a&&a.closest&&a.closest('#dostBox input,#dostBox select'))return;avLoad()}
@@ -25,7 +25,7 @@ const PUS={key:undefined,db:false,busy:false,chk:null,who:null,seen:{},wt:0};/* 
 const puCan=()=>window.isSecureContext&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 const puLs=(k,v)=>{try{if(v!==undefined)v?localStorage.setItem(k,v):localStorage.removeItem(k);return localStorage.getItem(k)||''}catch(_){return''}};
 const puMark=v=>puLs(dkey('kc_push'),v),puOn=()=>puCan()&&Notification.permission==='granted'&&!!puMark(),puRole=()=>shared&&READY&&SBR&&['cook','owner','editor'].includes(SBR.role);
-const puMe=()=>role==='cook'?AV&&AV.me&&AV.me.p||'':mojL().some(p=>p.id===mojId())?mojId():'',puUrl=()=>location.origin+location.pathname+'?t=grafik&r='+SBR.id;
+const puMe=()=>role==='cook'?AV&&AV.me&&AV.me.p||'':mojL().some(p=>p.id===mojId())?mojId():'',puUrl=(r=SBR.id)=>location.origin+location.pathname+'?t=grafik&r='+r;
 const puB=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),puRaw=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function puKey(f){if(PUS.key!==undefined&&!f)return PUS.key;try{const{data,error}=await SB.rpc('push_key');if(!error){PUS.key=data||null;PUS.db=true}else if(noFn(error))PUS.key=null}catch(_){}return PUS.key}
 async function puCall(b){const{data,error}=await SB.functions.invoke(PFN,{body:b});if(error){const s=error.context&&error.context.status;throw new Error(s===401?'jwt':s===404?'brak':s?'serwer '+s:'net')}if(!data||data.error)throw new Error(data&&data.error||'pusta odpowiedź');return data}
@@ -50,7 +50,7 @@ function puH(){if(!puRole()||!PUS.key||!puMe())return['',''];const w='Powiadomie
  return[`<div class="card"><h2>${w}</h2><p class="muted">Telefon da znać, gdy grafik będzie gotowy i gdy zmieni się Twój dzień.</p>${h}<div class="row">${h?'':b('puGo',PUS.busy?'Włączam…':'Włącz powiadomienia')}${b('puNo','Nie teraz',1)}</div></div>`,'']}
 function puV(){const H=puH();for(const[a,z,t]of[['puDt','puDb','dost'],['puMt','puMb','moj']]){const h=t===tab?H:['',''],x=$(a),y=$(z);if(x&&x.innerHTML!==h[0])x.innerHTML=h[0];if(y&&y.innerHTML!==h[1])y.innerHTML=h[1]}}
 /* kto ma włączone: osoba z grafiku → liczba urządzeń (właściciel i edytor) */
-async function puWho(f){if(!PUS.key)return{};if(PUS.who&&!f&&Date.now()-PUS.wt<60000)return PUS.who;const{data,error}=await SB.rpc('push_who',{p_rid:SBR.id});if(error)throw error;PUS.who={};PUS.seen={};for(const[p,x]of Object.entries(data||{})){if(x.n>0)PUS.who[p]=x.n;PUS.seen[p]=x.s?Date.parse(x.s):0}PUS.wt=Date.now();return PUS.who}
+async function puWho(f){if(!PUS.key)return{};if(PUS.who&&!f&&Date.now()-PUS.wt<60000)return PUS.who;const{data,error}=await SB.rpc('push_who',{p_rid:grR()});if(error)throw error;PUS.who={};PUS.seen={};for(const[p,x]of Object.entries(data||{})){if(x.n>0)PUS.who[p]=x.n;PUS.seen[p]=x.s?Date.parse(x.s):0}PUS.wt=Date.now();return PUS.who}
 /* --- jednorazowe włączenie w Supabase: Dane, tylko właściciel --- */
 function puSetV(){const e=$('puSet');if(!e)return;const on=puRole()&&SBR.role==='owner'&&PUS.key!==undefined&&(!!PUS.key||ADM);e.classList.toggle('hide',!on);if(!on)return;const c=PUS.chk,L=PUS.who&&mojL().filter(p=>PUS.who[p.id]);
  if(PUS.key){e.innerHTML=`<h2>Powiadomienia na telefon</h2><p style="margin:0">✓ Działają. ${L?L.length?'Włączone u: '+L.map(p=>esc(p.n)).join(', ')+'.':'Nikt ich jeszcze nie włączył. Każdy włącza je u siebie: „Moje dni”.':''}</p>`;if(!PUS.who&&!puSetV.w){puSetV.w=1;puWho().then(puSetV,()=>{}).finally(()=>{puSetV.w=0})}return}
@@ -62,7 +62,7 @@ async function puAct(a,b){if(a==='puGo')await puEnable();else if(a==='puT'){try{
  else if(a==='puChk')await puCheck();else if(a==='puCp'){const k=b.dataset.k;await navigator.clipboard.writeText(k==='1'?SQLP:k==='2'?FNP:PFN);toast(k==='1'?'Skopiowano. Wklej w SQL Editor i kliknij Run':k==='2'?'Skopiowano. Wklej w edytorze funkcji':'Skopiowano nazwę')}}
 /* wiadomość przyszła, gdy program jest otwarty, albo ktoś ją kliknął */
 function grOpen(u){let r='';try{r=new URL(u).searchParams.get('r')||''}catch(_){}if(r&&SBR&&r!==SBR.id&&SBL.some(x=>x.id===r)){location.href=u;return}setTab(role==='cook'?'dost':'moj');if(role==='cook')avLoad()}
-if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(!READY||!SBR)return;if(d.kc==='nowe'){if(role==='cook')avLoad();else if(dbx)dbx.resync()}else if(d.kc==='otworz')grOpen(d.u)});
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(!READY||!SBR)return;if(d.kc==='nowe'){if(role==='cook')avLoad();else if(dbx){dbx.resync();if(GDB)GDB.resync()}}else if(d.kc==='otworz')grOpen(d.u)});
 
 /* --- nowa wersja: program otwarty z ikony nie ma przycisku odświeżania --- */
 const vrN=v=>{const[a,b]=String(v||'0').split('.');return a*1e3+(+b||0)};let VRT=0;

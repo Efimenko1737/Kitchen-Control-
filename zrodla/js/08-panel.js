@@ -41,7 +41,8 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='7.3',NEWS=[
+const NEWV='7.4',NEWS=[
+ ['7.4','Wspólny grafik dwóch lokali firmy','Drugi lokal ma u siebie swoje grafiki. To ten sam grafik, nie kopia: zmiana w jednym miejscu jest od razu w drugim.','graf'],
  ['7.3','Po wylogowaniu nic nie zostaje','Program usuwa z urządzenia dane, szkice i zapamiętany grafik. O zmiany, których nie zdążył wysłać, najpierw zapyta.','data'],
  ['7.3','Stała uwaga nad recepturami','Na przykład temperatura pieca. Wpisujesz ją raz w Dane → Ustawienia, widzi ją też kuchnia.','data'],
  ['7.2','Działa też bez internetu','Program otwiera się z ostatnimi danymi, a zmiany czekają w telefonie i wychodzą same, gdy wróci sieć.','panel'],

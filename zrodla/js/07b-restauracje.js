@@ -1,5 +1,5 @@
 /* ---------- kilka restauracji: pierwsze kroki, przenoszenie z gotowej, kody zaproszeń ---------- */
-const hasGraf=()=>{const u=shared&&dbx&&dbx.known('graf/ustawienia');return!!(u&&Object.keys(u.people||{}).length)};
+const hasGraf=()=>{return shared&&grLu((X2.graf||{}).ustawienia)};
 const obSteps=()=>[
  [!!locA(),'Wpisz adres restauracji','Program sam odznaczy faktury innego lokalu.','invo'],
  [Object.keys(X2.invo).length>0,'Wczytaj pierwsze faktury','PDF, zdjęcia albo e-faktury. Produkty i ceny dodadzą się same.','invo'],

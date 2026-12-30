@@ -101,4 +101,4 @@ function dyTxt(x){const o=[],g={};for(const d of Object.keys(x.H).map(Number).so
 function dySave(R,m){let n=0;for(const x of R.L){for(const a of x.z||[])rzOne(a);if(x.W.length||x.U.length||x.F.length||Object.keys(x.H).length)(M(m).gv??={})[x.p]=1;const D=d=>m+'-'+p2(d),set=new Set([...x.W,...x.U,...x.F,...Object.keys(x.H).map(Number)]);for(const d of x.W){setOff(D(d),x.p,'W');n++}for(const d of x.U){setOff(D(d),x.p,'U');n++}for(const d in x.H){setWin(D(d),x.p,x.H[d]);n++}for(const d of x.F){if(off(D(d),x.p))setOff(D(d),x.p,'');putWin(D(d),x.p,null);n++}
   if(x.r)for(const y of inM(m)){const d=+y.slice(8);if(!set.has(d)&&!'WU'.includes(off(y,x.p)||'-')){setOff(y,x.p,'W');n++}}}return n}
 /* zmiany w grafiku, które po wpisaniu dostępności już nie pasują */
-const dyBad=(m,P1)=>{const o=[];for(const d of inM(m))for(const l of locN())for(const[p,s]of Object.entries(sh(d,l)))if((!P1||P1.includes(p))&&badK(d,l,p,s))o.push({d,l,p});return o};
+const dyBad=(m,P1)=>{const o=[];for(const d of inM(m))for(const l of locA())for(const[p,s]of Object.entries(sh(d,l)))if((!P1||P1.includes(p))&&badK(d,l,p,s))o.push({d,l,p});return o};

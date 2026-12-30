@@ -1,5 +1,5 @@
 /* ---------- grafik pracy (tylko właściciel i edytor); własny shadow DOM, więc style się nie mieszają ---------- */
-const grPut=(k,o)=>put('graf',k,o),grPutAv=(u,o)=>put('avail',u,o);
+const grPut=(k,o)=>grZap('graf',k,o),grPutAv=(u,o)=>grZap('avail',u,o);
 const GR=(hostEl=>{const root=hostEl.attachShadow({mode:'open'});root.append(document.getElementById('grTpl').content.cloneNode(true));
 /* ---------- podstawy ---------- */
 const $=s=>root.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), cl=o=>JSON.parse(JSON.stringify(o));
@@ -86,7 +86,7 @@ const blank=()=>{const t=x=>x.split(' ').map(y=>({p:y[0],h:+y.slice(1)}));return
 /* ---------- stan ---------- */
 let S=blank(), ui={tab:'grafik',l:'',m:ym(add(today(),7)),b:'',f:'e',res:null}, undo=[], redo=[];
 const M=m=>S.months[m]??={sh:{},day:{},off:{},rev:{}}, Mr=m=>S.months[m]||{sh:{},day:{},off:{},rev:{}};
-const locN=()=>{const a=Object.keys(S.locs).filter(k=>!S.locs[k].hid);return a.length?a:Object.keys(S.locs).slice(0,1)};
+/* locA: wszystkie grafiki firmy, locN: te, które pokazuje ta restauracja (w drugim lokalu tylko jego, 18c) */const locA=()=>{const a=Object.keys(S.locs).filter(k=>!S.locs[k].hid);return a.length?a:Object.keys(S.locs).slice(0,1)},locN=()=>{const a=locA();if(!GRH)return a;const b=a.filter(k=>S.locs[k].rs===SBR.id);return b.length?b:Object.keys(S.locs).filter(k=>S.locs[k].rs===SBR.id).slice(0,1).concat(a).slice(0,1)};
 const L=l=>S.locs[l||ui.l], P=p=>S.people[p]||{n:'?',t:'',r:[]}, nm=p=>P(p).n;
 const sh=(d,l)=>Mr(ym(d)).sh?.[d]?.[l]||{}, day=(d,l)=>{const q=L(l),y=q.yr?.[d.slice(5)];/* cw = dni tygodnia, w które lokal jest zamknięty; święto z własnymi godzinami ma pierwszeństwo */return{...(!y&&q.cw?.includes(dow(d))?{c:1}:{}),...y,...Mr(ym(d)).day?.[d]?.[l]}};
 /* wyjątki na jeden miesiąc: px[osoba] nadpisuje jej ustawienia, px[osoba].t[grafik] to, co ma w tym grafiku */
@@ -327,8 +327,8 @@ let seen={},dirty=false,tm=0,noSql=false,noZ=false;
 const docs=()=>{const o={ustawienia:{v:1,set:S.set,people:S.people,locs:S.locs}};for(const m in S.months)o['m-'+m]=S.months[m];return o};
 /* zatwierdzenie miesiąca: pub = data; gdy grafików jest kilka, każdy zatwierdza się osobno: pl = grafik → data */
 const pubOf=(m,l)=>{const x=Mr(m);return x.pl?x.pl[l]||'':x.pub||''},pubSplit=x=>{if(x.pub&&!x.pl)x.pl=Object.fromEntries(Object.keys(S.locs).map(k=>[k,x.pub]))};
-function pubSet(m,l,on){const x=M(m),A=locN();if(A.length<2&&!x.pl){if(on)x.pub=on;else delete x.pub;return}pubSplit(x);x.pl??={};if(on)x.pl[l]=on;else delete x.pl[l];if(A.every(k=>x.pl[k]||!any(k,m))&&Object.keys(x.pl).length)x.pub=on||x.pub||today();else delete x.pub;if(!Object.keys(x.pl).length)delete x.pl}
-const ekipa=()=>{const t=today(),A=locN(),q=new Set(A.flatMap(l=>L(l).order.filter(p=>L(l).team[p])));const MS=Object.keys(S.months).filter(m=>A.some(l=>pubOf(m,l))).sort(),pub=MS.filter(m=>A.every(l=>pubOf(m,l)||!any(l,m))),mm=MS.filter(m=>m>=ym(add(t.slice(0,8)+'01',-1))),one=A.length<2;
+function pubSet(m,l,on){const x=M(m),A=locA();if(A.length<2&&!x.pl){if(on)x.pub=on;else delete x.pub;return}pubSplit(x);x.pl??={};if(on)x.pl[l]=on;else delete x.pl[l];if(A.every(k=>x.pl[k]||!any(k,m))&&Object.keys(x.pl).length)x.pub=on||x.pub||today();else delete x.pub;if(!Object.keys(x.pl).length)delete x.pl}
+const ekipa=()=>{const t=today(),A=locA(),q=new Set(A.flatMap(l=>L(l).order.filter(p=>L(l).team[p])));const MS=Object.keys(S.months).filter(m=>A.some(l=>pubOf(m,l))).sort(),pub=MS.filter(m=>A.every(l=>pubOf(m,l)||!any(l,m))),mm=MS.filter(m=>m>=ym(add(t.slice(0,8)+'01',-1))),one=A.length<2;
   /* z = zatwierdzone zmiany: dzień → [od, do, nazwa, lokal]; bez stawek i kosztów */
   const z=p=>{const o={};for(const m of mm)for(const l of A){if(!pubOf(m,l))continue;for(const d of inM(m)){const s=sh(d,l)[p];if(s)o[d]=[s.h,endOf(d,l,s),POS(s.p,l),...(one?[]:[L(l).n])]}}return Object.keys(o).length?{z:Object.fromEntries(Object.entries(o).sort())}:{}};
   /* c = miesiące zatwierdzone dla tej osoby (tylko przy kilku grafikach) */
@@ -339,7 +339,7 @@ function save(){dirty=true;clearTimeout(tm);tm=setTimeout(flush,450)}
 function flush(){clearTimeout(tm);if(!dirty||!pis())return;dirty=false;const o={...docs(),ekipa:ekipa()};for(const k in o){const n=cl(o[k]);if(same(n,X2.graf[k]))continue;if(k.startsWith('m-'))dzAdd(k.slice(2),X2.graf[k],n);X2.graf[k]=n;seen[k]=n;grPut(k,n)}dzW=''}
 addEventListener('pagehide',flush);
 const same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;const k=Object.keys(a),j=Object.keys(b);return k.length===j.length&&k.every(x=>same(a[x],b[x]))};
-/* podgląd niczego nie zapisuje, choćby kliknął w coś, czego nie schowałem */const pis=()=>!shared||canW();
+/* podgląd niczego nie zapisuje, choćby kliknął w coś, czego nie schowałem */const pis=()=>!shared||canW()&&!GRW;
 function mutate(fn,quiet){if(!pis()){toast('Rola „podgląd”: bez zapisu');return false}const b=JSON.stringify(S);fn();if(JSON.stringify(S)===b){dzW='';return true}undo.push(b);if(undo.length>60)undo.shift();redo=[];save();if(quiet)memo={};else render();return true}
 function back(a,b){if(!a.length||!pis())return;b.push(JSON.stringify(S));S=JSON.parse(a.pop());dzW=dzW||'cofnięcie';if(!S.locs[ui.l])ui.l=Object.keys(S.locs)[0];ui.res=null;save();render()}
 let tt;function toast(x,ms){const t=$('#toast');t.textContent=x;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||3200)}
