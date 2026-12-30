@@ -40,6 +40,7 @@ function unitInfo(p){const u=p.unit;if(u==='szt'&&+p.pw>0)return{dim:'m',price:p
   const dr=n.match(/po odcieku\s*(\d+(?:[.,]\d+)?)\s*(kg|g)\b/);if(dr)return D(N(dr[1]),dr[2]);const dq=n.match(/(\d+(?:[.,]\d+)?)\s*(kg|g)\s*po odcieku/);if(dq)return D(N(dq[1]),dq[2]);
   const a=n.match(/(?:^|[^0-9.,])(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml)\b/),b=n.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml)\s*x\s*(\d+)(?!\d|[.,]\d|\s*(?:mm|cm|m)\b)/);if(a)return D(+a[1]*N(a[2]),a[3]);if(b)return D(N(b[1])*+b[3],b[2]);
   if(/\d\s*x\s*\d/.test(n))return{dim:'?',price:p.price,per:u};
+  /* „1,7kg/1,3kg”: masa z zalewą i bez; liczy się mniejsza */const zz=n.match(/(\d+(?:[.,]\d+)?)\s*(kg|g)?\s*\/\s*(\d+(?:[.,]\d+)?)\s*(kg|g)\b/);if(zz){const k=(q,u)=>N(q)*(u==='g'?.001:1),a=k(zz[1],zz[2]||zz[4]),b=k(zz[3],zz[4]);if(a>0&&b>0&&Math.max(a,b)/Math.min(a,b)<4)return D(Math.min(a,b),'kg')}
   const m=n.match(/(?:^|[^0-9])(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml)\b/);if(m){const r=D(N(m[1]),m[2]);if(r)return r}return{dim:'p',price:p.price,per:'szt'}}
  return{dim:'?',price:p.price,per:u}}
 const STOP=new Set(['swiezy','swieza','swieze','extra','vergine','di','de','z','w','i','na','do']);
