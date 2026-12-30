@@ -49,8 +49,11 @@
 | 19–22 grafik | движок `auto`, экраны, бригада и правила, события; обмен смен `swapC`, новый график `nlDlg`, часы прихода `hrOf`/`hrCost`, утверждение `pubOf`/`pubSet`; обсада весь день `covS`/`covC`/`covD`, причины пустых мест `whyNot`/`whyR`, редкие настройки человека `moreP`; правила владельца 2.0 описаны в `zrodla/README.md`, тесты `wytyczne` и `odbior` (номера проверок из документа владельца) |
 | 21b-grafik-zdania | правила обычными словами: `rzParse`, словари `RZD`, `VARN`, `SYNN`, запись `rzOne`, поле `rzBox`; новое предложение сначала добавь в `ZDANIA` в тестах |
 | 21c-grafik-notatka | заметка владельца целиком: `rzParse` (места, строки), `rzNote` (часы, выходные, завтраки, дни перед праздником), `rzStn` (станции в неделю и в выходные), тест `notatka` |
+| 21e-grafik-wszyscy | фразы обо всех, об обсаде и об одном дне или месяце: рамка предложения `rzRam` (кто, сколько, что, когда), `rzIle` числа, `wybW`/`wybD` лучшие свободные дни, тексты `rzTx2`, запись `rzOn2`; чего программа не умеет, о том говорит, а не угадывает; новое предложение сначала добавь в `testy/zdania.json` |
+| 21f-grafik-wyjatki | поле под графиком «Co zmienić w tym miesiącu?»: те же фразы только на показанный месяц (`rzParse(txt,l,miesiąc)`), список исключений `mbLst`/`mbDel` |
 | 21d-grafik-dyspo | дыспо из WhatsApp: `dyRead` (кто), `dyBody` (дни, часы, «в другие дни не может»), `dyTok` (слова → знаки, словарь `DYK`), запись `dySave`, что не сходится `dyBad`; новое сообщение сначала добавь в `DYS` в тестах |
 | 20b-grafik-powiad | кто ещё не знает об изменениях `pwDiff`, отправка `pwSend`, кто посмотрел `pwSn` |
+| 20-grafik-ekrany (части) | какие графики составить: `zakL`; кто в этот день в другом месте: `gdzI`, `gdzC` (рамка в клетке), короткое имя места `krN` |
 | 20d-grafik-razem | obie kuchnie albo obie sale w jednej tabeli: dane `razT`, obrazek `razP`, Excel `razX`, który grafik z którym `razL` |
 | 20c-grafik-wersje | прежние версии графика `wrAdd`, `wrDlg`; ручные смены с `k:1` и дни с `day.k` автомат не трогает; история «кто и когда менял» `dzAdd`, `dzH` |
 | 20e-grafik-raport | вкладка Raport: места по шаблону `plM`, `pusteL`, оценка `ocena`, до расчёта `raPrzed`, после `raPo`, доказанный минимум пустых мест `dowod`, короткий отдых `krotko`, Excel `raX`; расчёт на копии `probuj` |
