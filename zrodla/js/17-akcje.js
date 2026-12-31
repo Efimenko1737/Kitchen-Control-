@@ -18,7 +18,7 @@ async function saveFile(name,data,type){try{if(dlc)await dlc.save({filename:name
 const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act,id=t.dataset.id;
  if(a==='sbRole'){sbAct(a,t,t);return}
- if(a==='zmCt'){const o={...(SET.supC||{})},s=t.dataset.s;o[s]={...(o[s]||{}),[t.dataset.k]:t.value.trim()};setSet('supC',o).then(r=>savedMsg(r,'Zapisano kontakt'));return}
+ if(a==='zmCt'){if(!t.validity.valid){toast('Sprawdź adres e-mail');return}const o={...(SET.supC||{})},s=t.dataset.s;o[s]={...(o[s]||{}),[t.dataset.k]:t.value.trim()};setSet('supC',o).then(r=>savedMsg(r,'Zapisano kontakt'));return}
  if(a==='setHid'){const h=new Set(SET.hid||[]);if(t.checked)h.delete(t.dataset.t);else h.add(t.dataset.t);setSet('hid',[...h]).then(()=>{setRole(role)});return}
  if(a==='fcOut'){fcOut(+t.dataset.i,t.value);return}
  if(a==='fcTgt'){const o={...(SET.tgtC||{})},v=+t.value;if(v>=5&&v<=90)o[t.dataset.k]=v;else delete o[t.dataset.k];setSet('tgtC',o).then(r=>savedMsg(r,'Zapisano cel'));return}
@@ -26,6 +26,7 @@ document.addEventListener('change',e=>{const t=e.target,a=t.dataset.act,id=t.dat
  if(a==='wyB'){WYB=t.value;render();return}
  if(a==='wyMap'){salesMapPut({[t.dataset.k]:t.value});return}
  if(t.id==='wyF'){const f=t.files[0];t.value='';salesFile(f);return}
+ if(a==='set'&&t.dataset.k==='nip'){const n=t.value.replace(/\D/g,'');if(n&&!nipOk(n)){toast('Ten NIP ma błąd, sprawdź cyfry');return}setSet('nip',n).then(r=>savedMsg(r,'Zapisano NIP'));return}
  if(a==='set'){const k=t.dataset.k,v=k==='tgt'?Math.min(90,Math.max(5,+t.value||30)):k==='tgtS'?Math.min(90,Math.max(0,+t.value||0)):k==='vat'?+t.value:k==='got'?+t.value:t.value.trim();setSet(k,v).then(r=>savedMsg(r,'Zapisano ustawienie'));return}
  if(a==='dg'&&role==='cook'){dgSet(t.dataset.k,Math.max(0,+t.value||0));return}
  if(a==='dzBar'){barSw(t.checked);return}
