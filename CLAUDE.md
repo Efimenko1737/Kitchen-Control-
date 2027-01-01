@@ -44,6 +44,7 @@
 | 15-kuchnia | экраны food cost (фильтры `FCF`, порядок `FSORT`, предпросмотр цены `fcPrev`) и рецептов, карточка PDF, тесто |
 | 15b-food-cost | что дополнить, проверка рецептов, пути к цели |
 | 15c-wynik | итог месяца `vWyn` (сколько остаётся, показатели, куда уходят деньги), продажи; персонал текущего месяца считается до сегодня |
+| 15e-rezerwacje | rezerwacje stolików z pliku Excel: wejście `rvFiles` (wołane z `impFiles`, więc plik można wrzucić wszędzie tam, gdzie faktury), odczyt `rvName` (lokal, status i daty z nazwy pliku) i `rvParse`, czyj to plik `rvWho`, podgląd zmian `rvPlan`/`rvPlans`, zapis do właściwego lokalu `rvGo`/`rvPut`, `rvUndo`, telefony `rvTel`, wynik rozmowy `rvMark`, godziny `rvHours`, ekran `vRez`, kafelek `rvMini`, drugi lokal `rvSisLoad`, pracownik `rvPull`; dane `REZ` są poza `X2`, żeby goście nie trafiali do kopii |
 | 16-promocje | акции из газеток: загрузка `ofLoad`/`ofFresh` (функция сервера `funkcje/gazetki.js`), один и тот же товар под разными именами `OFT`, сравнение с нашей ценой `ofCmp`, список `ofRow` |
 | 17-akcje | все клики (`data-act`) и поля |
 | 17c-scalanie | как соединяются правки двух людей: `mergeDoc`, списки `mergeSeq` (ключи `MKEY`), история цен `merge3H`, что изменил другой `coInne` |
@@ -67,7 +68,7 @@
 
 Разметка `strona.html`, стили `styl.css`, график `grafik.html` (отдельный shadow DOM). Структура данных: `zrodla/README.md`.
 
-Сервер (Supabase): `sql/baza.sql` вся структура базы, `sql/dodatek_57.sql` и `funkcje/kitchen.js` дополнение 5.7, `sql/dodatek_510.sql` и `funkcje/gazetki.js` акции из газеток, `sql/dodatek_64.sql` доступ каждого человека отдельно (`members.acc`) и бар, `sql/dodatek_72.sql` код на 7 дней, повар правит только своё и сутки, `viewer` с `acc={wyn}` = владелец ресторана без права записи (`wlP`). Править живую базу только после «да» владельца: через коннектор Supabase, если он подключён, иначе владелец вставляет сам (Dane → «Powiadomienia na telefon»). После правки: `node zrodla/testy/sql.mjs`.
+Сервер (Supabase): `sql/baza.sql` вся структура базы, `sql/dodatek_57.sql` и `funkcje/kitchen.js` дополнение 5.7, `sql/dodatek_510.sql` и `funkcje/gazetki.js` акции из газеток, `sql/dodatek_64.sql` доступ каждого человека отдельно (`members.acc`) и бар, `sql/dodatek_72.sql` код на 7 дней, повар правит только своё и сутки, `viewer` с `acc={wyn}` = владелец ресторана без права записи (`wlP`), `sql/dodatek_78.sql` резервации для сотрудника (`rez_pull`), телефоны гостей только с доступом `tel`, отметки о звонке (`rez_mark`). Править живую базу только после «да» владельца: через коннектор Supabase, если он подключён, иначе владелец вставляет сам (Dane → «Powiadomienia na telefon»). После правки: `node zrodla/testy/sql.mjs`.
 
 ## Правила
 

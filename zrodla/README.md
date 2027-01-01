@@ -16,6 +16,7 @@ Strona to jeden plik `index.html` w katalogu głównym (GitHub Pages). Nie edytu
 | `sql/dodatek_v5.sql` | dodatek do bazy: grafik dla kucharzy, ochrona stawek i sprzedaży; aplikacja pokazuje go właścicielowi, dopóki nie zostanie uruchomiony |
 | `sql/dodatek_64.sql` | dostęp każdej osoby osobno i bar; do uruchomienia raz, po `dodatek_57.sql` |
 | `sql/dodatek_72.sql` | dodatek 7.2 i 7.3: kod zaproszenia na 7 dni, pracownik poprawia tylko własne wpisy z ostatniej doby, podgląd właściciela, restauracje nic o sobie nie wiedzą (usunięcia przez `meta/del`); po `dodatek_64.sql`. Czy już jest w bazie, mówi `kc_ver()` |
+| `sql/dodatek_78.sql` | dodatek 7.8: rezerwacje. Pracownik dostaje je funkcją `rez_pull`, telefony gości tylko z dostępem `tel`, wynik rozmowy zapisuje `rez_mark`, zwykły podgląd nie przeczyta `rez/t-…`; po `dodatek_72.sql` |
 | `sql/dodatek_57.sql`, `funkcje/kitchen.js` | dwie części do jednorazowego wklejenia w Supabase: tabele i uprawnienia oraz funkcja serwera (Edge Function o nazwie `kitchen`). Dane → „Powiadomienia na telefon” prowadzi krok po kroku i sprawdza |
 | `../sw.js`, `../wersja.json` | powiadomienia i strona programu w pamięci telefonu (start bez internetu; folder `finanse` poza tym), numer wersji dla programu otwartego z ikony |
 | `testy/` | udawana baza (`stub.js`), testy ekranów (`test.py`), funkcji serwera (`funkcja.js`, uruchamia je `test.py`) i bazy (`sql.mjs`) |
@@ -66,6 +67,15 @@ Zasady o wszystkich i wyjątki w jednym miesiącu (`21e`, `21f`): w `locs[lokal]
 
 Automat ma trzy tryby: tylko wolne miejsca, od nowa i `keep` = popraw to, co łamie zasady (każda wymiana kosztuje `KC`, więc zmienia się jak najmniej). Kilka grafików: `locs` to kuchnia, drugi lokal albo `kind:'sala'` (kelnerzy, `nw:1` = poza wynikiem miesiąca). Grafiki ze wspólnymi ludźmi (`linkL`) układają się razem. Miesiąc zatwierdza się osobno: `pl` = lokal → data, `pubOf`, `pubSet`; w `graf/ekipa` osoba ma wtedy `c` = swoje zatwierdzone miesiące.
 
+## Rezerwacje (`15e-rezerwacje.js`, testy `rezerwacje`, `rezfaktury`, `rezlokale`, `rezekipa`)
+
+- **Dokumenty:** `rez/RRRR-MM-DD` = goście dnia, `rez/t-RRRR-MM-DD` = ich telefony, `rez/p-RRRR-MM-DD` = co wyszło z rozmowy, `rez/stan` = jakie dni i kiedy wczytano, `rez/cofnij` i `rez/t-cofnij` = poprzedni stan. Opis pól jest na początku pliku. Wspólne dla kuchni i baru (bez przedrostka `bar-`).
+- **Plik:** lokal, status i zakres dat są w jego nazwie, w środku ich nie ma. `rvWho` najpierw szuka nazwy zapamiętanej w `rez/stan.lok`, potem wspólnych słów z nazwą restauracji, a gdy nie wie, pyta. Plik połączonego lokalu idzie wprost do jego bazy, więc wczytuje go tylko ktoś, kto prowadzi oba.
+- **Wczytanie:** plik zastępuje wszystko w swoim zakresie dat, ale tylko rezerwacje tego samego rodzaju (`z`) i statusu (`s`). Potwierdzona zastępuje oczekującą. Ta sama rezerwacja zachowuje numer `h`, a z nim wynik rozmowy; przeniesiona na inny dzień albo godzinę dostaje nowy.
+- **Dzień spoza wczytanych plików** to „nie wiadomo”, a nie zero. Odwołane telefonicznie (`s:'x'`) zostają na liście, ale nie liczą się do sum.
+- **Dane gości:** e-maili program nie czyta, numery z uwag przenosi do telefonów, po 30 dniach usuwa całe dni. Nie ma ich w kopiach zapasowych, historii zmian ani na wydruku (telefony), a w pamięci urządzenia zostaje lista bez numerów.
+- **Pracownik:** serwer oddaje mu rezerwacje lokali, w których jest w grafiku (`rez_where`), także gdy konto ma tylko w lokalu, w którym leży wspólny grafik. Telefony i przyciski ma z dostępem `tel`; w zaproszeniu osoby z grafiku sali jest od razu zaznaczony.
+
 ## Kilka restauracji
 
 Każda ma osobne dokumenty (`restaurant_id`), jedno konto może należeć do wielu. Karta przeglądarki pamięta swoją restaurację (`sbSes`), pamięć telefonu dzieli `dkey()`.
@@ -91,7 +101,7 @@ Dwie osoby w tym samym dokumencie: zapis to `update … where updated_at = to, c
 
 Start bez internetu: `sw.js` oddaje ostatnią stronę programu, `SNAP` (IndexedDB `kc`) ostatnie dane pod kluczem konto:restauracja:rola:dostęp; znikają po wylogowaniu i utracie dostępu. Dopóki `SAVEST.offline`, automaty z `initShared` nie ruszają. Nowa wersja biblioteki = nowa nazwa pliku także w `sw.js`.
 
-Dostęp pracownika (rola `cook`): `members.acc` = lista z `rec, ciasto, stan, zam, roz, bar`; `{}` = tylko grafik, `null` = dawne konto (wszystko oprócz baru). Pilnuje tego serwer w `cook_pull` i `cook_save` (`sql/dodatek_64.sql`, nowsza wersja w `dodatek_72.sql`), menu układa `cookG`. Bez dodatku program działa po staremu i pokazuje go właścicielowi w Dane.
+Dostęp pracownika (rola `cook`): `members.acc` = lista z `rec, ciasto, stan, zam, roz, bar, tel` (`tel` = telefony gości); `{}` = tylko grafik, `null` = dawne konto (wszystko oprócz baru). Pilnuje tego serwer w `cook_pull` i `cook_save` (`sql/dodatek_64.sql`, nowsza wersja w `dodatek_72.sql`), menu układa `cookG`. Bez dodatku program działa po staremu i pokazuje go właścicielowi w Dane.
 
 ## Mój grafik
 

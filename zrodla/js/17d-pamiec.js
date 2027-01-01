@@ -13,5 +13,5 @@ const lsCzysc=()=>{for(const k of lsK())if(!LSU.test(k))localStorage.removeItem(
 /* ile zmian czeka w tym urządzeniu na wysłanie, we wszystkich restauracjach */
 const lsCzeka=()=>lsK().filter(k=>k.startsWith('kc_q_')).reduce((n,k)=>{try{return n+JSON.parse(localStorage.getItem(k)||'[]').length}catch(_){return n}},0);
 /* zostają tylko dane restauracji, do których to konto ma teraz dostęp */
-async function snKeep(u,rs){for(const k of lsK()){const m=LSR.exec(k);if(m&&!k.startsWith('kc_q_')&&!rs.some(r=>r.id===m[1]))localStorage.removeItem(k)}const L=new Set(rs.flatMap(r=>['d:','av:','g:'].map(x=>x+snK(u,r))));for(const k of await SNAP.keys())if(k!=='rs'&&!L.has(k))await SNAP.del(k)}
+async function snKeep(u,rs){for(const k of lsK()){const m=LSR.exec(k);if(m&&!k.startsWith('kc_q_')&&!rs.some(r=>r.id===m[1]))localStorage.removeItem(k)}const L=new Set(rs.flatMap(r=>['d:','av:','g:','rv:'].map(x=>x+snK(u,r))));for(const k of await SNAP.keys())if(k!=='rs'&&!L.has(k))await SNAP.del(k)}
 const snKiedy=t=>{const d=new Date(t),z=ymd(d);return(z===today()?'':dP(z)+', ')+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
