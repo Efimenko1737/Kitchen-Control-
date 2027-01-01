@@ -13,7 +13,7 @@ function itemSpendMap(days){const since=daysAgo(days),m={};for(const p of P.valu
 let ABCX=null;
 /* klasy A/B/C dla kucharza: same klucze składników, bez kwot */
 const abcCook=()=>{const r={};for(const c of['a','b','c'])for(const k of(ABCX&&ABCX[c])||[])r[k]=c.toUpperCase();return r};
-function abcPush(){const m=abcMap(),o={a:[],b:[],c:[],u:usual()},s=osPush();if(Object.keys(s).length)o.s=s;for(const k of Object.keys(m).sort())o[m[k].toLowerCase()].push(k);if(o.a.length&&!same(o,ABCX)){ABCX=o;put('meta','abc',o)}}
+function abcPush(){const m=abcMap(),o={a:[],b:[],c:[],u:ostD()},s=osPush();if(Object.keys(s).length)o.s=s;for(const k of Object.keys(m).sort())o[m[k].toLowerCase()].push(k);if(o.a.length&&!same(o,ABCX)){ABCX=o;put('meta','abc',o)}}
 function abcMap(){const m=itemSpendMap(90),L=Object.entries(m).sort((a,b)=>b[1]-a[1]),T=L.reduce((s,x)=>s+x[1],0)||1;let c=0;const r={};for(const[k,v]of L){c+=v;r[k]=c-v<T*0.8?'A':c-v<T*0.95?'B':'C'}return r}
 function usedKeys(){const u=new Set();RECIPES.forEach((r,i)=>{if(r.del)return;recipeCost(i).lines.forEach(x=>{if(x.c.p)u.add(ikey(x.c.p))})});return u}
 async function setItem(k,o){ITEMS[k]={...(ITEMS[k]||{}),k,...o};await put('items',ikid(k),ITEMS[k])}
@@ -30,14 +30,14 @@ function invList(){const A=Object.entries(X2.inv).map(([id,v])=>({id,...v})).sor
 const invGet=id=>invList().find(v=>v.id===id);
 function lastCount(it,before){let r=null;for(const v of invList())if(v.d<before){const q=cntOf(v,it);if(q!=null)r={d:v.d,q,ts:v.ts||v.d+'T23:59'}}return r}
 function invCurrent(it){const c=INVD&&INVD.counts[it.k];if(c!=null&&c!=='')return+c;const l=lastCount(it,'9999');return l?l.q:null}
-/* jeden stan dla Inwentaryzacji i Zamówień: liczy się nowszy wpis */
+/* jeden stan dla Inwentaryzacji i Zamówień: liczy się nowszy wpis. Stan i minimum są w jednostce zamawiania (13b): kalibrowane w sztukach */
 let STC=null;
 /* dostawy po dniu liczenia (w kg, l albo szt); po 7 dniach już nie dodaję, bo zużycia nie znam i stan byłby zawyżony */
-const dost=(L,d,k)=>gapDays(d,today())<=7?L.reduce((s,x)=>s+buys(x).reduce((a,e)=>a+(e.d>d?e.q*k(x):0),0),0):0;
-function stockMap(){if(INR&&STC)return STC;const m=new Map();for(const it of itemList()){const l=lastCount(it,'9999');if(!l)continue;const A=it.all.filter(p=>!onlyS(p)),main=A.find(p=>p.min>0)||A.find(p=>p.fav)||it.p0,dn=dost(it.all,l.d,packOf);for(const p of it.all){if(p.sd&&p.sd>l.ts)continue;m.set(p.id,p.id===main.id?{q:r2((l.q+dn)/packOf(p)),d:l.d,...(dn>0?{in:r2(dn/packOf(p))}:{})}:{q:0,d:l.d,grp:main.name})}}if(INR)STC=m;return m}
-const stockOf=p=>{const s=stockMap().get(p.id);if(s)return s;const d=(p.sd||'').slice(0,10),n=d?dost([p],d,()=>1):0;return{q:n>0?r2((+p.stock||0)+n):+p.stock||0,d,man:1,...(n>0?{in:r2(n)}:{})}};
-const needOf=p=>{const n=(+p.min||0)-stockOf(p).q;return n<=1e-9?0:p.unit==='kg'||p.unit==='l'?Math.ceil(n*10-1e-9)/10:Math.ceil(n-1e-9)};
-const parOf=it=>it.par||it.all.reduce((s,p)=>s+(+p.min||0)*packOf(p),0);
+const dost=(L,d,k)=>gapDays(d,today())<=7?L.reduce((s,x)=>s+buys(x).reduce((a,e)=>a+(e.d>d?e.q*k(x,e):0),0),0):0;
+function stockMap(){if(INR&&STC)return STC;const m=new Map();for(const it of itemList()){const l=lastCount(it,'9999');if(!l)continue;const A=it.all.filter(p=>!onlyS(p)),main=A.find(p=>p.min>0)||A.find(p=>p.fav)||it.p0,dn=dost(it.all,l.d,packOf);for(const p of it.all){if(p.sd&&p.sd>l.ts)continue;m.set(p.id,p.id===main.id?(k=>({q:r2((l.q+dn)/k),d:l.d,...(dn>0?{in:r2(dn/k)}:{})}))(packOf(p)*ouWg(p)):{q:0,d:l.d,grp:main.name})}}if(INR)STC=m;return m}
+const stockOf=p=>{const s=stockMap().get(p.id);if(s)return s;const d=(p.sd||'').slice(0,10),n=d?dost([p],d,(x,e)=>ouOf(x)?ouPc(x,e)/e.q:1):0;return{q:n>0?r2((+p.stock||0)+n):+p.stock||0,d,man:1,...(n>0?{in:r2(n)}:{})}};
+const needOf=p=>{const n=(+p.min||0)-stockOf(p).q;return n<=1e-9?0:WU(ouU(p))?Math.ceil(n*10-1e-9)/10:Math.ceil(n-1e-9)};
+const parOf=it=>it.par||it.all.reduce((s,p)=>s+(+p.min||0)*packOf(p)*ouWg(p),0);
 function vInv(){if(!INVD){INVD={id:null,d:today(),counts:{}};invSave()}
  if(!$('ivZone').dataset.f){$('ivZone').dataset.f=1;$('ivZone').innerHTML='<option value="">Wszystkie strefy</option>'+ZONES.map(z=>`<option>${z}</option>`).join('')}
  $('ivDate').value=INVD.d;const zf=$('ivZone').value,af=$('ivAbc').value,q=fold($('ivq').value.trim()),buy=$('ivBuy').checked,abc=role==='cook'?abcCook():abcMap(),sp=itemSpendMap(90),used=usedKeys(),all=itemList();
@@ -61,7 +61,7 @@ async function ivSaveDoc(){const D=INVD;if(D.id&&D.was&&X2.inv[D.id]&&!same(D.wa
  const r=await put2('inv',id,{...old,d:D.d,counts:{...D.counts},...(jn?{join:tw.id}:{}),...(ck?{}:{value:r2(val)}),at:today(),ts:new Date().toISOString()});
  if(r===false){D.id=old.d?id:null;invSave();toast('NIE zapisano inwentaryzacji. Szkic zostaje w telefonie — spróbuj ponownie');render();return}
  if(INVD===D){INVD={id:null,d:today(),counts:{}};invSave()}if(!ck)logA('Inwentaryzacja '+D.d+': '+n+' pozycji, '+money(val));render();savedMsg(r,(jn?'Doliczono do inwentaryzacji: ':'Zapisano inwentaryzację: ')+n+' pozycji'+(ck?'':', '+money(val)))}
-function ivOrderText(){const g={};for(const it of itemList()){if(it.s)continue;const par=parOf(it);if(!(par>0))continue;const cur=invCurrent(it);if(cur===null)continue;const need=par-cur;if(need<=1e-9)continue;const of=effOffer(it.p0,it.dim),pk=packOf(of),n=Math.ceil(need/pk-1e-9);(g[of.sup]=g[of.sup]||[]).push(`• ${of.name} — ${of.unit==='kg'||of.unit==='l'?qf(Math.ceil(need*10-1e-9)/10)+' '+of.unit:n+' '+of.unit+(pk!==1?' (po '+qf(pk)+' '+it.per+')':'')} — brakuje ${qf(need)} ${it.per}`)}return Object.entries(g).map(([k,a])=>k+':\n'+a.join('\n')).join('\n\n')}
+function ivOrderText(){const g={};for(const it of itemList()){if(it.s)continue;const par=parOf(it);if(!(par>0))continue;const cur=invCurrent(it);if(cur===null)continue;const need=par-cur;if(need<=1e-9)continue;const of=effOffer(it.p0,it.dim),pk=packOf(of),n=Math.ceil(need/pk-1e-9),ow=ouOf(of)&&ouWg(of);(g[of.sup]=g[of.sup]||[]).push(`• ${of.name} — ${ow?Math.ceil(need/ow-1e-9)+' szt (ok. '+qf(ow)+' '+of.unit+')':of.unit==='kg'||of.unit==='l'?qf(Math.ceil(need*10-1e-9)/10)+' '+of.unit:n+' '+of.unit+(pk!==1?' (po '+qf(pk)+' '+it.per+')':'')} — brakuje ${qf(need)} ${it.per}`)}return Object.entries(g).map(([k,a])=>k+':\n'+a.join('\n')).join('\n\n')}
 /* ---------- straty ---------- */
 const WR=['zepsute / przeterminowane','spalone / błąd przygotowania','zwrot od gościa','posiłek pracowniczy','degustacja / próby','inne'];
 function vWaste(){if(!$('wsR').options.length){$('wsR').innerHTML=WR.map(r=>`<option>${r}</option>`).join('');$('wsD').value=today()}

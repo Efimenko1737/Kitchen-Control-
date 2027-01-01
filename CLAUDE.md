@@ -36,7 +36,8 @@
 | 11-negocjacje | договорённости с поставщиками, отчёт об экономии |
 | 12-pdf | PDF Bidfood `pdfBid`, Makro `pdfMakro`, прочие `pdfParse`, KSeF `ksefParse`, вход для файлов `impFiles` |
 | 12b-zdjecia | фото и сканы: `ocPrep` (кадр), `ocRead` (Tesseract из `ocr/`), `tabParse` (таблица), `ocDoc` |
-| 13-zamowienia | заказ, текст для поставщика, контроль поставки; правка отправленного заказа `zmFix` (`was`, `chg`), корректировка поставщику `zmDiff`, `zmTextK` |
+| 13-zamowienia | экран заказа `vZam`, `zmRow`, текст для поставщика, карточка заказа `zmCardH`; правка отправленного заказа `zmFix` (`was`, `chg`), корректировка поставщику `zmDiff`, `zmTextK` |
+| 13b-sztuki | заказ в штуках того, что на фактуре в кг: вес штуки из названия `kalW`, сколько штук в весе `pcN`, единица заказа `ouOf`/`ouU` (выбор вручную `products.ou`), последняя поставка `ostD`/`zmOst`, шаг мешка `kgKrok`; что приехало из заказа `zmFak`, `zmPor`, `zmDost`, чего не привезли `zmMiss`, сверка после фактуры `ordCheck`; тесты `sztuki`, `dostawa` |
 | 14-dostepnosc | повар: свои дни списком, календарь и доступность |
 | 14b-telefon | список своих дней `avList`, «Mój grafik» владельца `vMoj`, иконка на телефон `icoV`, вход по ссылке `?t=` |
 | 14c-powiad | «było → jest» `gzDiff`, уведомления на телефон `puEnable`, `puH`, настройка в Dane `puSetV`, полоска новой версии `vrChk` |

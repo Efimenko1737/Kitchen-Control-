@@ -41,7 +41,8 @@ const wkStart=d=>{const x=new Date(d+'T00:00:00'),k=(x.getDay()+6)%7;x.setDate(x
 /* dostawca, od którego zwykle są faktury co kilka dni, a teraz dawno nie było żadnej */
 function invGap(){const T=today(),s=daysAgo(60),D={},o=[];for(const p of P.values()){if(onlyS(p)||p.sup==='Inny')continue;for(const e of buys(p))if(e.d>=s&&e.q>0)(D[p.sup]??=new Set()).add(e.d)}for(const[k,v]of Object.entries(D)){const a=[...v].sort();if(a.length<6)continue;const g=a.slice(1).map((d,i)=>gapDays(a[i],d)).sort((x,y)=>x-y),n=gapDays(a[a.length-1],T);if(n>Math.max(4,g[Math.floor(g.length*.9)]+1))o.push({k,n,d:a[a.length-1],m:g[g.length>>1]})}return o}
 /* nowości: [wersja, tytuł, opis, zakładka, 1 = tylko dla połączonych lokali jednej firmy]; pokazuję tylko nowsze niż ostatnio zamknięte, najwyżej osiem */
-const NEWV='7.6',NEWS=[
+const NEWV='7.7',NEWS=[
+ ['7.7','Zamówienia prościej','Towar kalibrowany (ok. 400 g, 3–4 kg) zamawiasz w sztukach, a klik w „szt” zmienia na kg. W wierszu jest tylko ostatnia dostawa. Po wczytaniu faktury widać, czego nie przywieziono, i jednym kliknięciem dodasz to do nowego zamówienia.','zam'],
  ['7.6','E-mail z zamówieniem','Możesz dodać drugiego odbiorcę. Pod listą produktów program sam wpisuje adres dostawy i NIP firmy.','zam'],
  ['7.5','Każdy lokal ma swój wynik','Koszt ekipy w „Wynik miesiąca” liczy się tylko z grafików tej restauracji, także gdy grafik jest wspólny z drugim lokalem.','wyn',1],
  ['7.4','Wspólny grafik dwóch lokali firmy','Drugi lokal ma u siebie swoje grafiki. To ten sam grafik, nie kopia: zmiana w jednym miejscu jest od razu w drugim.','graf',1],
@@ -141,7 +142,7 @@ function vPanel(){vNews();vStep();$('t-panel').classList.toggle('pnE',!P.size&&!
  if(ERL.length&&erNew())add('w','Program zgłosił błąd na czyimś telefonie. Opis można jednym kliknięciem skopiować i przesłać autorowi programu.',['go','Zobacz','data-t="data"']);
  for(const x of invGap())add('w',`${esc(x.k)}: ostatnia faktura z ${dP(x.d)}, ${x.n} dni temu. Zwykle co ${x.m} ${plN(x.m,'dzień','dni','dni')}. Wczytaj brakujące.`,['go','Faktury','data-t="invo"']);
  /* te same braki co przycisk „Dodaj braki” w zamówieniu */
- if(READY||!shared){const f=daysAgo(14),L=zmRowsN(zmComing());if(L.some(p=>stockOf(p).d>=f)){const v=L.reduce((s,p)=>s+needOf(p)*p.price,0);add('w',`${plN(L.length,'Brakuje','Brakuje','Brakuje')} <b>${L.length}</b> ${plN(L.length,'produktu','produktów','produktów')}, około ${money(Math.round(v)).replace(/,00/,'')}`,['go','Zamów',role==='manager'?'data-t="zam"':'data-t="orders"'])}}
+ if(READY||!shared){const f=daysAgo(14),L=zmRowsN(zmComing());if(L.some(p=>stockOf(p).d>=f)){const v=L.reduce((s,p)=>s+ouZl(p,needOf(p)),0);add('w',`${plN(L.length,'Brakuje','Brakuje','Brakuje')} <b>${L.length}</b> ${plN(L.length,'produktu','produktów','produktów')}, około ${money(Math.round(v)).replace(/,00/,'')}`,['go','Zamów',role==='manager'?'data-t="zam"':'data-t="orders"'])}}
  if(role==='manager'&&+T.slice(8)<=12){const m=mAdd(T.slice(0,7),-1);if(!(salesN(m)>0)&&buyM(m).f>0)add('',`Wpisz sprzedaż kuchni za ${mName(m)}, a policzę food cost całego miesiąca.`,['go','Wynik miesiąca','data-t="wyn"'])}
  if(hi.length)add('r',`<b>${hi.length}</b> ${plN(hi.length,'danie ma','dania mają','dań ma')} food cost powyżej celu: ${hi.slice(0,4).map(x=>esc(x.r.name)+' ('+x.fc.toFixed(0)+'%)').join(', ')}${hi.length>4?'…':''}`,['fcGo','Co zrobić','data-k="hi"']);
  if(ups.filter(x=>x.pct>=5).length)add('r',`Koszt <b>${ups.filter(x=>x.pct>=5).length}</b> ${plN(ups.filter(x=>x.pct>=5).length,'dania','dań','dań')} wzrósł o 5% lub więcej od ${dP(BASE)}, bez sezonowych. Tabela niżej.`);
