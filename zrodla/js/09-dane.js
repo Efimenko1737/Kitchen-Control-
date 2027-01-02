@@ -24,6 +24,7 @@ const FIXD={
  meta(d,id){if(id==='settings')for(const[k,v]of[['tgt',30],['tgtS',0],['vat',8]])if(d[k]!=null&&typeof d[k]!=='number')d[k]=nz(d[k])||v;if(id==='settings')delete d.via;return d},
  graf(d){const w=o=>{for(const k in o){const v=o[k];if(v&&typeof v==='object')w(v);else if(typeof v==='string'&&k!=='n'&&k!=='note'&&/[<>"]/.test(v))o[k]=0}};w(d);return d},
  /* zapisy kucharzy: liczby muszą być liczbami */
+ prz(d){d.L=(Array.isArray(d.L)?d.L:[]).filter(isO).map(l=>({...l,name:st0(l.name),q:nz(l.q),v:nz(l.v)}));d.v=nz(d.v);for(const k of['d','n','rid','dep'])d[k]=st0(d[k]);return d},
  waste(d){d.qty=nz(d.qty);if(d.value!=null)d.value=nz(d.value);return d},
  ord(d){d.items=(Array.isArray(d.items)?d.items:[]).filter(isO).map(x=>typeof x.q==='number'&&typeof x.name==='string'?x:{...x,name:st0(x.name),q:nz(x.q)});return d},
  inv(d){if(!isO(d.counts))d.counts={};for(const k in d.counts)if(typeof d.counts[k]!=='number')d.counts[k]=nz(d.counts[k]);if(d.value!=null)d.value=nz(d.value);if(d.sales!=null)d.sales=nz(d.sales);return d},

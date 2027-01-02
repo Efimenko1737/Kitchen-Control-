@@ -2,7 +2,7 @@
    Bar ma własne dokumenty w tej samej tabeli: „bar-products/…”, „bar-recipes/…”, sprzedaż „sales/bar-RRRR-MM” (ochrona sales/ na serwerze zostaje).
    W pamięci jest zawsze jeden dział: P, RECIPES, SET, X2… Wszystkie ekrany pracują na nim, więc kuchnia nigdy nie widzi baru, a bar kuchni.
    Wspólne: grafik, dostępność, historia zmian. */
-const BARG=[['invo','Faktury'],['prod','Produkty'],['prices','Ceny i alerty'],['zam','Nowe zamówienie'],['orders','Zamówienia'],['fc','Koszt napojów'],['menu','Karta baru'],['rec','Receptury'],['inv','Inwentaryzacja'],['waste','Straty'],['bust','Ustawienia baru']],
+const BARG=[['invo','Faktury'],['prod','Produkty'],['prices','Ceny i alerty'],['zam','Nowe zamówienie'],['orders','Zamówienia'],['fc','Koszt napojów'],['menu','Karta baru'],['rec','Receptury'],['inv','Inwentaryzacja'],['waste','Straty'],['prz','Przesunięcia'],['bust','Ustawienia baru']],
  BARC=[['rec','Receptury'],['zam','Zamówienie'],['inv','Inwentaryzacja'],['waste','Straty']];
 const BSET={tgt:30,vat:23,excl:'',name:''};
 const DZ={'':{C:CATS.slice(),O:OSEC.slice()},bar:{C:['Kawa i herbata','Napoje i soki','Piwo','Wino','Alkohole mocne','Syropy i dodatki','Opakowania i chemia','Owoce i nabiał','Inne'],
@@ -22,7 +22,7 @@ function applyRaw(L){if(GRH)L=L.filter(([p])=>!isGr(p));for(const[p,d]of L){cons
 /* ustawienia kuchni, także gdy otwarty jest bar */
 const kset=()=>DEP&&dbx?{...SETD,...(dbx.known('meta/settings')||{})}:SET;
 const barOn=()=>shared&&!!SBR&&!!dbx&&(role==='cook'?ACC().includes('bar'):(role==='manager'||role==='viewer')&&!!kset().bar);
-const DPV=['inv','waste','prod','invo','imap','nego','tick','ord','sales','box'];
+const DPV=['inv','waste','prz','prod','invo','imap','nego','tick','ord','sales','box'];
 function dpSnap(){return{DEP,P,MAP,FC,NOP,PR,ITEMS,SET,X2,ABCX,BASE0,BASEAT,FCM,R:RECIPES.slice()}}
 function dpLists(d){const Z=DZ[d];[[CATS,Z.C],[OSEC,Z.O]].forEach(([a,b])=>a.splice(0,a.length,...b));OSM.L=null;OSC.clear()}
 function dpRest(s){DEP=s.DEP;dpLists(DEP);P=s.P;MAP=s.MAP;FC=s.FC;NOP=s.NOP;PR=s.PR;ITEMS=s.ITEMS;SET=s.SET;const g=X2;X2=s.X2;X2.graf=g.graf;X2.avail=g.avail;X2.log=g.log;ABCX=s.ABCX;BASE0=s.BASE0;BASEAT=s.BASEAT;FCM=s.FCM;RECIPES.splice(0,RECIPES.length,...s.R);RP=null;touch()}
@@ -32,15 +32,15 @@ function dpLoad(d){const g=X2;DEP=d;dpLists(d);P=new PMap();MAP={};FC={};NOP={};
 function asDep(d,f){if(DEP===d||!shared||!READY)return f();const s=dpSnap(),R0=[RCC,STC,GC];dpLoad(d);RCC=new Map();STC=GC=null;try{return f()}finally{dpRest(s);[RCC,STC,GC]=R0}}
 /* niedokończona praca (podgląd faktur, edytor, szkice) czeka w swoim dziale */
 const DUI={};let DLK=0;
-const dpUi=()=>({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMW,ZMS,ZMO,INVD,IVS,IVL,WSD,PDR,ZMD}),
- dpUi0=()=>({IMP:null,IMPSRC:null,IMPOLD:false,IMPBAD:[],IMPALL:new Set(),IMPED:'',IMPRES:null,FIX:null,EDIT:null,RCB:null,CARDS:null,REC:{id:null,n:null},UNDO:[],editId:null,PFW:null,OSED:false,FCT:'',ZMC:null,ZMW:false,ZMS:'',ZMO:false,INVD:null,IVS:'',IVL:null,WSD:{},PDR:null,ZMD:null});
-function dpUiSet(o){({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMW,ZMS,ZMO,INVD,IVS,IVL,WSD,PDR,ZMD}=o)}
+const dpUi=()=>({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMW,ZMS,ZMO,INVD,IVS,IVL,WSD,PZD,PDR,ZMD}),
+ dpUi0=()=>({IMP:null,IMPSRC:null,IMPOLD:false,IMPBAD:[],IMPALL:new Set(),IMPED:'',IMPRES:null,FIX:null,EDIT:null,RCB:null,CARDS:null,REC:{id:null,n:null},UNDO:[],editId:null,PFW:null,OSED:false,FCT:'',ZMC:null,ZMW:false,ZMS:'',ZMO:false,INVD:null,IVS:'',IVL:null,WSD:{},PZD:{to:'',L:[],d:'',n:''},PDR:null,ZMD:null});
+function dpUiSet(o){({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMW,ZMS,ZMO,INVD,IVS,IVL,WSD,PZD,PDR,ZMD}=o)}
 function depGo(d){if(d===DEP)return true;if(RB||DLK||SAVEST.busy)return false;
  DUI[DEP]=dpUi();dpLoad(d);const u=DUI[d];dpUiSet(u||dpUi0());if(!u)draftsLoad();dpForm();return true}
 /* trwa zapis albo czytanie plików: przejdę do tego działu, gdy się skończy; inne kliknięcie to odwołuje */
 function depWait(t){toast('Kończę zapis i już przechodzę…');let n=0;clearInterval(depWait.t);depWait.t=setInterval(()=>{if(RB||DLK||SAVEST.busy){if(++n>300)clearInterval(depWait.t);return}clearInterval(depWait.t);setTab(t)},100)}
 /* pola wyszukiwania i listy są wspólne dla obu działów, więc przy przejściu wracają do początku */
-function dpForm(){for(const i of['oq','prq','mq','fq','kq','ivq','wsP','rcq','zmq']){const e=$(i);if(e)e.value=''}FCF='';for(const i of['osup','pSup','mcat','fcat','ivAbc','zmSup']){const e=$(i);if(e)e.value=''}supOpts.s='';ff('cat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');pClear();vCards()}
+function dpForm(){for(const i of['oq','prq','mq','fq','kq','ivq','wsP','pzP','rcq','zmq']){const e=$(i);if(e)e.value=''}FCF='';for(const i of['osup','pSup','mcat','fcat','ivAbc','zmSup']){const e=$(i);if(e)e.value=''}supOpts.s='';ff('cat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');pClear();vCards()}
 /* dokumenty baru do kopii: surowe ścieżki, bo kopię robi się z kuchni */
 const barDocs=()=>{const o={};if(shared&&dbx)for(const[p,x]of dbx.all())if(dpOf(p).d)o[p]=x;return o};
 const boxN=d=>{let n=0;if(shared&&dbx)for(const[p]of dbx.all())if(p.startsWith(d?'bar-box/':'box/'))n++;return n};
@@ -53,7 +53,7 @@ function vDzial(){const e=$('dzBox');if(!e)return;const on=shared&&role==='manag
 /* ---------- restauracje tej samej firmy: wspólna paczka faktur ---------- */
 /* sisM: moje pozostałe restauracje, sisL: połączone z tą. Niepołączonych program nigdzie nie wymienia: ktoś może patrzeć w ten ekran, a przycisk jest u każdego właściciela, więc niczego nie zdradza. Nazwę trzeba wpisać (SISO = pole otwarte) */
 let SISO=false;const sisPo=async v=>{const n=norm(v),r=n&&sisM().find(x=>norm(x.name)===n);if(!r){toast('Nie prowadzisz z tego konta restauracji o takiej nazwie',4000);return}if(sisL().includes(r.id)){toast('Już połączone');return}await sisSet(r.id,true)};const SIS=new Map(),sisL=()=>Array.isArray(kset().sis)?kset().sis:[],sisM=()=>SBR?SBL.filter(r=>r.id!==SBR.id&&(r.role==='owner'||r.role==='editor')):[];
-async function sisLoad(){SIS.clear();if(!shared||role!=='manager')return;const L=SBL.filter(r=>r.id!==SBR.id&&(r.role==='owner'||r.role==='editor')&&sisL().includes(r.id));for(const r of L){try{const{data,error}=await SB.from('docs').select('path,data').eq('restaurant_id',r.id).in('path',['meta/settings','graf/ustawienia']);if(error)throw error;const D=p=>((data||[]).find(x=>x.path===p)||{}).data,s=D('meta/settings')||{};SIS.set(r.id,{id:r.id,name:r.name,loc:String(s.loc??'').trim(),g:D('graf/ustawienia')||null})}catch(e){console.warn('restauracja firmy',e)}}}
+async function sisLoad(){SIS.clear();if(!shared||role!=='manager')return;const L=SBL.filter(r=>r.id!==SBR.id&&(r.role==='owner'||r.role==='editor')&&sisL().includes(r.id));for(const r of L){try{const{data,error}=await SB.from('docs').select('path,data').eq('restaurant_id',r.id).in('path',['meta/settings','graf/ustawienia']);if(error)throw error;const D=p=>((data||[]).find(x=>x.path===p)||{}).data,s=D('meta/settings')||{};SIS.set(r.id,{id:r.id,name:r.name,loc:String(s.loc??'').trim(),bar:!!s.bar,g:D('graf/ustawienia')||null})}catch(e){console.warn('restauracja firmy',e)}}}
 /* powiązanie działa w obie strony: zapisuję je też w tamtej restauracji */
 async function sisSet(rid,on){const r=SBL.find(x=>x.id===rid);if(!r)return;if(on&&!confirm('Połączyć „'+SBR.name+'” i „'+r.name+'” jako jedną firmę?\n\nOsoby, które prowadzą obie, zobaczą w jednej nazwę drugiej, rozłożą wspólne faktury i przeniosą receptury. Lokali różnych firm nie łącz.')){render();return}try{const{data,error}=await SB.from('docs').select('data').eq('restaurant_id',rid).eq('path','meta/settings').maybeSingle();if(error)throw error;const s=data&&data.data||{...SETD,excl:''},L=new Set(Array.isArray(s.sis)?s.sis:[]);on?L.add(SBR.id):L.delete(SBR.id);
   const w=await SB.from('docs').upsert({restaurant_id:rid,path:'meta/settings',data:{...s,sis:[...L]},updated_at:new Date().toISOString()});if(w.error)throw w.error;const M=new Set(sisL());on?M.add(rid):M.delete(rid);await setSet('sis',[...M]);SISO=false;await sisLoad();await grInit();render();toast(on?'Połączono: '+r.name:'Rozłączono: '+r.name)}catch(e){toast(sbErr(e));render()}}

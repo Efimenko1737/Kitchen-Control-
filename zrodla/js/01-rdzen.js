@@ -102,7 +102,7 @@ function recipeCost(i){if(INR&&RCC.has(i))return RCC.get(i);let lines;STK.push(i
 function skipLines(i){const r=RECIPES[i];if(!r||Array.isArray(r.lines)||r.name==='100% BIGA')return[];const L=(r.details||[]).map(x=>String(x).trim()),e=L.findIndex(x=>/^(sposób )?przygotowani[ea]/i.test(x)),got=new Set(rparsed()[i].map(g=>norm(g.label))),ex=(FC[rkey(r)]?.extra||[]).flatMap(x=>toks(x.label||(P.get(x.pid)||{}).name||''));
  return(e>0?L.slice(0,e):L).filter(l=>{const m=l.match(/^(.+?)\s*[—–]\s*\d/);if(!m||/^(porcja|pakowanie|grubość|na \d)/i.test(l)||/szczypt|ziaren|do smaku/i.test(l))return false;if(got.has(norm(m[1])))return false;const t=toks(m[1])[0];return!(t&&ex.some(x=>stem(t,x)))})}
 /* ---------- magazyn danych: dokumenty (faktury, inwentaryzacje, straty, produkcja) ---------- */
-const X20=()=>({inv:{},waste:{},prod:{},invo:{},imap:{},log:{},nego:{},tick:{},graf:{},avail:{},ord:{},sales:{},box:{}});let X2=X20();
+const X20=()=>({inv:{},waste:{},prod:{},invo:{},imap:{},log:{},nego:{},tick:{},graf:{},avail:{},ord:{},sales:{},box:{},prz:{}});let X2=X20();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function logA(a){if(role==='cook'||role==='supplier')return;try{const who=typeof SBR!=='undefined'&&SBR&&SBR.email?SBR.email:'lokalnie',id='l'+uid(),o={t:new Date().toISOString(),u:who,a:((DEP?'Bar: ':'')+a).slice(0,300)};X2.log[id]=o;put('log',id,o)}catch(_){}}
 async function put2(col,id,o){X2[col][id]=o;render();return put(col,id,o)}

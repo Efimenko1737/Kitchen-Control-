@@ -115,6 +115,12 @@
  <div id="wsStats"></div>
  <div class="card"><h2>Wpisy</h2><div id="wsList"></div></div>
 </section>
+<section id="t-prz" class="hide">
+ <div class="card" id="pzCard"><h2>Co przekazujesz?</h2><div class="fct" id="pzTo"></div><div id="pzRows"></div><input id="pzP" placeholder="Dodaj produkt albo półprodukt…" autocomplete="off" style="width:100%;margin-top:10px"><div id="pzRes"></div>
+ <div class="row" style="margin-top:10px"><input id="pzD" type="date" aria-label="Dzień"><input id="pzN" placeholder="Notatka (opcjonalnie)" maxlength="200" style="flex:1;min-width:150px"></div>
+ <div class="row" style="margin-top:10px"><button class="b" id="pzGo" data-act="pzGo">Przekaż</button></div><p class="muted" style="margin:10px 0 0">Towar zejdzie z tego magazynu i pojawi się tam, razem z wartością, więc food cost policzy się po obu stronach. To nie zakup: cen i zamówień nie zmienia.</p></div>
+ <div class="card"><h2>Przesunięcia</h2><div id="pzSum"></div><div id="pzList"></div></div>
+</section>
 <section id="t-rozl" class="hide">
  <details class="rc"><summary><b>Jak z tego korzystać</b></summary><div class="in muted">Wybierz inwentaryzację na początku i na końcu okresu. Dla każdego składnika: zużycie = stan początkowy + zakupy z faktur w tym okresie − stan końcowy. Wartość liczona po średniej cenie zakupu z okresu (albo bieżącej, jeśli nie było zakupów). Wpisz sprzedaż netto kuchni za ten okres — dostaniesz rzeczywisty food cost.</div></details>
  <div class="card"><div class="row"><label class="muted">Początek <select id="rzA"></select></label><label class="muted">Koniec <select id="rzB"></select></label><label class="muted">Sprzedaż netto za okres (zł) <input id="rzS" type="number" min="0" step="0.01" style="width:130px"></label></div></div>

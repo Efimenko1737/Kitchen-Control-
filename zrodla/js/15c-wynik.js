@@ -1,7 +1,8 @@
 /* ---------- wynik miesiąca: zakupy, sprzedaż, food cost, koszt ekipy ---------- */
 let WYM='',WYB='b',SCC={v:-1,m:new Map()};
 /* zakupy kuchni w miesiącu (bez innego lokalu); f = żywność, c = opakowania i chemia */
-function buyM(m){let f=0,c=0;const s={},k={};for(const p of P.values()){if(onlyS(p))continue;for(const e of buys(p)){if(!e.d.startsWith(m))continue;const v=e.q*e.p;s[p.sup]=(s[p.sup]||0)+v;if(isFood(p)){f+=v;k[p.cat]=(k[p.cat]||0)+v}else c+=v}}return{f,c,s,k}}
+function buyM(m){let f=0,c=0;const s={},k={};for(const p of P.values()){if(onlyS(p))continue;for(const e of buys(p)){if(!e.d.startsWith(m))continue;const v=e.q*e.p;s[p.sup]=(s[p.sup]||0)+v;if(isFood(p)){f+=v;k[p.cat]=(k[p.cat]||0)+v}else c+=v}}
+ /* oddane do innego lokalu albo do baru to nie nasz koszt, przyjęte tak */const t=pzM(m);if(t.i||t.o){f+=t.f;c+=t.c;s['Przesunięcia']=t.f+t.c;for(const x in t.k)k[x]=(k[x]||0)+t.k[x]}return{f,c,s,k,pi:t.i,po:t.o}}
 /* sprzedaż dań z pliku: dopasowanie nazw do receptur liczone na nowo, więc poprawka nazwy działa we wszystkich miesiącach.
    br:1 = kwoty w pliku są brutto, netto liczę stawką VAT dania (owoce morza 23%); starsze pliki mają już netto */
 const salesMap=()=>(X2.sales.mapa||{}).m||{};
@@ -32,7 +33,7 @@ function vWyn(){const T=today(),m0=T.slice(0,7);if(!WYM)WYM=+T.slice(8)<6?mAdd(m
  ${has?`<div class="card hero"><small>${R.st>0?'Zostaje po zakupach i ekipie':'Zostaje po zakupach, ekipy nie ma w grafiku'}</small><div class="n ${rest<0?'up':''}">${z0(rest)}</div><small>${pc(rp(R))} sprzedaży netto${pm.sal>0&&pm.st>0?', '+mName(pm.m).split(' ')[0]+': '+pc(rp(pm)):''}</small>${seg(R)}<div class="leg"><span><i class="z"></i>zakupy</span><span><i class="e"></i>ekipa</span><span><i class="o"></i>zostaje</span></div></div>`:`<div class="card"><h2>${pis?'Wpisz sprzedaż, a pokażę, ile zostaje':'Nie ma jeszcze sprzedaży za ten miesiąc'}</h2>${form}</div>`}
  ${R.fc>80?`<p class="notice"><b>Zakupy to ${pc(R.fc)} sprzedaży.</b> Sprzedaż wygląda na niepełną: sprawdź, czy wpisana kwota albo plik obejmuje cały miesiąc i całą kuchnię.</p>`:''}
  <div class="card sum"><div><span>Sprzedaż netto<small>${has?src:'jeszcze nie wpisana'}</small></span><b>${has?z0(R.sal):'—'}</b><span></span></div>
- <div><span>Food cost<small>zakupy ${z0(R.f)}, cel do ${qf(tg)}%${th?'<br>wg receptur '+(LW.length?'min. ':'')+pc(th.v):''}</small></span><b>${R.fc===null?'—':pc(R.fc)}</b>${cel(R.fc,tg)}</div>
+ <div><span>Food cost<small>zakupy ${z0(R.f)}${R.po||R.pi?' (w tym '+[R.po?'oddane −'+z0(R.po):'',R.pi?'przyjęte +'+z0(R.pi):''].filter(Boolean).join(', ')+')':''}, cel do ${qf(tg)}%${th?'<br>wg receptur '+(LW.length?'min. ':'')+pc(th.v):''}</small></span><b>${R.fc===null?'—':pc(R.fc)}</b>${cel(R.fc,tg)}</div>
  <div><span>Koszt ekipy<small>${R.st>0?z0(R.st)+(ts?', cel do '+qf(ts)+'%':''):'brak zmian w grafiku'}${cur&&R.plan-R.st>1?'<br>do dziś, plan na cały miesiąc '+z0(R.plan):''}${R.est?'<br>szacunek, brak stawek':''}${R.ga>1&&R.gw.length?'<br>grafik: '+R.gw.map(esc).join(', '):''}</small></span><b>${R.sp===null?'—':pc(R.sp)}</b>${cel(R.sp,ts)}</div>
  ${R.c>0?`<div><span>Chemia i opakowania<small>poza food costem, odjęte od „zostaje”</small></span><b>${z0(R.c)}</b><span></span></div>`:''}</div>
  ${K.length?`<div class="card leak"><h2>Gdzie uciekają pieniądze</h2>${K.map((x,n)=>`<button ${x[4]}><span class="nr">${n+1}</span><span>${x[1]}<small>${x[2]}</small></span><span><b>${z0(x[0])}${x[5]||''}</b><em>${x[3]}</em></span></button>`).join('')}<p class="muted" style="margin:4px 0 0">Kwoty częściowo się pokrywają, nie sumuj ich.${th&&th.miss>0?' Dania z niepełnym kosztem ('+money(th.miss)+' sprzedaży) nie wchodzą do wyliczenia wg receptur.':''}</p></div>`:''}
