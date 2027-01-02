@@ -25,7 +25,7 @@ const FIXD={
  graf(d){const w=o=>{for(const k in o){const v=o[k];if(v&&typeof v==='object')w(v);else if(typeof v==='string'&&k!=='n'&&k!=='note'&&/[<>"]/.test(v))o[k]=0}};w(d);return d},
  /* zapisy kucharzy: liczby muszą być liczbami */
  prz(d){d.L=(Array.isArray(d.L)?d.L:[]).filter(isO).map(l=>({...l,name:st0(l.name),q:nz(l.q),v:nz(l.v)}));d.v=nz(d.v);for(const k of['d','n','rid','dep'])d[k]=st0(d[k]);return d},
- waste(d){d.qty=nz(d.qty);if(d.value!=null)d.value=nz(d.value);return d},
+ waste(d){if(Array.isArray(d.L))FIXD.prz(d);d.qty=nz(d.qty);if(d.value!=null)d.value=nz(d.value);return d},
  ord(d){d.items=(Array.isArray(d.items)?d.items:[]).filter(isO).map(x=>typeof x.q==='number'&&typeof x.name==='string'?x:{...x,name:st0(x.name),q:nz(x.q)});return d},
  inv(d){if(!isO(d.counts))d.counts={};for(const k in d.counts)if(typeof d.counts[k]!=='number')d.counts[k]=nz(d.counts[k]);if(d.value!=null)d.value=nz(d.value);if(d.sales!=null)d.sales=nz(d.sales);return d},
  prod(d){for(const k of['kg','loss'])if(typeof d[k]!=='number')d[k]=nz(d[k]);const f=x=>({...x,name:st0(x.name),yld:nz(x.yld),...(x.costKg!=null?{costKg:nz(x.costKg)}:{})});d.parts=(Array.isArray(d.parts)?d.parts:[]).filter(isO).map(x=>({...f(x),kg:nz(x.kg),coef:nz(x.coef)}));if(d.main!=null)d.main=isO(d.main)?f(d.main):null;return d},

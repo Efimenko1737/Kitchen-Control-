@@ -105,6 +105,8 @@ function skipLines(i){const r=RECIPES[i];if(!r||Array.isArray(r.lines)||r.name==
 const X20=()=>({inv:{},waste:{},prod:{},invo:{},imap:{},log:{},nego:{},tick:{},graf:{},avail:{},ord:{},sales:{},box:{},prz:{}});let X2=X20();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function logA(a){if(role==='cook'||role==='supplier')return;try{const who=typeof SBR!=='undefined'&&SBR&&SBR.email?SBR.email:'lokalnie',id='l'+uid(),o={t:new Date().toISOString(),u:who,a:((DEP?'Bar: ':'')+a).slice(0,300)};X2.log[id]=o;put('log',id,o)}catch(_){}}
+/* długie listy: pokazuję d pozycji, a guzik mówi, ile jeszcze jest */
+const LIM={},lim=(k,d)=>LIM[k]||d,limB=(k,n,d)=>n>lim(k,d)?`<button class="b s" data-act="limM" data-k="${k}" data-n="${lim(k,d)+300}" style="margin-top:10px">Pokaż więcej (${n-lim(k,d)})</button>`:'';
 async function put2(col,id,o){X2[col][id]=o;render();return put(col,id,o)}
 async function del2(col,id){delete X2[col][id];render();return drop(col,id)}
 async function bulkWrite(jobs,label){if(!jobs.length)return 0;if(!shared){lsSave();touch();render();return 0}if(!canW()){toast('Rola „podgląd”: bez zapisu');applyDocs(jobs.map(([c,id])=>[c+'/'+id,dknown(c,id)??null]));return jobs.length}const big=jobs.length>40;touch();if(big)RB=true;else render();let r;try{r=await dbx.bulk(jobs.map(([c,id,o])=>[dpath(c,id),o?'set':'del',o?clean(o):null]),(d,t)=>{if(t>50)toast((label||'Zapisuję')+'… '+d+'/'+t)})}finally{RB=false;touch();render()}if(r.queued)toast('Brak internetu: zmiany czekają w telefonie i wyślą się same');return r.fail}
