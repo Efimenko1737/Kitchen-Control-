@@ -5,8 +5,8 @@
 const BARG=[['invo','Faktury'],['prod','Produkty'],['prices','Ceny i alerty'],['zam','Nowe zamówienie'],['orders','Zamówienia'],['fc','Koszt napojów'],['menu','Karta baru'],['rec','Receptury'],['inv','Inwentaryzacja'],['waste','Straty'],['bust','Ustawienia baru']],
  BARC=[['rec','Receptury'],['zam','Zamówienie'],['inv','Inwentaryzacja'],['waste','Straty']];
 const BSET={tgt:30,vat:23,excl:'',name:''};
-const DZ={'':{C:CATS.slice(),O:OSEC.slice(),Z:ZONES.slice()},bar:{C:['Kawa i herbata','Napoje i soki','Piwo','Wino','Alkohole mocne','Syropy i dodatki','Opakowania i chemia','Owoce i nabiał','Inne'],
- O:[['kawa','Kawa i herbata'],['nap','Napoje i soki'],['piwo','Piwo'],['wino','Wino'],['moc','Alkohole mocne'],['syr','Syropy i dodatki'],['ow','Owoce i nabiał'],['chem','Papier, chemia'],['inne','Inne']],Z:['Bar','Lodówka','Magazyn','Chemia i opakowania','Inne']}};
+const DZ={'':{C:CATS.slice(),O:OSEC.slice()},bar:{C:['Kawa i herbata','Napoje i soki','Piwo','Wino','Alkohole mocne','Syropy i dodatki','Opakowania i chemia','Owoce i nabiał','Inne'],
+ O:[['kawa','Kawa i herbata'],['nap','Napoje i soki'],['piwo','Piwo'],['wino','Wino'],['moc','Alkohole mocne'],['syr','Syropy i dodatki'],['ow','Owoce i nabiał'],['chem','Papier, chemia'],['inne','Inne']]}};
 /* kategoria baru z nazwy: wygrywa pierwsza pasująca reguła, liczba to numer w kategoriach baru */
 const BCATRE=[[6,/serwet|slomk|\bkubk|\bkubek|wieczk|szklank|\bkiel|kielisz|\bplyn\b|tabletk|\bfiltr|papier|\bfoli|rekawic|mieszadel|podkladk/],[5,/syrop|puree|\bpure\b|monin|cukier|\bmiod\b|bitters|angostur|\bsos\b|posypk|bita smiet|czekolad|kakao/],[0,/\bkaw[aey]\b|espresso|ziarn|bezkofein|herbat|\bmatcha|yerba|\bchai\b/],
  [2,/\bpiw[oa]\b|\bkeg\b|lager|\bipa\b|pszenicz|\bporter\b|\bstout\b|cydr|radler/],[3,/\bwin[oa]\b|prosecco|szampan|\bcava\b|chardonnay|sauvignon|pinot|merlot|cabernet|chianti|montepulc|primitivo|\brose\b|riesling|musuj|spumante|franciacorta|valpolic|barolo|nero d avola|trebbiano|lambrusco/],
@@ -24,7 +24,7 @@ const kset=()=>DEP&&dbx?{...SETD,...(dbx.known('meta/settings')||{})}:SET;
 const barOn=()=>shared&&!!SBR&&!!dbx&&(role==='cook'?ACC().includes('bar'):(role==='manager'||role==='viewer')&&!!kset().bar);
 const DPV=['inv','waste','prod','invo','imap','nego','tick','ord','sales','box'];
 function dpSnap(){return{DEP,P,MAP,FC,NOP,PR,ITEMS,SET,X2,ABCX,BASE0,BASEAT,FCM,R:RECIPES.slice()}}
-function dpLists(d){const Z=DZ[d];[[CATS,Z.C],[OSEC,Z.O],[ZONES,Z.Z]].forEach(([a,b])=>a.splice(0,a.length,...b));OSM.L=null;OSC.clear()}
+function dpLists(d){const Z=DZ[d];[[CATS,Z.C],[OSEC,Z.O]].forEach(([a,b])=>a.splice(0,a.length,...b));OSM.L=null;OSC.clear()}
 function dpRest(s){DEP=s.DEP;dpLists(DEP);P=s.P;MAP=s.MAP;FC=s.FC;NOP=s.NOP;PR=s.PR;ITEMS=s.ITEMS;SET=s.SET;const g=X2;X2=s.X2;X2.graf=g.graf;X2.avail=g.avail;X2.log=g.log;ABCX=s.ABCX;BASE0=s.BASE0;BASEAT=s.BASEAT;FCM=s.FCM;RECIPES.splice(0,RECIPES.length,...s.R);RP=null;touch()}
 function dpLoad(d){const g=X2;DEP=d;dpLists(d);P=new PMap();MAP={};FC={};NOP={};PR={};ITEMS={};SET=d?{...BSET}:{...SETD};X2={...X20(),graf:g.graf,avail:g.avail,log:g.log};ABCX=null;BASE0='2026-12-01';BASEAT='';FCM='N';RECIPES.length=0;RP=null;
  for(const[p,x]of dbx.all()){const q=dpOf(p);if(!q.s&&q.d===d)applyDoc(q.p,x)}touch()}
@@ -32,15 +32,15 @@ function dpLoad(d){const g=X2;DEP=d;dpLists(d);P=new PMap();MAP={};FC={};NOP={};
 function asDep(d,f){if(DEP===d||!shared||!READY)return f();const s=dpSnap(),R0=[RCC,STC,GC];dpLoad(d);RCC=new Map();STC=GC=null;try{return f()}finally{dpRest(s);[RCC,STC,GC]=R0}}
 /* niedokończona praca (podgląd faktur, edytor, szkice) czeka w swoim dziale */
 const DUI={};let DLK=0;
-const dpUi=()=>({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMW,ZMS,ZMO,INVD,PDR,ZMD}),
- dpUi0=()=>({IMP:null,IMPSRC:null,IMPOLD:false,IMPBAD:[],IMPALL:new Set(),IMPED:'',IMPRES:null,FIX:null,EDIT:null,RCB:null,CARDS:null,REC:{id:null,n:null},UNDO:[],editId:null,PFW:null,OSED:false,FCT:'',ZMC:null,ZMW:false,ZMS:'',ZMO:false,INVD:null,PDR:null,ZMD:null});
-function dpUiSet(o){({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMW,ZMS,ZMO,INVD,PDR,ZMD}=o)}
+const dpUi=()=>({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMW,ZMS,ZMO,INVD,IVS,IVL,WSD,PDR,ZMD}),
+ dpUi0=()=>({IMP:null,IMPSRC:null,IMPOLD:false,IMPBAD:[],IMPALL:new Set(),IMPED:'',IMPRES:null,FIX:null,EDIT:null,RCB:null,CARDS:null,REC:{id:null,n:null},UNDO:[],editId:null,PFW:null,OSED:false,FCT:'',ZMC:null,ZMW:false,ZMS:'',ZMO:false,INVD:null,IVS:'',IVL:null,WSD:{},PDR:null,ZMD:null});
+function dpUiSet(o){({IMP,IMPSRC,IMPOLD,IMPBAD,IMPALL,IMPED,IMPRES,FIX,EDIT,RCB,CARDS,REC,UNDO,editId,PFW,OSED,FCT,ZMC,ZMW,ZMS,ZMO,INVD,IVS,IVL,WSD,PDR,ZMD}=o)}
 function depGo(d){if(d===DEP)return true;if(RB||DLK||SAVEST.busy)return false;
  DUI[DEP]=dpUi();dpLoad(d);const u=DUI[d];dpUiSet(u||dpUi0());if(!u)draftsLoad();dpForm();return true}
 /* trwa zapis albo czytanie plików: przejdę do tego działu, gdy się skończy; inne kliknięcie to odwołuje */
 function depWait(t){toast('Kończę zapis i już przechodzę…');let n=0;clearInterval(depWait.t);depWait.t=setInterval(()=>{if(RB||DLK||SAVEST.busy){if(++n>300)clearInterval(depWait.t);return}clearInterval(depWait.t);setTab(t)},100)}
 /* pola wyszukiwania i listy są wspólne dla obu działów, więc przy przejściu wracają do początku */
-function dpForm(){for(const i of['oq','prq','mq','fq','kq','ivq','rcq','zmq']){const e=$(i);if(e)e.value=''}FCF='';for(const i of['osup','pSup','mcat','fcat','ivZone','ivAbc','zmSup']){const e=$(i);if(e)e.value=''}delete $('ivZone').dataset.f;supOpts.s='';ff('cat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');pClear();vCards()}
+function dpForm(){for(const i of['oq','prq','mq','fq','kq','ivq','wsP','rcq','zmq']){const e=$(i);if(e)e.value=''}FCF='';for(const i of['osup','pSup','mcat','fcat','ivAbc','zmSup']){const e=$(i);if(e)e.value=''}supOpts.s='';ff('cat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');pClear();vCards()}
 /* dokumenty baru do kopii: surowe ścieżki, bo kopię robi się z kuchni */
 const barDocs=()=>{const o={};if(shared&&dbx)for(const[p,x]of dbx.all())if(dpOf(p).d)o[p]=x;return o};
 const boxN=d=>{let n=0;if(shared&&dbx)for(const[p]of dbx.all())if(p.startsWith(d?'bar-box/':'box/'))n++;return n};
