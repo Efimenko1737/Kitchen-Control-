@@ -18,19 +18,24 @@
 | Файл | Что внутри, главные функции |
 | --- | --- |
 | 01-rdzen | цены за кг/л/шт `unitInfo`, поиск `fz`/`fzSort`, стоимость рецепта `recipeCost`, `costLine` |
-| 02-faktury | просмотр и сопоставление фактур `impUse`, `impMatch`, `vInvo`; пересчёт штук в кг `impConv`, поставщик по NIP `invSup` |
+| 02-faktury | просмотр и сопоставление фактур `impUse`, `impMatch`, `vInvo`; сохранённые по месяцам и поиск по продукту `invoH` (тест `spisfaktur`); пересчёт штук в кг `impConv`, поставщик по NIP `invSup` |
 | 02b-wpis | фото: очередь `ocFiles`, правка чисел `fixH`, ввод с бумаги `fixNew` |
 | 04-karta | готовые списки ресторана из его базы `gotL` (`meta/gotowe`), меню `menuLoad`, сохранение фактур `impGo`, отмена |
 | 04b-listy | пусто (`GTZ=''`): через него списки одного ресторана перешли из старого кода в его базу (`gotInit`) |
 | 05-katalog-receptury | правило цены `effOffer`, редактор рецепта `edHtml`, `edSave` |
 | 05b-przepis | рецепт из текста, Word, фото `rcpParse`, `rIng` |
-| 06-magazyn | инвентаризация (одну могут считать несколько человек: `invList` складывает записи с `join`, штуки → кг `isPk`), остаток с учётом поставок `stockOf`, потери, разбор мяса и части как продукты `pdPart`/`srcP` |
+| 06-magazyn | основа склада: позиции `itemList` (`m` = товар, по которому повар узнает позицию), вес упаковки `packOf`, записи инвентаризации `invList` (одну могут считать несколько человек: записи с `join` складываются), сохранение `ivSaveDoc`, остаток с учётом поставок `stockOf`, расчёт периода `vRozl`, разбор мяса `pdPart`/`srcP` |
+| 06b-inwentaryzacja | экран инвентаризации: список `ivAll` разделами как в заказе, единица строки `ivU` (szt/opak ↔ kg, выбор шефа `items.iu`, повара `INVD.u`), строка `ivRow`, ввод `ivSet`, что не посчитано `IVL`, спрос перед сохранением `ivLeftOk`, чья запись `moje`; тест `spis` |
+| 06c-straty | потери: продукт, блюдо или полуфабрикат `wsPick`/`wsFind`, стоимость блюда `recV`, стоимость записи `wasteV`, состав блюда для расчёта периода `wsUse`; тест `straty` |
+| 06d-przesuniecia | перенос товара: куда можно `pzTo`, два документа `prz/<id>` у обеих сторон `pzGo`, отмена `pzDel`, тот же товар у них `pzMatch`, суммы со знаком `pzBy` (состав), `pzM` (месяц); это не закупка, цен и поставок не меняет; тест `przesun` |
+| 06e-spis | опись для бухгалтерии из сохранённой инвентаризации: `ivSpis`, Excel `ivXls`, PDF `ivPdf`, пустой лист `ivPdf0` |
 | 07-porzadek-kopie | порядок в базе, копии, настройки ресторана |
 | 07b-restauracje | первые шаги нового ресторана `vStep`, перенос из готового `cpPlan`, коды приглашений |
 | 08-panel | главный экран (кнопки `#pnQa`, кто сегодня работает `#pnDzis`, дела, цифры `pnNow`), новости версии |
 | 08b-sezon | что считать подорожанием: дата отсчёта из договорённостей `baseSync`/`basePt`, сезон овощей и фруктов `SEAG`, `seaOf`, `seaCh` |
 | 08c-kopia | ежедневная копия в папку на компьютере `bfInit`, `bfSave` |
 | 10-zakupy | вкладки `GROUPS`, цены, сравнение |
+| 10d-produkt | товар вблизи в „Produkty”: последние закупки, цена во времени, в каких рецептах (`prCard`, `PRO` = раскрытые); тест `produkty` |
 | 10b-kolejnosc | порядок разделов в заказе `osL()` (по умолчанию `OSEC`, свои в `SET.osec`), раздел продукта `osDef`/`osOf`, только продукты со ★ `ordFav` |
 | 10c-dzialy | dział „Bar”: ścieżki `dpath`/`dpOf`, przełączanie `depGo`, policzenie czegoś w drugim dziale `asDep`, kategorie i działy baru `DZ`, `BCATRE`; paczki faktur `box/` (`boxH`, `boxSend`), restauracje jednej firmy `sisSet`/`sisOf`; dostęp pracownika `ACCL`, `cookG`; karta w Dane `vDzial` |
 | 11-negocjacje | договорённости с поставщиками, отчёт об экономии |
@@ -43,7 +48,7 @@
 | 14c-powiad | «było → jest» `gzDiff`, уведомления на телефон `puEnable`, `puH`, настройка в Dane `puSetV`, полоска новой версии `vrChk` |
 | 15-kuchnia | экраны food cost (фильтры `FCF`, порядок `FSORT`, предпросмотр цены `fcPrev`) и рецептов, карточка PDF, тесто |
 | 15b-food-cost | что дополнить, проверка рецептов, пути к цели |
-| 15c-wynik | итог месяца `vWyn` (сколько остаётся, показатели, куда уходят деньги), продажи; персонал текущего месяца считается до сегодня |
+| 15c-wynik | итог месяца `vWyn` (сколько остаётся, показатели, куда уходят деньги), настоящий расход по двум инвентаризациям `wyStan` (тест `zapas`), продажи; персонал текущего месяца считается до сегодня |
 | 15e-rezerwacje | rezerwacje stolików z pliku Excel: wejście `rvFiles` (wołane z `impFiles`, więc plik można wrzucić wszędzie tam, gdzie faktury), odczyt `rvName` (lokal, status i daty z nazwy pliku) i `rvParse`, czyj to plik `rvWho`, podgląd zmian `rvPlan`/`rvPlans`, zapis do właściwego lokalu `rvGo`/`rvPut`, `rvUndo`, telefony `rvTel`, wynik rozmowy `rvMark`, godziny `rvHours`, ekran `vRez`, kafelek `rvMini`, drugi lokal `rvSisLoad`, pracownik `rvPull`; dane `REZ` są poza `X2`, żeby goście nie trafiali do kopii |
 | 16-promocje | акции из газеток: загрузка `ofLoad`/`ofFresh` (функция сервера `funkcje/gazetki.js`), один и тот же товар под разными именами `OFT`, сравнение с нашей ценой `ofCmp`, список `ofRow` |
 | 17-akcje | все клики (`data-act`) и поля |
