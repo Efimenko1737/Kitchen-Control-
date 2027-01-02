@@ -40,7 +40,7 @@ function depGo(d){if(d===DEP)return true;if(RB||DLK||SAVEST.busy)return false;
 /* trwa zapis albo czytanie plików: przejdę do tego działu, gdy się skończy; inne kliknięcie to odwołuje */
 function depWait(t){toast('Kończę zapis i już przechodzę…');let n=0;clearInterval(depWait.t);depWait.t=setInterval(()=>{if(RB||DLK||SAVEST.busy){if(++n>300)clearInterval(depWait.t);return}clearInterval(depWait.t);setTab(t)},100)}
 /* pola wyszukiwania i listy są wspólne dla obu działów, więc przy przejściu wracają do początku */
-function dpForm(){for(const i of['oq','prq','mq','fq','kq','ivq','wsP','pzP','rcq','zmq']){const e=$(i);if(e)e.value=''}FCF='';for(const i of['osup','pSup','mcat','fcat','ivAbc','zmSup']){const e=$(i);if(e)e.value=''}supOpts.s='';ff('cat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');pClear();vCards()}
+function dpForm(){for(const i of['oq','prq','mq','fq','kq','ivq','wsP','pzP','inq','rcq','zmq']){const e=$(i);if(e)e.value=''}FCF='';for(const i of['osup','pSup','mcat','fcat','ivAbc','zmSup']){const e=$(i);if(e)e.value=''}supOpts.s='';ff('cat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');pClear();vCards()}
 /* dokumenty baru do kopii: surowe ścieżki, bo kopię robi się z kuchni */
 const barDocs=()=>{const o={};if(shared&&dbx)for(const[p,x]of dbx.all())if(dpOf(p).d)o[p]=x;return o};
 const boxN=d=>{let n=0;if(shared&&dbx)for(const[p]of dbx.all())if(p.startsWith(d?'bar-box/':'box/'))n++;return n};
