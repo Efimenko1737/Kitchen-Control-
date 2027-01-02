@@ -117,7 +117,7 @@ function vProd(){const q=norm($('prq').value),bad=$('prbad').checked,cur=$('prne
  $('prN').innerHTML=esc(L.length+' z '+P.size)+(hid?' · ukryto '+hid+' starszych niż 45 dni':'')+(` <button class="b s x" data-act="gall">▸ Rozwiń wszystkie</button> <button class="b s x" data-act="gnone">▾ Zwiń wszystkie</button>`)+(UNDO.length?` <button class="b s x" data-act="undo">↩ Cofnij usunięcie (${UNDO.length})</button>`:'');
  const G=new Map();for(const p of L){const g=prodGroup(p);if(!G.has(g.k))G.set(g.k,{k:g.k,label:g.label,L:[]});G.get(g.k).L.push(p)}
  const gl=[...G.values()].sort((a,b)=>q?0:a.label.localeCompare(b.label,'pl'));let h='';
- for(const g of gl.slice(0,150)){const pr=u=>u.dim==='?'?null:u;
+ for(const g of gl){const pr=u=>u.dim==='?'?null:u;
   if(g.L.length===1){h+=prodRow(g.L[0],false);continue}
   const us=g.L.filter(p=>!p.bad&&p.price>0).map(p=>({p,u:unitInfo(p)})),cnt={};us.forEach(x=>{if(x.u.dim!=='?')cnt[x.u.dim]=(cnt[x.u.dim]||0)+1});
   const dim=['m','v','p'].sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)||(a==='m'?-1:1))[0],cmp=us.filter(x=>x.u.dim===dim&&(cnt[dim]||0)>0).sort((a,b)=>a.u.price-b.u.price);
