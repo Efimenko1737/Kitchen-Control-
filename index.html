@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kitchen Control</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WaEfEnHcYNeuZaa/8kL5HfMGMIWm6oNZxfFdAUsQPuY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pNmn3T3WJWdp+kR57Zot14XVl96ekzWkZAPq2MTKC1s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Kitchen Control: zakupy, food cost i grafik kuchni">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#14243d">
@@ -1557,7 +1557,9 @@ const NEWV='7.9',NEWS=[
  ['5.1','Zdjęcia i skany faktur','Program sam czyta zdjęcie, sprawdza sumę, a przy niepewnej liczbie pokazuje fragment papieru.','invo'],
  ['5.1','Przepis z tekstu, Worda albo zdjęcia','Wklej albo wczytaj, program rozdzieli składniki i od razu policzy koszt.','fc']];
 const seenV=v=>{try{if(v)localStorage.setItem('kc_new',v);return localStorage.getItem('kc_new')}catch(_){return NEWV}};
-function vNews(){const e=$('pnNew');if(!e)return;const vn=v=>{const[a,b]=String(v||'0').split('.');return a*1e3+(+b||0)},old=vn(seenV()),L=NEWS.filter(n=>vn(n[0])>old&&(!n[4]||(n[4]===2?pzOn():sisL().length))).slice(0,8),on=role==='manager'&&P.size>0&&!obOn()&&L.length>0;e.classList.toggle('hide',!on);const op=!!e.querySelector('details[open]');e.innerHTML=on?`<details class="rc" ${op?'open':''}><summary><b>Nowe w wersji ${NEWV}</b></summary><div class="in">${L.map(([,t,d,g])=>`<button class="gsi" data-act="go" data-t="${g}"><span><b>${t}</b><small class="muted">${d}</small></span><span class="gsv">›</span></button>`).join('')}<button class="b s" data-act="newX" style="margin-top:8px">Zamknij</button></div></details>`:''}
+/* nowości od wersji v, które dotyczą tej restauracji: 1 = tylko połączone, 2 = tylko tam, gdzie jest dokąd przesuwać towar */
+const nwV=v=>{const[a,b]=String(v||'0').split('.');return a*1e3+(+b||0)},nwL=v=>NEWS.filter(n=>nwV(n[0])>nwV(v)&&(!n[4]||(n[4]===2?pzOn():sisL().length)));
+function vNews(){const e=$('pnNew');if(!e)return;const L=nwL(seenV()).slice(0,8),on=role==='manager'&&P.size>0&&!obOn()&&L.length>0;e.classList.toggle('hide',!on);const op=!!e.querySelector('details[open]');e.innerHTML=on?`<details class="rc" ${op?'open':''}><summary><b>Nowe w wersji ${NEWV}</b></summary><div class="in">${L.map(([,t,d,g])=>`<button class="gsi" data-act="go" data-t="${g}"><span><b>${t}</b><small class="muted">${d}</small></span><span class="gsv">›</span></button>`).join('')}<button class="b s" data-act="newX" style="margin-top:8px">Zamknij</button></div></details>`:''}
 /* kto dziś pracuje: tylko z zatwierdzonego grafiku */
 function pnDzis(){const e=$('pnDzis');let A=[];if(role==='manager'&&!DEP)try{A=GR.dzis()}catch(_){}e.classList.toggle('hide',!A.length);if(!A.length)return;const h=x=>{const m=Math.round(x*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
  e.innerHTML=`<div class="hd"><h2>Dziś pracują</h2><span class="muted">${new Date(today()+'T12:00').toLocaleDateString('pl-PL',{weekday:'long'})}, ${today().slice(8)}.${today().slice(5,7)}</span>${canW()?'<button class="lnk" data-act="pnZa">Ktoś nie przyjdzie</button>':''}</div>${A.map(g=>(A.length>1?`<p class="muted" style="margin:8px 0 4px">${esc(g.n)}</p>`:'')+`<div class="ppl">${g.L.map(x=>`<div><b>${esc(x.n)}</b><span>${h(x.h)}–${h(x.e)}</span><small>${esc(x.s)}</small></div>`).join('')}</div>`).join('')}`}
