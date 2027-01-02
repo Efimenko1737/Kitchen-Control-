@@ -1,0 +1,10 @@
+/* ---------- produkt z bliska: ostatnie zakupy, cena w czasie, w czym go używamy ---------- */
+const PRO=new Set();/* rozwinięte wiersze w „Produktach” */
+const prUse=p=>{const k=ikey(p);return RECIPES.filter((r,i)=>!r.del&&recipeCost(i).lines.some(x=>x.c.p&&ikey(x.c.p)===k)).map(r=>r.name)};
+/* wykres ceny: punkt na każdą dostawę, podpis najniższej i najwyższej */
+function prLine(p){const M=new Map();for(const e of prices(p).sort(byD))M.set(e.d,e.p);const H=[...M];if(H.length<3)return'';const v=H.map(x=>x[1]),a=Math.min(...v),b=Math.max(...v);if(b-a<.005)return'';const t0=Date.parse(H[0][0]),t1=Date.parse(H[H.length-1][0])||1,X=d=>+(6+(Date.parse(d)-t0)/(t1-t0||1)*288).toFixed(1),Y=c=>+(44-(c-a)/(b-a)*36).toFixed(1),pt=H.map(([d,c])=>X(d)+','+Y(c));
+ return`<div class="prg"><svg viewBox="0 0 300 50" role="img" aria-label="Cena od ${money(a)} do ${money(b)}"><polyline points="${pt.join(' ')}"/>${H.map(([d,c])=>`<circle cx="${X(d)}" cy="${Y(c)}" r="2.6"/>`).join('')}</svg><span class="muted">od ${money(a)} do ${money(b)}</span></div>`}
+function prCard(p){const B=buys(p).slice().sort(byD),s=daysAgo(90),L=B.filter(e=>e.d>=s),q=L.reduce((a,e)=>a+e.q,0),z=L.reduce((a,e)=>a+e.q*e.p,0),U=prUse(p),P0=B.filter(e=>e.q>0);
+ const rows=P0.slice(-8).reverse().map(e=>{const i=P0.indexOf(e),w=P0[i-1],d=w&&w.p>0?(e.p-w.p)/w.p*100:0;return`<div class="prz0"><span>${dS(e.d)}</span><span>${qf(e.q)} ${esc(p.unit)}</span><b>${money(e.p)}</b><span class="${d>0?'up':'dn'}">${Math.abs(d)>=.5?(d>0?'▲ ':'▼ ')+pc(Math.abs(d)):''}</span></div>`}).join('');
+ return`<div class="prc"><div><h4>Ostatnie zakupy</h4>${rows||'<p class="muted">Nie ma zakupów w fakturach.</p>'}${q>0?`<p class="muted">Przez 90 dni: ${qf(Math.round(q*100)/100)} ${esc(p.unit)} za ${money(z)}</p>`:''}${prLine(p)}</div><div><h4>Używamy w</h4><p>${U.length?U.slice(0,14).map(esc).join(', ')+(U.length>14?' i '+(U.length-14)+' innych':''):'<span class="muted">żadnej recepturze</span>'}</p></div></div>`}
+function prAct(b){const k=b.dataset.id;PRO.has(k)?PRO.delete(k):PRO.add(k);vProd();ctLabel()}
